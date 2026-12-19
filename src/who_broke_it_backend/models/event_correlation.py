@@ -28,13 +28,15 @@ class EventCorrelation(Base):
 
     Represents a correlation between two events, with explicit
     correlation type (temporal, entity, causal), strength, and
-    reasoning. Every correlation must reference supporting evidence.
+    reasoning. Every correlation must reference supporting evidence
+    via the correlation_evidence_links table (P3-03).
 
-    Correlation types:
+    Correlation types (P3-03):
     - 'temporal': Events occurred close in time
     - 'entity': Events share common entities (user, IP, resource)
     - 'causal': One event likely caused the other
     - 'sequential': Events form part of a known attack sequence
+    - 'identity_chain': AWS identity resolution (IAM user → role session → access key)
     """
 
     __tablename__ = "event_correlations"

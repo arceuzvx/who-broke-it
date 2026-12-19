@@ -2,6 +2,7 @@
 Event correlation service.
 
 Correlates events based on entity, temporal, and contextual relationships.
+P3-03: Every correlation must cite evidence via link rows, never ID arrays.
 """
 
 from dataclasses import dataclass, field
@@ -9,6 +10,9 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from who_broke_it_backend.models.correlation_evidence_link import (
+    CorrelationEvidenceLink,
+)
 from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.event_correlation import EventCorrelation
 from who_broke_it_backend.models.event_entity import EventEntity
@@ -168,13 +172,59 @@ class EventLinkerService:
             supporting_evidence_ids=[event_1.raw_evidence_id, event_2.raw_evidence_id],
         )
 
-    async def save_correlation(
+    def create_identity_chain_correlation(
+        self,
+        case_id: int,
+        event_ids: list[int],
+        evidence_ids: list[int],
+        identity_chain: str,
+    ) -> EventCorrelation:
+        """
+        Create an identity chain correlation (P3-03, P3-02 prep).
+
+        Links events that share an AWS identity chain (IAM user → role session → access key).
+        This is used for AWS identity resolution.
+
+        Args:
+            case_id: Case ID
+            event_ids: List of event IDs in the chain (ordered)
+            evidence_ids: List of supporting evidence IDs
+            identity_chain: Human-readable identity chain (e.g., "user/bob → role/Admin → key/AKIA...")
+
+        Returns:
+            EventCorrelation with type='identity_chain'
+
+        Raises:
+            ValueError: If less than 2 events or no evidence provided
+        """
+        if len(event_ids) < 2:
+            raise ValueError("Identity chain requires at least 2 events")
+        if not evidence_ids:
+            raise ValueError("P3-03 violation: Identity chain must have evidence links")
+
+        # Create correlation linking first and last event in chain
+        correlation = EventCorrelationResult(
+            event_id_1=event_ids[0],
+            event_id_2=event_ids[-1],
+            correlation_type="identity_chain",
+            correlation_strength=0.9,  # High confidence for identity chains
+            reasoning_text=f"AWS identity chain: {identity_chain}",
+            supporting_evidence_ids=evidence_ids,
+        )
+
+        return self.save_correlation(case_id, correlation)
+
+    def save_correlation(
         self,
         case_id: int,
         correlation: EventCorrelationResult,
     ) -> EventCorrelation:
         """
-        Save event correlation to database.
+        Save event correlation to database with evidence links (P3-03).
+
+        P3-03 requirement: Every correlation must cite evidence via link rows,
+        never ID arrays. This method automatically creates evidence links for
+        the supporting evidence IDs.
 
         Args:
             case_id: Case ID
@@ -182,7 +232,17 @@ class EventLinkerService:
 
         Returns:
             Saved EventCorrelation object
+
+        Raises:
+            ValueError: If correlation has no supporting evidence
         """
+        # P3-03: Enforce evidence links - no correlation without evidence
+        if not correlation.supporting_evidence_ids:
+            raise ValueError(
+                "P3-03 violation: Correlation must have at least one supporting evidence ID. "
+                "Correlations cannot exist without evidence links."
+            )
+
         event_correlation = EventCorrelation(
             case_id=case_id,
             event_id_1=correlation.event_id_1,
@@ -193,6 +253,17 @@ class EventLinkerService:
             rule_id=correlation.rule_id,
         )
         self.session.add(event_correlation)
-        await self.session.commit()
-        await self.session.refresh(event_correlation)
+        self.session.flush()  # Get the ID before creating links
+
+        # P3-03: Create evidence links (not ID arrays)
+        for evidence_id in correlation.supporting_evidence_ids:
+            evidence_link = CorrelationEvidenceLink(
+                event_correlation_id=event_correlation.id,
+                raw_evidence_id=evidence_id,
+                relevance_score=correlation.correlation_strength,
+            )
+            self.session.add(evidence_link)
+
+        self.session.commit()
+        self.session.refresh(event_correlation)
         return event_correlation
