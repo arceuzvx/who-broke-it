@@ -1010,9 +1010,15 @@ class TestPhase2Hardening:
 
         Test that POST requests under the size limit are processed normally.
         """
+        import os
+
         from fastapi.testclient import TestClient
 
         from who_broke_it_backend.main import app
+
+        # Skip if PostgreSQL is not available (test requires DATABASE_URL)
+        if not os.environ.get("DATABASE_URL"):
+            pytest.skip("Requires DATABASE_URL environment variable (PostgreSQL)")
 
         client = TestClient(app)
 
