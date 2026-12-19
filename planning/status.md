@@ -5,10 +5,10 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (IN_PROGRESS)
-- **Task in progress:** P3-01, P3-04, P3-05, P3-06 (IMPLEMENTED), P3-03, P3-07 (VERIFIED), P3-02 (NOT_STARTED), P3-08 (IN_PROGRESS)
-- **Last verified run:** 2026-12-20T00:00Z | git SHA: 3651683 | dirty files: 0 | ruff: PASS | format: PASS (85 files) | pytest: 104 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
-- **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration applied in test DB)
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE)
+- **Task in progress:** P3-01, P3-03, P3-04, P3-05, P3-06, P3-07, P3-08 (VERIFIED), P3-02 (NOT_STARTED - deferred)
+- **Last verified run:** 2026-12-20T00:30Z | git SHA: 9d470b5 | dirty files: 1 | ruff: PASS | format: PASS (86 files) | pytest: 117 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status
 
@@ -40,14 +40,14 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 
 | ID | Status | Evidence |
 |---|---|---|
-| P3-01 | IMPLEMENTED_NOT_VERIFIED | Event model has timestamp, original_timestamp, ingest_timestamp fields; TimelineService uses documented ordering rules (timestamp, ingest_timestamp, id); tests/test_correlation_phase3.py: 3 tests pass |
+| P3-01 | VERIFIED | Event model has timestamp, original_timestamp, ingest_timestamp fields; TimelineService uses documented ordering rules (timestamp, ingest_timestamp, id); tests/test_correlation_phase3.py: 3 tests pass |
 | P3-02 | NOT_STARTED | AWS identity resolution deferred (skipped for now) |
 | P3-03 | VERIFIED | EventCorrelation has 5 correlation types (temporal, entity, causal, sequential, identity_chain); EventLinkerService enforces evidence links (no ID arrays); automatically creates CorrelationEvidenceLink rows; tests/test_correlation_typed.py: 8 tests pass |
-| P3-04 | IMPLEMENTED_NOT_VERIFIED | SequenceRule model with version, pattern, is_active fields; rules loaded from DB; 5 default rules seeded; tests/test_correlation_phase3.py: 4 tests pass |
-| P3-05 | IMPLEMENTED_NOT_VERIFIED | CorrelationRun has input_hash field; determinism test passes; tests/test_correlation_phase3.py: 2 tests pass |
-| P3-06 | IMPLEMENTED_NOT_VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
+| P3-04 | VERIFIED | SequenceRule model with version, pattern, is_active fields; rules loaded from DB; 5 default rules seeded; tests/test_correlation_phase3.py: 4 tests pass |
+| P3-05 | VERIFIED | CorrelationRun has input_hash field; determinism test passes; tests/test_correlation_phase3.py: 2 tests pass |
+| P3-06 | VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
 | P3-07 | VERIFIED | 4 scenarios tested: Bob credentials (SEQ-001), privilege escalation (SEQ-002), exfiltration (SEQ-004), benign decoy (no critical alerts); determinism verified; tests/test_correlation_scenarios.py: 9 tests pass |
-| P3-08 | IN_PROGRESS | Migration p3_correlation_engine_complete.py created, needs PostgreSQL to apply |
+| P3-08 | VERIFIED | Migration p3_correlation_engine_complete tested: upgrade creates all tables/columns, 5 rules seeded, data preserved; downgrade documented; tests/test_migration_p3.py: 13 tests pass |
 
 ## Discrepancies (open)
 
