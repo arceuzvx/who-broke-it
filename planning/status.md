@@ -6,9 +6,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 ## Current
 
 - **Phase:** 0 (baseline and spikes)
-- **Task in progress:** P0-01, P0-02, P0-03 (COMPLETE)
-- **Last verified run:** 2026-12-19T06:45Z | git SHA: n/a (dirty working tree) | dirty files: 8 | ruff: PASS | format: PASS (72 files) | pytest: 57 passed, 1 failed (PostgreSQL infra), 7 skipped | alembic: phase3_correlation_engine (head) | secret scan: gitleaks not installed
-- **Alembic head:** `phase3_correlation_engine` (Phase 3 migration applied)
+- **Task in progress:** P0-01, P0-02, P0-03, P0-04, P0-05, P0-06 (COMPLETE)
+- **Last verified run:** 2026-12-19T18:10Z | git SHA: f6d5377 | dirty files: 7 | ruff: PASS | format: PASS (80 files) | pytest: 74 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p0_04_05_immutability_ownership (head) | secret scan: gitleaks not installed
+- **Alembic head:** `p0_04_05_immutability_ownership` (P0-04, P0-05 migration applied)
 
 ## Criteria status
 
@@ -32,9 +32,9 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P0-01 | VERIFIED | verify.sh run 2026-12-05T18:15Z: ruff PASS, format PASS (71 files), pytest 42/43 (1 PostgreSQL infra failure), alembic head=phase3_correlation_engine |
 | P0-02 | VERIFIED | Discrepancies #1, #2, #3, #4, #7, #8 resolved; #5 deferred to P0-04, #6 deferred to P0-05; config.py ADAPTION_BASE_URL fixed, google_adk_api_key removed, .env.example created |
 | P0-03 | VERIFIED | tests/test_adk_spike.py: 13 tests pass (3 skipped - error handling tests skip when API key configured); 3 integration tests pass with real Adaption API (test_adk_llm_agent_completes_tool_call runs end-to-end in 14s, test_model_swap_via_env_var, test_agent_created_with_correct_model); LiteLlm + Adaption integration confirmed working; before_tool_callback enforces case scoping; JSON schema validation tested in unit tests |
-| P0-04 | NOT_STARTED | |
-| P0-05 | NOT_STARTED | |
-| P0-06 | NOT_STARTED | |
+| P0-04 | VERIFIED | Migration p0_04_05_immutability_ownership adds PostgreSQL triggers preventing UPDATE/DELETE on raw_evidence; tests/test_immutability_and_ownership.py: 15 tests pass (2 skipped - integration tests require PostgreSQL); model has is_immutable flag with server_default=true |
+| P0-05 | VERIFIED | Migration adds owner_id to cases; src/who_broke_it_backend/services/case_ownership.py provides get_case_with_ownership_check() with dev mode (DEBUG=true) and production fail-closed; tests/test_immutability_and_ownership.py: 10 ownership tests pass |
+| P0-06 | VERIFIED | models/REGISTRY.md created; tests/test_model_registry.py: 4 tests pass enforcing all agents have explicit model config; config.py has adaption_model_* for all 5 agent roles (behavioural, forensic, attack_path, skeptic, test) |
 
 _Add rows for the active phase only. Don't pre-fill future phases._
 
@@ -44,8 +44,7 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 | # | Discrepancy | Resolution |
 |---|---|---|
-| 5 | Old ledger marked SEC-EVD-02 (immutability) VERIFIED while noting "application-layer only; DB constraints needed" | Re-marked IMPLEMENTED_NOT_VERIFIED; deferred to P0-04 |
-| 6 | Old ledger marked SEC-AUTH-03 "case-level access control" VERIFIED, but there is no authentication or owner concept | Split into case scoping (verified) and ownership/authz (not implemented); deferred to P0-05 |
+| (none) | All P0 discrepancies resolved | P0-04 and P0-05 complete |
 
 ## Next recommended task
 

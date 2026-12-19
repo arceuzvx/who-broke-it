@@ -24,6 +24,11 @@ class Case(Base):
 
     Cases are the top-level container for all evidence, events, entities,
     findings, and agent runs related to a specific incident.
+
+    Ownership:
+    - owner_id identifies the user or service account that owns this case
+    - In dev mode, a single test user owns all cases
+    - In production, ownership is enforced at the request level
     """
 
     __tablename__ = "cases"
@@ -31,6 +36,12 @@ class Case(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    owner_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        index=True,
+        comment="Owner identifier (user ID or service account)",
+    )
     status: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
