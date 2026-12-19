@@ -52,11 +52,24 @@ class Event(Base):
         index=True,
         comment="Reference to the originating raw evidence (immutable)",
     )
+    # Timestamps for timeline reconstruction (P3-01)
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         index=True,
-        comment="When the event occurred",
+        comment="When the event occurred (normalized to UTC)",
+    )
+    original_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Original timestamp as reported in source (before normalization)",
+    )
+    ingest_timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+        index=True,
+        comment="When evidence was ingested (for tie-breaking)",
     )
     event_type: Mapped[str] = mapped_column(
         String(100),

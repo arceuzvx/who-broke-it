@@ -88,6 +88,14 @@ class TimelineService:
         """
         Reconstruct timeline for a case.
 
+        Timeline ordering rules (P3-01):
+        1. Primary sort: timestamp (normalized UTC)
+        2. Tie-breaker 1: ingest_timestamp (when evidence was ingested)
+        3. Tie-breaker 2: event id (deterministic ordering)
+
+        This ensures reproducible ordering even when events have identical
+        timestamps.
+
         Args:
             case_id: Case ID to reconstruct timeline for
             start_time: Optional start time filter
@@ -96,19 +104,24 @@ class TimelineService:
         Returns:
             TimelineResult with ordered events, gaps, and anomalies
         """
-        # Build query
-        query = select(Event).where(Event.case_id == case_id)
+        # Build query with documented ordering rules
+        query = (
+            select(Event)
+            .where(Event.case_id == case_id)
+            .order_by(
+                Event.timestamp.asc(),  # Primary: normalized UTC timestamp
+                Event.ingest_timestamp.asc(),  # Tie-breaker 1: ingest time
+                Event.id.asc(),  # Tie-breaker 2: deterministic by ID
+            )
+        )
 
         if start_time:
             query = query.where(Event.timestamp >= start_time)
         if end_time:
             query = query.where(Event.timestamp <= end_time)
 
-        # Order by timestamp
-        query = query.order_by(Event.timestamp.asc())
-
         # Execute query
-        result = await self.session.execute(query)
+        result = self.session.execute(query)
         events = result.scalars().all()
 
         # Convert to TimelineEvent objects

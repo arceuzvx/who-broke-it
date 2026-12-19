@@ -5,10 +5,10 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (baseline and spikes)
-- **Task in progress:** P0-01, P0-02, P0-03, P0-04, P0-05, P0-06 (COMPLETE)
-- **Last verified run:** 2026-12-19T18:10Z | git SHA: f6d5377 | dirty files: 7 | ruff: PASS | format: PASS (80 files) | pytest: 74 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p0_04_05_immutability_ownership (head) | secret scan: gitleaks not installed
-- **Alembic head:** `p0_04_05_immutability_ownership` (P0-04, P0-05 migration applied)
+- **Phase:** 0 (COMPLETE), Phase 3 (IN_PROGRESS)
+- **Task in progress:** P3-01, P3-04, P3-05, P3-06 (IMPLEMENTED), P3-02, P3-03, P3-07, P3-08 (IN_PROGRESS)
+- **Last verified run:** 2026-12-19T18:50Z | git SHA: 36098a6 | dirty files: 11 | ruff: PASS | format: PASS (82 files) | pytest: 87 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: pending (PostgreSQL not running) | secret scan: gitleaks not installed
+- **Alembic head:** `p0_04_05_immutability_ownership` (P3 migration pending application)
 
 ## Criteria status
 
@@ -36,7 +36,18 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P0-05 | VERIFIED | Migration adds owner_id to cases; src/who_broke_it_backend/services/case_ownership.py provides get_case_with_ownership_check() with dev mode (DEBUG=true) and production fail-closed; tests/test_immutability_and_ownership.py: 10 ownership tests pass |
 | P0-06 | VERIFIED | models/REGISTRY.md created; tests/test_model_registry.py: 4 tests pass enforcing all agents have explicit model config; config.py has adaption_model_* for all 5 agent roles (behavioural, forensic, attack_path, skeptic, test) |
 
-_Add rows for the active phase only. Don't pre-fill future phases._
+### Phase 3
+
+| ID | Status | Evidence |
+|---|---|---|
+| P3-01 | IMPLEMENTED_NOT_VERIFIED | Event model has timestamp, original_timestamp, ingest_timestamp fields; TimelineService uses documented ordering rules (timestamp, ingest_timestamp, id); tests/test_correlation_phase3.py: 3 tests pass |
+| P3-02 | IN_PROGRESS | AWS identity resolution not yet implemented |
+| P3-03 | IN_PROGRESS | Typed correlations exist (event_correlation table has correlation_type), evidence links required |
+| P3-04 | IMPLEMENTED_NOT_VERIFIED | SequenceRule model with version, pattern, is_active fields; rules loaded from DB; 5 default rules seeded; tests/test_correlation_phase3.py: 4 tests pass |
+| P3-05 | IMPLEMENTED_NOT_VERIFIED | CorrelationRun has input_hash field; determinism test passes; tests/test_correlation_phase3.py: 2 tests pass |
+| P3-06 | IMPLEMENTED_NOT_VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
+| P3-07 | IN_PROGRESS | Scenario tests not yet created |
+| P3-08 | IN_PROGRESS | Migration p3_correlation_engine_complete.py created, needs PostgreSQL to apply |
 
 ## Discrepancies (open)
 

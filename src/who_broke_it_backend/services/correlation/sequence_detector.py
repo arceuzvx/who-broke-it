@@ -2,6 +2,7 @@
 Suspicious sequence detection service.
 
 Detects known attack patterns using rule-based correlation.
+Rules are loaded from the database (sequence_rules table) for flexibility.
 """
 
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from who_broke_it_backend.models.event import Event
+from who_broke_it_backend.models.sequence_rule import SequenceRule
 
 
 class SeverityLevel(str, Enum):
@@ -24,8 +26,8 @@ class SeverityLevel(str, Enum):
 
 
 @dataclass
-class SequenceRule:
-    """Rule for detecting suspicious sequences."""
+class RuntimeSequenceRule:
+    """Runtime representation of a sequence rule."""
 
     rule_id: str
     pattern: list[str]  # Event types in sequence
@@ -34,6 +36,19 @@ class SequenceRule:
     mitre_attack: list[str]
     description: str
     min_events: int = 2
+
+    @classmethod
+    def from_model(cls, rule: SequenceRule) -> "RuntimeSequenceRule":
+        """Convert database model to runtime rule."""
+        return cls(
+            rule_id=rule.rule_id,
+            pattern=rule.pattern,
+            time_window_seconds=rule.time_window_seconds,
+            severity=SeverityLevel(rule.severity),
+            mitre_attack=rule.mitre_attack or [],
+            description=rule.description,
+            min_events=rule.min_events,
+        )
 
 
 @dataclass
@@ -50,10 +65,11 @@ class DetectedSequence:
     duration_seconds: float
 
 
-# Industry-standard correlation rules based on MITRE ATT&CK and SIEM best practices
-CORRELATION_RULES = [
-    SequenceRule(
-        rule_id="CORR-001",
+# Default rules for backward compatibility (used only if DB is empty)
+# In production, rules are loaded from the database via load_rules_from_db()
+DEFAULT_CORRELATION_RULES = [
+    RuntimeSequenceRule(
+        rule_id="SEQ-001",
         pattern=["authentication_failure", "authentication_success"],
         time_window_seconds=300,  # 5 minutes
         severity=SeverityLevel.HIGH,
@@ -61,8 +77,8 @@ CORRELATION_RULES = [
         description="Multiple authentication failures followed by success (compromised credentials)",
         min_events=2,
     ),
-    SequenceRule(
-        rule_id="CORR-002",
+    RuntimeSequenceRule(
+        rule_id="SEQ-002",
         pattern=["authentication", "privilege_escalation", "resource_modification"],
         time_window_seconds=600,  # 10 minutes
         severity=SeverityLevel.CRITICAL,
@@ -70,8 +86,8 @@ CORRELATION_RULES = [
         description="Authentication followed by privilege escalation and resource modification (account takeover)",
         min_events=3,
     ),
-    SequenceRule(
-        rule_id="CORR-003",
+    RuntimeSequenceRule(
+        rule_id="SEQ-003",
         pattern=["authentication", "sensitive_access"],
         time_window_seconds=900,  # 15 minutes
         severity=SeverityLevel.HIGH,
@@ -79,8 +95,8 @@ CORRELATION_RULES = [
         description="Authentication from external/unusual source followed by sensitive access",
         min_events=2,
     ),
-    SequenceRule(
-        rule_id="CORR-004",
+    RuntimeSequenceRule(
+        rule_id="SEQ-004",
         pattern=["iam_change", "security_group_change", "outbound_connection"],
         time_window_seconds=1800,  # 30 minutes
         severity=SeverityLevel.CRITICAL,
@@ -88,35 +104,13 @@ CORRELATION_RULES = [
         description="IAM change followed by security group modification and outbound connection (exfiltration path)",
         min_events=3,
     ),
-    SequenceRule(
-        rule_id="CORR-005",
+    RuntimeSequenceRule(
+        rule_id="SEQ-005",
         pattern=["git_workflow_trigger", "infrastructure_change"],
         time_window_seconds=3600,  # 60 minutes
         severity=SeverityLevel.CRITICAL,
         mitre_attack=["T1195"],  # Supply Chain Compromise
         description="Git workflow trigger followed by infrastructure change (supply chain compromise)",
-        min_events=2,
-    ),
-    SequenceRule(
-        rule_id="CORR-006",
-        pattern=[
-            "authentication_failure",
-            "authentication_failure",
-            "authentication_failure",
-        ],
-        time_window_seconds=600,  # 10 minutes
-        severity=SeverityLevel.MEDIUM,
-        mitre_attack=["T1110"],  # Brute Force
-        description="Multiple authentication failures from different IPs (credential spraying)",
-        min_events=3,
-    ),
-    SequenceRule(
-        rule_id="CORR-007",
-        pattern=["privilege_grant", "large_data_transfer"],
-        time_window_seconds=86400,  # 24 hours
-        severity=SeverityLevel.CRITICAL,
-        mitre_attack=["T1048"],  # Exfiltration Over Alternative Protocol
-        description="Privilege grant followed by large data transfer (insider threat/exfiltration)",
         min_events=2,
     ),
 ]
@@ -127,20 +121,55 @@ class SequenceDetectorService:
     Suspicious sequence detection service.
 
     Detects known attack patterns using rule-based correlation.
+    Rules are loaded from the database for flexibility (P3-04).
     """
 
-    def __init__(self, session: AsyncSession, rules: list[SequenceRule] | None = None):
+    def __init__(
+        self,
+        session: AsyncSession,
+        rules: list[RuntimeSequenceRule] | None = None,
+        load_from_db: bool = True,
+    ):
         """
         Initialize sequence detector.
 
         Args:
             session: Async database session
-            rules: Custom rules (uses CORRELATION_RULES if not provided)
+            rules: Custom rules (loads from DB if not provided)
+            load_from_db: Whether to load rules from database (default: True)
         """
         self.session = session
-        self.rules = rules or CORRELATION_RULES
+        self._cached_rules: list[RuntimeSequenceRule] | None = None
 
-    async def detect_sequences(self, case_id: int) -> list[DetectedSequence]:
+        if rules:
+            self._cached_rules = rules
+        elif load_from_db:
+            # Rules will be loaded on first detect_sequences() call
+            pass
+        else:
+            # Use default rules for backward compatibility
+            self._cached_rules = DEFAULT_CORRELATION_RULES
+
+    def _load_rules_from_db(self) -> list[RuntimeSequenceRule]:
+        """Load active sequence rules from database."""
+        if self._cached_rules is not None:
+            return self._cached_rules
+
+        query = select(SequenceRule).where(SequenceRule.is_active == True)
+        result = self.session.execute(query)
+        db_rules = result.scalars().all()
+
+        if not db_rules:
+            # Fall back to default rules if DB is empty
+            self._cached_rules = DEFAULT_CORRELATION_RULES
+        else:
+            self._cached_rules = [
+                RuntimeSequenceRule.from_model(rule) for rule in db_rules
+            ]
+
+        return self._cached_rules
+
+    def detect_sequences(self, case_id: int) -> list[DetectedSequence]:
         """
         Detect suspicious sequences in a case.
 
@@ -150,11 +179,14 @@ class SequenceDetectorService:
         Returns:
             List of DetectedSequence objects
         """
+        # Load rules from database (P3-04)
+        rules = self._load_rules_from_db()
+
         # Get all events for the case
         event_query = (
             select(Event).where(Event.case_id == case_id).order_by(Event.timestamp)
         )
-        event_result = await self.session.execute(event_query)
+        event_result = self.session.execute(event_query)
         events = list(event_result.scalars().all())
 
         if len(events) < 2:
@@ -163,15 +195,15 @@ class SequenceDetectorService:
         detected = []
 
         # Check each rule
-        for rule in self.rules:
-            matches = await self._match_rule(rule, events)
+        for rule in rules:
+            matches = self._match_rule(rule, events)
             detected.extend(matches)
 
         return detected
 
-    async def _match_rule(
+    def _match_rule(
         self,
-        rule: SequenceRule,
+        rule: RuntimeSequenceRule,
         events: list[Event],
     ) -> list[DetectedSequence]:
         """

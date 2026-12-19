@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+import sqlalchemy as sa
 from sqlalchemy import (
     BigInteger,
     DateTime,
@@ -59,6 +60,18 @@ class Finding(Base):
         nullable=False,
         index=True,
         comment="Type of finding: behavioural_anomaly, forensic_artifact, attribution, etc.",
+    )
+    # P3-06: Claim type enum for epistemic clarity
+    claim_type: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Type of claim: observation, correlation, inference, hypothesis",
+    )
+    # P3-06: Required alternatives for inference/hypothesis claims
+    alternatives: Mapped[list[str] | None] = mapped_column(
+        sa.JSON,
+        nullable=True,
+        comment="Alternative explanations (required for inference/hypothesis)",
     )
     description: Mapped[str] = mapped_column(
         Text,

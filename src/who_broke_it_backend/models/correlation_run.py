@@ -72,6 +72,13 @@ class CorrelationRun(Base):
         nullable=True,
         comment="Performance metrics: event_count, correlation_count, duration_ms, etc.",
     )
+    # P3-05: Input hash for determinism tracking
+    input_hash: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        index=True,
+        comment="SHA-256 hash of input events for reproducibility",
+    )
     error_message: Mapped[str] = mapped_column(
         Text,
         nullable=True,

@@ -95,8 +95,16 @@ class EventCorrelation(Base):
     rule_id: Mapped[str | None] = mapped_column(
         String(50),
         nullable=True,
-        comment="Rule ID that triggered this correlation (e.g., CORR-001)",
+        index=True,
+        comment="Rule ID that triggered this correlation (e.g., SEQ-001)",
     )
+    # Note: relationship disabled to avoid circular dependency - use rule_id directly
+    # sequence_rule: Mapped["SequenceRule | None"] = relationship(
+    #     back_populates="correlations",
+    #     foreign_keys=[rule_id],
+    #     primaryjoin="EventCorrelation.rule_id == SequenceRule.rule_id",
+    #     viewonly=True,
+    # )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
