@@ -6,9 +6,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 ## Current
 
 - **Phase:** 0 (COMPLETE), Phase 3 (IN_PROGRESS)
-- **Task in progress:** P3-01, P3-04, P3-05, P3-06 (IMPLEMENTED), P3-02, P3-03, P3-07, P3-08 (IN_PROGRESS)
-- **Last verified run:** 2026-12-19T18:50Z | git SHA: 36098a6 | dirty files: 11 | ruff: PASS | format: PASS (82 files) | pytest: 87 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: pending (PostgreSQL not running) | secret scan: gitleaks not installed
-- **Alembic head:** `p0_04_05_immutability_ownership` (P3 migration pending application)
+- **Task in progress:** P3-01, P3-04, P3-05, P3-06 (IMPLEMENTED), P3-03, P3-07 (VERIFIED), P3-02 (NOT_STARTED), P3-08 (IN_PROGRESS)
+- **Last verified run:** 2026-12-20T00:00Z | git SHA: 3651683 | dirty files: 0 | ruff: PASS | format: PASS (85 files) | pytest: 104 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration applied in test DB)
 
 ## Criteria status
 
