@@ -46,7 +46,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P3-04 | IMPLEMENTED_NOT_VERIFIED | SequenceRule model with version, pattern, is_active fields; rules loaded from DB; 5 default rules seeded; tests/test_correlation_phase3.py: 4 tests pass |
 | P3-05 | IMPLEMENTED_NOT_VERIFIED | CorrelationRun has input_hash field; determinism test passes; tests/test_correlation_phase3.py: 2 tests pass |
 | P3-06 | IMPLEMENTED_NOT_VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
-| P3-07 | IN_PROGRESS | Scenario tests not yet created |
+| P3-07 | VERIFIED | 4 scenarios tested: Bob credentials (SEQ-001), privilege escalation (SEQ-002), exfiltration (SEQ-004), benign decoy (no critical alerts); determinism verified; tests/test_correlation_scenarios.py: 9 tests pass |
 | P3-08 | IN_PROGRESS | Migration p3_correlation_engine_complete.py created, needs PostgreSQL to apply |
 
 ## Discrepancies (open)
