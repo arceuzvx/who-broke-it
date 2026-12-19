@@ -41,8 +41,8 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | ID | Status | Evidence |
 |---|---|---|
 | P3-01 | IMPLEMENTED_NOT_VERIFIED | Event model has timestamp, original_timestamp, ingest_timestamp fields; TimelineService uses documented ordering rules (timestamp, ingest_timestamp, id); tests/test_correlation_phase3.py: 3 tests pass |
-| P3-02 | IN_PROGRESS | AWS identity resolution not yet implemented |
-| P3-03 | IN_PROGRESS | Typed correlations exist (event_correlation table has correlation_type), evidence links required |
+| P3-02 | NOT_STARTED | AWS identity resolution deferred (skipped for now) |
+| P3-03 | VERIFIED | EventCorrelation has 5 correlation types (temporal, entity, causal, sequential, identity_chain); EventLinkerService enforces evidence links (no ID arrays); automatically creates CorrelationEvidenceLink rows; tests/test_correlation_typed.py: 8 tests pass |
 | P3-04 | IMPLEMENTED_NOT_VERIFIED | SequenceRule model with version, pattern, is_active fields; rules loaded from DB; 5 default rules seeded; tests/test_correlation_phase3.py: 4 tests pass |
 | P3-05 | IMPLEMENTED_NOT_VERIFIED | CorrelationRun has input_hash field; determinism test passes; tests/test_correlation_phase3.py: 2 tests pass |
 | P3-06 | IMPLEMENTED_NOT_VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
