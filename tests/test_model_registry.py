@@ -25,6 +25,7 @@ class TestModelRegistryEnforcement:
         agent_roles = []
         for f in agent_files:
             # Skip base classes, schemas, and test spikes
+            # Also skip code-only agents (verifier) and test utilities (fake_model)
             if f.name in (
                 "base.py",
                 "schemas.py",
@@ -32,6 +33,8 @@ class TestModelRegistryEnforcement:
                 "model_factory.py",
                 "orchestrator_agent.py",
                 "spike_agent.py",
+                "verifier_agent.py",  # Verifier is code-only, no LLM
+                "fake_model.py",
             ):
                 continue
             match = re.match(r"(\w+)_agent\.py", f.name)
@@ -76,7 +79,7 @@ class TestModelRegistryEnforcement:
         )
         agent_files = list(agents_dir.glob("*_agent.py"))
 
-        # Extract roles
+        # Extract roles (exclude code-only agents like verifier)
         agent_roles = []
         for f in agent_files:
             if f.name in (
@@ -86,6 +89,8 @@ class TestModelRegistryEnforcement:
                 "model_factory.py",
                 "orchestrator_agent.py",
                 "spike_agent.py",
+                "verifier_agent.py",  # Verifier is code-only, no LLM
+                "fake_model.py",
             ):
                 continue
             match = re.match(r"(\w+)_agent\.py", f.name)
@@ -118,7 +123,7 @@ class TestModelRegistryEnforcement:
         )
         agent_files = list(agents_dir.glob("*_agent.py"))
 
-        # Extract roles
+        # Extract roles (exclude code-only agents like verifier)
         agent_roles = []
         for f in agent_files:
             if f.name in (
@@ -128,6 +133,8 @@ class TestModelRegistryEnforcement:
                 "model_factory.py",
                 "orchestrator_agent.py",
                 "spike_agent.py",
+                "verifier_agent.py",  # Verifier is code-only, no LLM
+                "fake_model.py",
             ):
                 continue
             match = re.match(r"(\w+)_agent\.py", f.name)

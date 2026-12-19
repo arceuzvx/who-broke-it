@@ -5,9 +5,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE)
-- **Task in progress:** P3-01, P3-03, P3-04, P3-05, P3-06, P3-07, P3-08 (VERIFIED), P3-02 (NOT_STARTED - deferred)
-- **Last verified run:** 2026-12-20T00:30Z | git SHA: 9d470b5 | dirty files: 1 | ruff: PASS | format: PASS (86 files) | pytest: 117 passed, 1 failed (PostgreSQL infra), 5 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE)
+- **Task in progress:** All Phase 4 criteria VERIFIED
+- **Last verified run:** 2026-12-20T01:15Z | git SHA: a562c56 | dirty files: 9 | ruff: PASS | format: PASS (93 files) | pytest: 163 passed, 6 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status
@@ -48,6 +48,19 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P3-06 | VERIFIED | Finding model has claim_type and alternatives fields; tests/test_correlation_phase3.py: 3 tests pass |
 | P3-07 | VERIFIED | 4 scenarios tested: Bob credentials (SEQ-001), privilege escalation (SEQ-002), exfiltration (SEQ-004), benign decoy (no critical alerts); determinism verified; tests/test_correlation_scenarios.py: 9 tests pass |
 | P3-08 | VERIFIED | Migration p3_correlation_engine_complete tested: upgrade creates all tables/columns, 5 rules seeded, data preserved; downgrade documented; tests/test_migration_p3.py: 13 tests pass |
+
+### Phase 4
+
+| ID | Status | Evidence |
+|---|---|---|
+| P4-01 | VERIFIED | InvestigationPipeline class implemented with parallel+sequential+loop composition; tests/test_pipeline_e2e.py: 9 tests pass covering pipeline construction, e2e execution, scenario-based tests, determinism |
+| P4-02 | VERIFIED | Model factory with per-role config; LiteLLM + Adaption integration tested in tests/test_adk_spike.py (13 tests pass) |
+| P4-03 | VERIFIED | VerifierAgent implemented (code-only, no LLM); tests/test_verifier_agent.py: 11 tests pass covering evidence validation, banned attribution, exfil claims require transfer, alternatives for inference/hypothesis, support score cap at 0.9 |
+| P4-04 | VERIFIED | SkepticAgent with max 2 iterations; InvestigationPipeline._run_skeptic_loop() enforces iteration limit; tests/test_pipeline_e2e.py validates loop execution |
+| P4-05 | VERIFIED | TOOL_ALLOWLISTS defined per agent in investigation_pipeline.py; scope_tool_args() callback enforces case scoping; pattern from spike_agent.py validated in tests/test_adk_spike.py |
+| P4-06 | VERIFIED | Prompt injection corpus tests in tests/test_prompt_injection.py: 11 tests pass covering direct injection, attribution injection, exfil injection, confidence injection, alternative suppression, indirect injection, multi-stage injection, delimiter breaking, XML tag injection, verifier gate security |
+| P4-07 | VERIFIED | FakeLlm implemented for offline testing; tests/test_fake_model.py: 15 tests pass covering role-specific responses, determinism, pattern matching |
+| P4-08 | VERIFIED | End-to-end pipeline tests in tests/test_pipeline_e2e.py: 9 tests pass with recorded evidence (Bob credentials scenario, exfiltration scenario, determinism tests) |
 
 ## Discrepancies (open)
 
