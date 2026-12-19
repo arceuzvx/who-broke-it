@@ -1,0 +1,438 @@
+"""Attack Path Agent — Attack sequence mapping and MITRE ATT&CK correlation."""
+
+from typing import ClassVar
+
+from sqlalchemy import select
+
+from who_broke_it_backend.agents.base import BaseAgent
+from who_broke_it_backend.agents.schemas import (
+    AgentTask,
+    AgentTaskResult,
+    AttackPathAnalysisRequest,
+    AttackPathAnalysisResponse,
+    TaskStatus,
+)
+from who_broke_it_backend.models.entity_relationship import EntityRelationship
+from who_broke_it_backend.models.event import Event
+from who_broke_it_backend.models.event_correlation import EventCorrelation
+
+
+class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisResponse]):
+    """
+    Attack Path Agent — Maps attack sequences and correlates events.
+
+    Responsibilities:
+    - Map events to MITRE ATT&CK techniques
+    - Reconstruct attack paths
+    - Correlate related events
+    - Track entity relationships in attack context
+
+    **Does NOT name attackers** — focuses on evidence-backed action chains.
+
+    Tools:
+    - get_correlated_events()
+    - get_entity_relationships()
+    - find_path_between_events()
+    - map_to_mitre_technique()
+    """
+
+    agent_type = "attack_path"
+    description = "Maps attack sequences, correlates events, reconstructs timelines"
+
+    # MITRE ATT&CK technique mapping (simplified)
+    MITRE_MAPPING: ClassVar[dict[str, list[dict]]] = {
+        "authentication_failure": [
+            {
+                "technique_id": "T1110",
+                "name": "Brute Force",
+                "tactic": "Credential Access",
+            },
+        ],
+        "authentication_success": [
+            {
+                "technique_id": "T1078",
+                "name": "Valid Accounts",
+                "tactic": "Initial Access",
+            },
+        ],
+        "privilege_escalation": [
+            {
+                "technique_id": "T1068",
+                "name": "Exploitation for Privilege Escalation",
+                "tactic": "Privilege Escalation",
+            },
+        ],
+        "iam_change": [
+            {
+                "technique_id": "T1098",
+                "name": "Account Manipulation",
+                "tactic": "Persistence",
+            },
+        ],
+        "security_group_change": [
+            {
+                "technique_id": "T1098",
+                "name": "Account Manipulation",
+                "tactic": "Defense Evasion",
+            },
+        ],
+        "git_workflow_trigger": [
+            {
+                "technique_id": "T1195",
+                "name": "Supply Chain Compromise",
+                "tactic": "Initial Access",
+            },
+        ],
+        "infrastructure_change": [
+            {
+                "technique_id": "T1098",
+                "name": "Account Manipulation",
+                "tactic": "Persistence",
+            },
+        ],
+        "outbound_connection": [
+            {
+                "technique_id": "T1048",
+                "name": "Exfiltration Over Alternative Protocol",
+                "tactic": "Exfiltration",
+            },
+        ],
+        "sensitive_access": [
+            {"technique_id": "T1078", "name": "Valid Accounts", "tactic": "Collection"},
+        ],
+        "large_data_transfer": [
+            {
+                "technique_id": "T1048",
+                "name": "Exfiltration Over Alternative Protocol",
+                "tactic": "Exfiltration",
+            },
+        ],
+    }
+
+    async def _execute_task_internal(self, task: AgentTask) -> AgentTaskResult:
+        """Execute attack path analysis task."""
+        try:
+            # Parse request from task parameters
+            request = AttackPathAnalysisRequest(**task.parameters)
+            self._check_timeout()
+
+            # Execute analysis based on type
+            if request.analysis_type == "path_reconstruction":
+                response = await self._reconstruct_path(request)
+            elif request.analysis_type == "technique_mapping":
+                response = await self._map_techniques(request)
+            elif request.analysis_type == "correlation_analysis":
+                response = await self._analyse_correlations(request)
+            else:
+                response = await self._reconstruct_path(request)
+
+            # Convert response to task result
+            findings = []
+            if response.path_events:
+                findings.append(
+                    f"Reconstructed path with {len(response.path_events)} events"
+                )
+            if response.mitre_techniques:
+                findings.append(
+                    f"Mapped {len(response.mitre_techniques)} MITRE ATT&CK techniques"
+                )
+            if response.correlations:
+                findings.append(
+                    f"Found {len(response.correlations)} event correlations"
+                )
+
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.COMPLETED,
+                findings=findings,
+                evidence_ids=response.evidence_ids,
+                event_ids=[
+                    e.get("event_id") for e in response.path_events if e.get("event_id")
+                ],
+                confidence_score=response.confidence_score,
+                rationale=response.rationale,
+            )
+
+        except (ValueError, KeyError, TypeError) as e:
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.FAILED,
+                error_message=f"Invalid input: {e}",
+            )
+        except Exception as e:  # noqa: BLE001 - Catch-all for unexpected agent errors
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.FAILED,
+                error_message=f"Unexpected error: {e}",
+            )
+
+    async def _reconstruct_path(
+        self,
+        request: AttackPathAnalysisRequest,
+    ) -> AttackPathAnalysisResponse:
+        """Reconstruct attack path between events."""
+        self._check_iterations()
+
+        path_events = []
+        evidence_ids = []
+
+        if request.start_event_id and request.end_event_id:
+            # Get events in path
+            query = select(Event).where(
+                Event.case_id == request.case_id,
+                Event.id.in_([request.start_event_id, request.end_event_id]),
+            )
+            result = await self.db.execute(query)
+            events = result.scalars().all()
+
+            for event in events:
+                path_events.append(
+                    {
+                        "event_id": event.id,
+                        "timestamp": event.timestamp.isoformat()
+                        if event.timestamp
+                        else None,
+                        "event_type": event.event_type,
+                        "summary": event.summary,
+                    },
+                )
+                evidence_ids.append(event.raw_evidence_id)
+
+            # Sort by timestamp
+            path_events.sort(key=lambda x: x["timestamp"] or "")
+
+            rationale = f"Reconstructed path from event {request.start_event_id} to {request.end_event_id}"
+
+        elif request.entity_id:
+            # Get all events involving this entity
+            from who_broke_it_backend.models.event_entity import EventEntity
+
+            entity_event_query = select(EventEntity.event_id).where(
+                EventEntity.entity_id == request.entity_id,
+            )
+            entity_events = await self.db.execute(entity_event_query)
+            event_ids = [ee.event_id for ee in entity_events.scalars().all()]
+
+            if event_ids:
+                events_query = (
+                    select(Event)
+                    .where(
+                        Event.case_id == request.case_id,
+                        Event.id.in_(event_ids),
+                    )
+                    .order_by(Event.timestamp)
+                )
+                events_result = await self.db.execute(events_query)
+                events = events_result.scalars().all()
+
+                for event in events:
+                    path_events.append(
+                        {
+                            "event_id": event.id,
+                            "timestamp": event.timestamp.isoformat()
+                            if event.timestamp
+                            else None,
+                            "event_type": event.event_type,
+                            "summary": event.summary,
+                        },
+                    )
+                    evidence_ids.append(event.raw_evidence_id)
+
+            rationale = (
+                f"Traced entity {request.entity_id} through {len(path_events)} events"
+            )
+
+        else:
+            rationale = "No path criteria specified"
+
+        # Map MITRE techniques
+        mitre_techniques = []
+        for event in path_events:
+            event_type = event.get("event_type", "")
+            if event_type in self.MITRE_MAPPING:
+                mitre_techniques.extend(self.MITRE_MAPPING[event_type])
+
+        return AttackPathAnalysisResponse(
+            path_events=path_events,
+            mitre_techniques=mitre_techniques,
+            evidence_ids=list(set(evidence_ids)),
+            confidence_score=min(0.9, 0.6 + len(path_events) * 0.1),
+            rationale=rationale,
+        )
+
+    async def _map_techniques(
+        self,
+        request: AttackPathAnalysisRequest,
+    ) -> AttackPathAnalysisResponse:
+        """Map events to MITRE ATT&CK techniques."""
+        self._check_iterations()
+
+        mitre_techniques = []
+        evidence_ids = []
+
+        if request.event_id:
+            event = await self.db.get(Event, request.event_id)
+            if event:
+                self._validate_case_scope(request.case_id, event.case_id)
+
+                if event.event_type in self.MITRE_MAPPING:
+                    mitre_techniques.extend(self.MITRE_MAPPING[event.event_type])
+
+                evidence_ids.append(event.raw_evidence_id)
+
+        return AttackPathAnalysisResponse(
+            mitre_techniques=mitre_techniques,
+            evidence_ids=evidence_ids,
+            confidence_score=0.9 if mitre_techniques else 0.5,
+            rationale=f"Mapped {len(mitre_techniques)} techniques",
+        )
+
+    async def _analyse_correlations(
+        self,
+        request: AttackPathAnalysisRequest,
+    ) -> AttackPathAnalysisResponse:
+        """Analyse event correlations."""
+        self._check_iterations()
+
+        correlations = []
+
+        # Get correlations for the case
+        query = select(EventCorrelation).where(
+            EventCorrelation.case_id == request.case_id,
+        )
+
+        if request.start_event_id:
+            query = query.where(
+                (EventCorrelation.event_id_1 == request.start_event_id)
+                | (EventCorrelation.event_id_2 == request.start_event_id),
+            )
+
+        result = await self.db.execute(query)
+        event_correlations = result.scalars().all()
+
+        for corr in event_correlations:
+            correlations.append(
+                {
+                    "correlation_id": corr.id,
+                    "event_id_1": corr.event_id_1,
+                    "event_id_2": corr.event_id_2,
+                    "correlation_type": corr.correlation_type,
+                    "strength": corr.correlation_strength,
+                    "reasoning": corr.reasoning_text,
+                },
+            )
+
+        # Get entity relationships if entity specified
+        entity_relationships = []
+        if request.entity_id:
+            rel_query = select(EntityRelationship).where(
+                EntityRelationship.case_id == request.case_id,
+                (EntityRelationship.entity_id_1 == request.entity_id)
+                | (EntityRelationship.entity_id_2 == request.entity_id),
+            )
+            rel_result = await self.db.execute(rel_query)
+            relationships = rel_result.scalars().all()
+
+            for rel in relationships:
+                entity_relationships.append(
+                    {
+                        "entity_id_1": rel.entity_id_1,
+                        "entity_id_2": rel.entity_id_2,
+                        "relationship_type": rel.relationship_type,
+                        "interaction_count": rel.interaction_count,
+                    },
+                )
+
+        return AttackPathAnalysisResponse(
+            correlations=correlations,
+            entity_relationships=entity_relationships,
+            confidence_score=min(0.9, 0.5 + len(correlations) * 0.1),
+            rationale=f"Found {len(correlations)} correlations",
+        )
+
+    # Tool methods for agent tool interface
+
+    async def get_correlated_events(
+        self,
+        case_id: int,
+        event_id: int,
+    ) -> list[dict]:
+        """
+        Get events correlated with a specific event.
+
+        Tool: get_correlated_events
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = AttackPathAnalysisRequest(
+            case_id=case_id,
+            start_event_id=event_id,
+            analysis_type="correlation_analysis",
+        )
+        response = await self._analyse_correlations(request)
+        return response.correlations
+
+    async def get_entity_relationships(
+        self,
+        case_id: int,
+        entity_id: int,
+    ) -> list[dict]:
+        """
+        Get entity relationships.
+
+        Tool: get_entity_relationships
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = AttackPathAnalysisRequest(
+            case_id=case_id,
+            entity_id=entity_id,
+            analysis_type="correlation_analysis",
+        )
+        response = await self._analyse_correlations(request)
+        return response.entity_relationships
+
+    async def find_path_between_events(
+        self,
+        case_id: int,
+        start_event_id: int,
+        end_event_id: int,
+    ) -> list[dict]:
+        """
+        Find path between two events.
+
+        Tool: find_path_between_events
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = AttackPathAnalysisRequest(
+            case_id=case_id,
+            start_event_id=start_event_id,
+            end_event_id=end_event_id,
+            analysis_type="path_reconstruction",
+        )
+        response = await self._reconstruct_path(request)
+        return response.path_events
+
+    async def map_to_mitre_technique(
+        self,
+        case_id: int,
+        event_id: int,
+    ) -> list[dict]:
+        """
+        Map event to MITRE ATT&CK technique.
+
+        Tool: map_to_mitre_technique
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = AttackPathAnalysisRequest(
+            case_id=case_id,
+            event_id=event_id,
+            analysis_type="technique_mapping",
+        )
+        response = await self._map_techniques(request)
+        return response.mitre_techniques

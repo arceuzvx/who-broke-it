@@ -1,0 +1,343 @@
+"""Behavioural Agent — User and entity behaviour analysis."""
+
+from datetime import datetime
+
+from sqlalchemy import select
+
+from who_broke_it_backend.agents.base import BaseAgent
+from who_broke_it_backend.agents.schemas import (
+    AgentTask,
+    AgentTaskResult,
+    BehaviouralAnalysisRequest,
+    BehaviouralAnalysisResponse,
+    TaskStatus,
+)
+from who_broke_it_backend.models.entity import Entity
+from who_broke_it_backend.models.event import Event
+from who_broke_it_backend.models.event_entity import EventEntity
+
+
+class BehaviouralAgent(
+    BaseAgent[BehaviouralAnalysisRequest, BehaviouralAnalysisResponse]
+):
+    """
+    Behavioural Agent — Analyses user and entity behaviour patterns.
+
+    Responsibilities:
+    - Detect anomalies in user behaviour
+    - Identify deviations from baselines
+    - Analyse authentication patterns
+    - Track access anomalies
+
+    Tools:
+    - get_user_activity_timeline()
+    - get_anomaly_scores()
+    - compare_to_baseline()
+    """
+
+    agent_type = "behavioural"
+    description = "Analyses user and entity behaviour patterns, detects anomalies"
+
+    async def _execute_task_internal(self, task: AgentTask) -> AgentTaskResult:
+        """Execute behavioural analysis task."""
+        try:
+            # Parse request from task parameters
+            request = BehaviouralAnalysisRequest(**task.parameters)
+            self._check_timeout()
+
+            # Execute analysis based on type
+            if request.analysis_type == "anomaly_detection":
+                response = await self._detect_anomalies(request)
+            elif request.analysis_type == "pattern_analysis":
+                response = await self._analyse_patterns(request)
+            elif request.analysis_type == "baseline_comparison":
+                response = await self._compare_to_baseline(request)
+            else:
+                response = await self._detect_anomalies(request)
+
+            # Convert response to task result
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.COMPLETED,
+                findings=response.behavioural_patterns
+                + response.deviations_from_baseline,
+                evidence_ids=response.evidence_ids,
+                entity_ids=[request.entity_id] if request.entity_id else [],
+                confidence_score=response.confidence_score,
+                rationale=f"Analysed {response.anomaly_count} anomalies for entity {request.entity_id}",
+            )
+
+        except (ValueError, KeyError, TypeError) as e:
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.FAILED,
+                error_message=f"Invalid input: {e!s}",
+            )
+        except Exception as e:  # noqa: BLE001 - Catch-all for unexpected agent errors
+            return AgentTaskResult(
+                task_id=task.task_id,
+                agent_type=task.agent_type,
+                status=TaskStatus.FAILED,
+                error_message=f"Unexpected error: {e!s}",
+            )
+
+    async def _detect_anomalies(
+        self,
+        request: BehaviouralAnalysisRequest,
+    ) -> BehaviouralAnalysisResponse:
+        """Detect anomalies in entity behaviour."""
+        self._check_iterations()
+
+        # Get entity's events
+        query = select(Event).where(Event.case_id == request.case_id)
+
+        if request.entity_id:
+            # Filter to events involving this entity
+            entity_event_query = select(EventEntity.event_id).where(
+                EventEntity.entity_id == request.entity_id,
+            )
+            entity_events = await self.db.execute(entity_event_query)
+            event_ids = [ee.event_id for ee in entity_events.scalars().all()]
+
+            if event_ids:
+                query = query.where(Event.id.in_(event_ids))
+            else:
+                # No events for this entity
+                return BehaviouralAnalysisResponse(
+                    entity_id=request.entity_id,
+                    confidence_score=0.5,
+                )
+
+        if request.time_range_start:
+            query = query.where(Event.timestamp >= request.time_range_start)
+        if request.time_range_end:
+            query = query.where(Event.timestamp <= request.time_range_end)
+
+        result = await self.db.execute(query)
+        events = result.scalars().all()
+
+        # Simple anomaly detection based on event type frequency
+        event_type_counts: dict[str, int] = {}
+        for event in events:
+            event_type_counts[event.event_type] = (
+                event_type_counts.get(event.event_type, 0) + 1
+            )
+
+        # Flag rare event types as potential anomalies
+        total_events = len(events)
+        anomalies = []
+        anomaly_scores = []
+
+        for event_type, count in event_type_counts.items():
+            frequency = count / total_events if total_events > 0 else 0
+            if frequency < 0.1 and count < 3:  # Rare event type
+                anomalies.append(f"Rare event type: {event_type} (count: {count})")
+                anomaly_scores.append(
+                    {
+                        "event_type": event_type,
+                        "score": 1.0 - frequency,
+                        "count": count,
+                    },
+                )
+
+        # Collect evidence IDs
+        evidence_ids = list({e.raw_evidence_id for e in events})
+
+        return BehaviouralAnalysisResponse(
+            entity_id=request.entity_id,
+            anomaly_count=len(anomalies),
+            anomaly_scores=anomaly_scores,
+            behavioural_patterns=[f"Total events: {total_events}"],
+            deviations_from_baseline=anomalies,
+            evidence_ids=evidence_ids[:10],  # Limit to 10
+            confidence_score=min(0.9, 0.5 + len(anomalies) * 0.1),
+        )
+
+    async def _analyse_patterns(
+        self,
+        request: BehaviouralAnalysisRequest,
+    ) -> BehaviouralAnalysisResponse:
+        """Analyse behavioural patterns."""
+        self._check_iterations()
+
+        # Get entity's events
+        query = select(Event).where(Event.case_id == request.case_id)
+
+        if request.entity_id:
+            entity_event_query = select(EventEntity.event_id).where(
+                EventEntity.entity_id == request.entity_id,
+            )
+            entity_events = await self.db.execute(entity_event_query)
+            event_ids = [ee.event_id for ee in entity_events.scalars().all()]
+
+            if event_ids:
+                query = query.where(Event.id.in_(event_ids))
+
+        result = await self.db.execute(query)
+        events = result.scalars().all()
+
+        # Identify patterns
+        patterns = []
+        event_types = [e.event_type for e in events]
+
+        # Check for authentication patterns
+        auth_count = event_types.count("authentication")
+        if auth_count > 5:
+            patterns.append(f"High authentication activity: {auth_count} events")
+
+        # Check for access patterns
+        access_count = sum(1 for et in event_types if "access" in et.lower())
+        if access_count > 3:
+            patterns.append(f"Frequent resource access: {access_count} events")
+
+        # Check for modification patterns
+        mod_count = sum(
+            1
+            for et in event_types
+            if "modification" in et.lower() or "change" in et.lower()
+        )
+        if mod_count > 2:
+            patterns.append(f"Resource modification activity: {mod_count} events")
+
+        evidence_ids = list({e.raw_evidence_id for e in events})
+
+        return BehaviouralAnalysisResponse(
+            entity_id=request.entity_id,
+            anomaly_count=0,
+            behavioural_patterns=patterns,
+            evidence_ids=evidence_ids[:10],
+            confidence_score=min(0.9, 0.6 + len(patterns) * 0.1),
+        )
+
+    async def _compare_to_baseline(
+        self,
+        request: BehaviouralAnalysisRequest,
+    ) -> BehaviouralAnalysisResponse:
+        """Compare behaviour to baseline (simplified implementation)."""
+        self._check_iterations()
+
+        # In a full implementation, this would compare to historical baselines
+        # For now, we'll identify deviations from expected patterns
+
+        deviations = []
+
+        # Get entity
+        if request.entity_id:
+            entity = await self.db.get(Entity, request.entity_id)
+            if entity:
+                # Check for unusual event types for this entity type
+                entity_type = entity.entity_type
+                if entity_type == "user":
+                    # Users shouldn't typically do infrastructure changes
+                    query = select(Event).where(
+                        Event.case_id == request.case_id,
+                        Event.event_type.in_(
+                            [
+                                "infrastructure_change",
+                                "security_group_change",
+                                "iam_change",
+                            ]
+                        ),
+                    )
+                    result = await self.db.execute(query)
+                    infra_events = result.scalars().all()
+
+                    if infra_events:
+                        deviations.append(
+                            f"User entity associated with {len(infra_events)} infrastructure changes",
+                        )
+
+        return BehaviouralAnalysisResponse(
+            entity_id=request.entity_id,
+            anomaly_count=len(deviations),
+            deviations_from_baseline=deviations,
+            confidence_score=min(0.9, 0.5 + len(deviations) * 0.15),
+        )
+
+    # Tool methods for agent tool interface
+
+    async def get_user_activity_timeline(
+        self,
+        case_id: int,
+        user_entity_id: int,
+        time_range: tuple[datetime, datetime] | None = None,
+    ) -> list[dict]:
+        """
+        Get activity timeline for a user entity.
+
+        Tool: get_user_activity_timeline
+        """
+        self._validate_case_scope(case_id, case_id)
+        self._check_iterations()
+
+        query = select(Event).where(Event.case_id == case_id)
+
+        if time_range:
+            query = query.where(Event.timestamp >= time_range[0])
+            query = query.where(Event.timestamp <= time_range[1])
+
+        result = await self.db.execute(query)
+        events = result.scalars().all()
+
+        # Filter to events involving this user
+        user_events = []
+        for event in events:
+            # Check if event involves this entity
+            entity_query = select(EventEntity).where(
+                EventEntity.event_id == event.id,
+                EventEntity.entity_id == user_entity_id,
+            )
+            entity_result = await self.db.execute(entity_query)
+            if entity_result.scalar_one_or_none():
+                user_events.append(
+                    {
+                        "event_id": event.id,
+                        "timestamp": event.timestamp.isoformat(),
+                        "event_type": event.event_type,
+                        "summary": event.summary,
+                    },
+                )
+
+        return sorted(user_events, key=lambda x: x["timestamp"])
+
+    async def get_anomaly_scores(
+        self,
+        case_id: int,
+        entity_id: int | None = None,
+    ) -> list[dict]:
+        """
+        Get anomaly scores for entities.
+
+        Tool: get_anomaly_scores
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = BehaviouralAnalysisRequest(
+            case_id=case_id,
+            entity_id=entity_id,
+            analysis_type="anomaly_detection",
+        )
+        response = await self._detect_anomalies(request)
+        return response.anomaly_scores
+
+    async def compare_to_baseline(
+        self,
+        case_id: int,
+        entity_id: int,
+    ) -> list[str]:
+        """
+        Compare entity behaviour to baseline.
+
+        Tool: compare_to_baseline
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        request = BehaviouralAnalysisRequest(
+            case_id=case_id,
+            entity_id=entity_id,
+            analysis_type="baseline_comparison",
+        )
+        response = await self._compare_to_baseline(request)
+        return response.deviations_from_baseline

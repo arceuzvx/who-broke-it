@@ -1,0 +1,98 @@
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from who_broke_it_backend.api.routes import agents, correlation, evidence, health
+from who_broke_it_backend.config import settings
+from who_broke_it_backend.database import get_db  # noqa: F401 - Import for dependency registration
+
+# Maximum request body size: 10 MB
+MAX_REQUEST_SIZE_BYTES = 10 * 1024 * 1024
+
+
+async def request_size_middleware(request: Request, call_next):
+    """
+    Middleware to enforce maximum request body size.
+
+    Returns HTTP 413 Content Too Large if:
+    - Content-Length header exceeds limit, OR
+    - Actual body bytes read exceed limit (for chunked/missing Content-Length)
+
+    For requests without Content-Length, the body is read and counted.
+    If it exceeds the limit, a 413 response is returned before processing.
+    """
+    content_length = request.headers.get("content-length")
+
+    # Fast path: check Content-Length if present
+    if content_length is not None:
+        try:
+            content_length_int = int(content_length)
+            if content_length_int > MAX_REQUEST_SIZE_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content={
+                        "detail": f"Request body exceeds maximum size of {MAX_REQUEST_SIZE_BYTES} bytes"
+                    },
+                )
+        except ValueError:
+            # Invalid Content-Length header - will be caught by body counting below
+            pass
+
+    # For requests without Content-Length or with invalid value,
+    # we need to receive the body and count bytes
+    # This handles chunked transfer encoding and missing headers
+    try:
+        # Receive body with limit enforcement
+        body = await request.body()
+        if len(body) > MAX_REQUEST_SIZE_BYTES:
+            return JSONResponse(
+                status_code=413,
+                content={
+                    "detail": f"Request body exceeds maximum size of {MAX_REQUEST_SIZE_BYTES} bytes"
+                },
+            )
+
+        # Store body for downstream handlers (Starlette/FastAPI pattern)
+        async def receive_override():
+            return {"type": "http.request", "body": body}
+
+        request._receive = receive_override
+    except (RuntimeError, OSError):
+        # If body reception fails due to network/connection issues,
+        # let downstream error handling deal with it
+        pass
+
+    return await call_next(request)
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    app = FastAPI(
+        title=settings.app_name,
+        description="Cybersecurity incident investigation platform",
+        version="0.1.0",
+        debug=settings.debug,
+    )
+
+    # Add request size middleware
+    app.middleware("http")(request_size_middleware)
+
+    # Include routers
+    app.include_router(health.router)
+    app.include_router(evidence.router)
+    app.include_router(correlation.router)
+    app.include_router(agents.router)
+
+    return app
+
+
+app = create_app()
+
+
+@app.get("/")
+def root() -> dict:
+    """Root endpoint returning basic application info."""
+    return {
+        "name": settings.app_name,
+        "version": "0.1.0",
+        "status": "running",
+    }
