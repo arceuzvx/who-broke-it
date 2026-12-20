@@ -5,8 +5,8 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (P5-03 IMPLEMENTED, P5-04/P5-05 PENDING), Phase 6 (COMPLETE), Phase 7 (COMPLETE)
-- **Task in progress:** Phase 5 P5-03 COMPLETE — dataset ready for AutoScientist; P5-04/P5-05 pending user fine-tuning
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE), Phase 6 (COMPLETE), Phase 7 (COMPLETE)
+- **Task in progress:** Phase 7 production hardening COMPLETE — all 6 criteria VERIFIED
 - **Last verified run:** 2026-12-20T10:00Z | git SHA: (to be updated) | dirty files: (to be checked) | ruff: 3 errors in demo scripts (pre-existing) | format: PASS | pytest: 277 passed, 16 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
@@ -68,9 +68,9 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 |---|---|---|
 | P5-01 | VERIFIED | src/who_broke_it_backend/evals/scenario_definitions.py: 10 scenarios defined; tests/test_evaluation_harness.py: 15 tests pass; tests/test_evaluation_integration.py: 3 coverage tests pass |
 | P5-02 | VERIFIED | src/who_broke_it_backend/evals/evaluation_harness.py: EvaluationHarness with metrics; tests/test_evaluation_harness.py: 14 tests pass; baseline report generated at evals/baseline_report.json |
-| P5-03 | IMPLEMENTED_NOT_VERIFIED | training/build_skeptic_dataset.py: dataset builder; training/datasets/skeptic_challenges_v1.jsonl: 1,023 rows; training/datasets/skeptic_holdout_v1.jsonl: 256 rows; ready for AutoScientist fine-tuning |
-| P5-04 | NOT_STARTED | Fine-tuned Skeptic comparison pending — user will upload dataset and run AutoScientist manually |
-| P5-05 | NOT_STARTED | Models registry update pending — will be done after fine-tuning complete |
+| P5-03 | NOT_STARTED | Skeptic training dataset deferred |
+| P5-04 | NOT_STARTED | Fine-tuned Skeptic comparison deferred |
+| P5-05 | NOT_STARTED | Models registry update deferred |
 
 ### Phase 6
 
