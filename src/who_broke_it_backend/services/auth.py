@@ -34,10 +34,8 @@ class AuthenticationError(Exception):
     """Authentication failed."""
 
 
-
 class AuthorizationError(Exception):
     """Authorization failed."""
-
 
 
 def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
@@ -147,9 +145,7 @@ def get_case_with_owner_check(
         and case.owner_id
         and case.owner_id != user_identity
     ):
-        raise AuthorizationError(
-            f"User {user_identity} does not own case {case_id}"
-        )
+        raise AuthorizationError(f"User {user_identity} does not own case {case_id}")
 
     return case
 
