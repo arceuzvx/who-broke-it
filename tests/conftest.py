@@ -67,6 +67,8 @@ def client(db_session):
         finally:
             pass
 
-    app.dependency_overrides = {"who_broke_it_backend.database.get_db": override_get_db}
+    from who_broke_it_backend.database.session import get_db
+
+    app.dependency_overrides = {get_db: override_get_db}
     yield TestClient(app)
     app.dependency_overrides = {}

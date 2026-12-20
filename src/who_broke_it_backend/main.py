@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from who_broke_it_backend.api.routes import agents, correlation, evidence, health
+from who_broke_it_backend.api.routes import agents, chat, correlation, evidence, health, reports
 from who_broke_it_backend.config import settings
 from who_broke_it_backend.database import get_db  # noqa: F401 - Import for dependency registration
 
@@ -81,6 +81,8 @@ def create_app() -> FastAPI:
     app.include_router(evidence.router)
     app.include_router(correlation.router)
     app.include_router(agents.router)
+    app.include_router(reports.router)
+    app.include_router(chat.router)
 
     return app
 

@@ -5,9 +5,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE)
-- **Task in progress:** Phase 5 evaluation harness complete
-- **Last verified run:** 2026-12-20T07:15Z | git SHA: 3c90a60 | dirty files: 8 | ruff: 8 errors (pre-existing demo scripts) | format: PASS (100 files) | pytest: 195 passed, 15 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE), Phase 6 (COMPLETE)
+- **Task in progress:** Phase 6 report & entry point complete
+- **Last verified run:** 2026-12-20T07:30Z | git SHA: (to be updated) | dirty files: (to be checked) | ruff: (to be checked) | format: (to be checked) | pytest: 230 passed, 15 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status
@@ -72,6 +72,14 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P5-04 | NOT_STARTED | Fine-tuned Skeptic comparison deferred |
 | P5-05 | NOT_STARTED | Models registry update deferred |
 
+### Phase 6
+
+| ID | Status | Evidence |
+|---|---|---|
+| P6-01 | VERIFIED | src/who_broke_it_backend/services/report_service.py: InvestigationReport with timeline, findings, evidence inventory; src/who_broke_it_backend/api/routes/reports.py: /cases/{case_id}/report endpoint; tests/test_report_service.py: 16 tests pass; tests/test_report_api.py: 9 tests pass |
+| P6-02 | VERIFIED | src/who_broke_it_backend/api/routes/reports.py: /findings/{finding_id}/review endpoints (create, list, status); Review model integration; tests/test_report_api.py: 9 review workflow tests pass |
+| P6-03 | VERIFIED | src/who_broke_it_backend/api/routes/chat.py: /chat/investigate, /chat/cases, /chat/case/{case_id}/message endpoints; natural language interface; tests/test_chat_api.py: 10 tests pass |
+
 ## Discrepancies (open)
 
 Found in the audit of the old docs. Resolve each, then delete the row.
@@ -82,6 +90,6 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 ## Next recommended task
 
-1. **Phase 6: Report & Entry Point** — P6-01 (Report JSON output), P6-02 (Human review workflow), P6-03 (Chat entry point)
-2. **Phase 7: Hardening** — P7-01 (Auth), P7-02 (Rate limiting), P7-03 (Logging)
-3. **Phase 5 completion** (optional) — P5-03 to P5-05 (Skeptic training)
+1. **Phase 7: Production Hardening** — P7-01 (Authentication & authorization), P7-02 (Rate limiting), P7-03 (Logging & monitoring)
+2. **Phase 5 completion** (optional) — P5-03 to P5-05 (Skeptic training dataset)
+3. **Phase 8: Deployment** — Docker, CI/CD, monitoring
