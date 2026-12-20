@@ -1,4 +1,9 @@
+import os
 import pytest
+
+# Set test auth secret before importing app (which imports auth module)
+os.environ["AUTH_SECRET_KEY"] = "test-secret-key-for-testing-only"
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker

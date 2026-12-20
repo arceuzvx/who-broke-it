@@ -1,9 +1,22 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from who_broke_it_backend.api.routes import agents, chat, correlation, evidence, health, reports
+from who_broke_it_backend.api.routes import (
+    agents,
+    auth,
+    cases,
+    chat,
+    correlation,
+    evidence,
+    health,
+    reports,
+)
 from who_broke_it_backend.config import settings
 from who_broke_it_backend.database import get_db  # noqa: F401 - Import for dependency registration
+from who_broke_it_backend.middleware import (
+    setup_error_handlers,
+    setup_security_middleware,
+)
 
 # Maximum request body size: 10 MB
 MAX_REQUEST_SIZE_BYTES = 10 * 1024 * 1024
@@ -76,6 +89,12 @@ def create_app() -> FastAPI:
     # Add request size middleware
     app.middleware("http")(request_size_middleware)
 
+    # Add security middleware (CORS, security headers, rate limiting)
+    setup_security_middleware(app)
+
+    # Add error handlers
+    setup_error_handlers(app)
+
     # Include routers
     app.include_router(health.router)
     app.include_router(evidence.router)
@@ -83,6 +102,8 @@ def create_app() -> FastAPI:
     app.include_router(agents.router)
     app.include_router(reports.router)
     app.include_router(chat.router)
+    app.include_router(auth.router)
+    app.include_router(cases.router)
 
     return app
 

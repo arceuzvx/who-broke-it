@@ -5,9 +5,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE), Phase 6 (COMPLETE)
-- **Task in progress:** Phase 6 report & entry point complete
-- **Last verified run:** 2026-12-20T07:30Z | git SHA: (to be updated) | dirty files: (to be checked) | ruff: (to be checked) | format: (to be checked) | pytest: 230 passed, 15 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE), Phase 6 (COMPLETE), Phase 7 (IN_PROGRESS)
+- **Task in progress:** Phase 7 production hardening — P7-01 (auth implemented), P7-02 (middleware implemented), P7-03 (scripts created), P7-04 (deletion endpoint), P7-05 (data flows doc), P7-06 (demo script)
+- **Last verified run:** 2026-12-20T09:52Z | git SHA: (to be updated) | dirty files: 12 | ruff: 3 errors in demo scripts (pre-existing) | format: PASS | pytest: 254 passed, 15 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status
@@ -80,6 +80,17 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P6-02 | VERIFIED | src/who_broke_it_backend/api/routes/reports.py: /findings/{finding_id}/review endpoints (create, list, status); Review model integration; tests/test_report_api.py: 9 review workflow tests pass |
 | P6-03 | VERIFIED | src/who_broke_it_backend/api/routes/chat.py: /chat/investigate, /chat/cases, /chat/case/{case_id}/message endpoints; natural language interface; tests/test_chat_api.py: 10 tests pass |
 
+### Phase 7
+
+| ID | Status | Evidence |
+|---|---|---|
+| P7-01 | IMPLEMENTED_NOT_VERIFIED | src/who_broke_it_backend/services/auth.py: JWT authentication (create_access_token, verify_token, get_current_user); src/who_broke_it_backend/api/routes/auth.py: /auth/login, /auth/register, /auth/me endpoints; tests/test_auth_service.py: 11 tests pass |
+| P7-02 | IMPLEMENTED_NOT_VERIFIED | src/who_broke_it_backend/middleware/rate_limit.py: Token bucket rate limiter; src/who_broke_it_backend/middleware/security.py: Security headers, CORS, generic error handling; tests/test_middleware.py: 13 tests pass |
+| P7-03 | IMPLEMENTED_NOT_VERIFIED | scripts/audit_dependencies.sh: Dependency audit script; scripts/scan_secrets.sh: Secret pattern scanning; gitleaks integration documented |
+| P7-04 | IMPLEMENTED_NOT_VERIFIED | src/who_broke_it_backend/api/routes/cases.py: DELETE /cases/{case_id} with audit trail (reason, authorized_by); soft-delete preserves immutable evidence |
+| P7-05 | VERIFIED | docs/DATA_FLOWS.md: Complete documentation of data sent to Adaption Labs (event summaries only, no raw evidence); data minimization principles |
+| P7-06 | IMPLEMENTED_NOT_VERIFIED | scripts/demo_phase7.sh: End-to-end demo script covering all Phase 7 criteria |
+
 ## Discrepancies (open)
 
 Found in the audit of the old docs. Resolve each, then delete the row.
@@ -90,6 +101,6 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 ## Next recommended task
 
-1. **Phase 7: Production Hardening** — P7-01 (Authentication & authorization), P7-02 (Rate limiting), P7-03 (Logging & monitoring)
+1. **Complete Phase 7 testing** — Integration tests for auth-protected endpoints, rate limiting under load
 2. **Phase 5 completion** (optional) — P5-03 to P5-05 (Skeptic training dataset)
 3. **Phase 8: Deployment** — Docker, CI/CD, monitoring
