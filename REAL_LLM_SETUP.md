@@ -32,9 +32,10 @@ The system uses **LiteLLM** as the adapter layer:
 # src/who_broke_it_backend/agents/model_factory.py
 from google.adk.models.lite_llm import LiteLlm
 
+
 def get_model(role: str) -> LiteLlm:
     model_name = settings.adaption_model_for(role)
-    
+
     return LiteLlm(
         model=f"openai/{model_name}",  # LiteLLM's OpenAI-compatible adapter
         api_base=settings.adaption_base_url,

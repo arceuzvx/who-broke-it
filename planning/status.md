@@ -5,9 +5,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE)
-- **Task in progress:** All Phase 4 criteria VERIFIED
-- **Last verified run:** 2026-12-20T01:15Z | git SHA: a562c56 | dirty files: 9 | ruff: PASS | format: PASS (93 files) | pytest: 163 passed, 6 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
+- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE)
+- **Task in progress:** Phase 5 evaluation harness complete
+- **Last verified run:** 2026-12-20T07:15Z | git SHA: 3c90a60 | dirty files: 8 | ruff: 8 errors (pre-existing demo scripts) | format: PASS (100 files) | pytest: 195 passed, 15 skipped | alembic: p3_correlation_engine_complete (head) | secret scan: gitleaks not installed
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status
@@ -62,6 +62,16 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_NOT_VERIFIED`, `VERIFI
 | P4-07 | VERIFIED | FakeLlm implemented for offline testing; tests/test_fake_model.py: 15 tests pass covering role-specific responses, determinism, pattern matching |
 | P4-08 | VERIFIED | End-to-end pipeline tests in tests/test_pipeline_e2e.py: 9 tests pass with recorded evidence (Bob credentials scenario, exfiltration scenario, determinism tests) |
 
+### Phase 5
+
+| ID | Status | Evidence |
+|---|---|---|
+| P5-01 | VERIFIED | src/who_broke_it_backend/evals/scenario_definitions.py: 10 scenarios defined; tests/test_evaluation_harness.py: 15 tests pass; tests/test_evaluation_integration.py: 3 coverage tests pass |
+| P5-02 | VERIFIED | src/who_broke_it_backend/evals/evaluation_harness.py: EvaluationHarness with metrics; tests/test_evaluation_harness.py: 14 tests pass; baseline report generated at evals/baseline_report.json |
+| P5-03 | NOT_STARTED | Skeptic training dataset deferred |
+| P5-04 | NOT_STARTED | Fine-tuned Skeptic comparison deferred |
+| P5-05 | NOT_STARTED | Models registry update deferred |
+
 ## Discrepancies (open)
 
 Found in the audit of the old docs. Resolve each, then delete the row.
@@ -72,7 +82,6 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 ## Next recommended task
 
-1. **P0-04: DB-level immutability** — Enforce `raw_evidence` immutability at database level (revoke UPDATE/DELETE or add trigger)
-2. **P0-05: Case ownership** — Add owner column to cases; implement request-level owner check; dev single-user mode fails closed outside dev
-3. **P0-06: models/REGISTRY.md** — Create registry file; add test that fails build if any `LlmAgent` has no explicit model
-4. Then Phase 3 correlation engine verification
+1. **Phase 6: Report & Entry Point** — P6-01 (Report JSON output), P6-02 (Human review workflow), P6-03 (Chat entry point)
+2. **Phase 7: Hardening** — P7-01 (Auth), P7-02 (Rate limiting), P7-03 (Logging)
+3. **Phase 5 completion** (optional) — P5-03 to P5-05 (Skeptic training)

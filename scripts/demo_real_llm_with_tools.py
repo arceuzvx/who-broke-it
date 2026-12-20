@@ -158,6 +158,7 @@ async def run_llm_agent_demo(db_session: Session, case: Case):
     except Exception as e:
         print(f"\n✗ Error: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 

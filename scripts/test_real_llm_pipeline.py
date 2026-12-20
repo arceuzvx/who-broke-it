@@ -51,7 +51,9 @@ async def test_model_connectivity():
         model = get_model("test")
         print(f"✓ Model created: {model.model}")
         print(f"  Base URL: {settings.adaption_base_url}")
-        print(f"  API Key: {'***' + settings.adaption_api_key[-4:] if settings.adaption_api_key else 'NOT SET'}")
+        print(
+            f"  API Key: {'***' + settings.adaption_api_key[-4:] if settings.adaption_api_key else 'NOT SET'}"
+        )
 
         # Create a simple test agent
         test_agent = LlmAgent(
@@ -98,7 +100,14 @@ async def test_model_connectivity():
                 if isinstance(last_event.content, str):
                     text = last_event.content
                 elif hasattr(last_event.content, "parts"):
-                    text = next((p.text for p in last_event.content.parts if hasattr(p, "text") and p.text), None)
+                    text = next(
+                        (
+                            p.text
+                            for p in last_event.content.parts
+                            if hasattr(p, "text") and p.text
+                        ),
+                        None,
+                    )
                 else:
                     text = str(last_event.content)
 
@@ -112,6 +121,7 @@ async def test_model_connectivity():
     except Exception as e:
         print(f"✗ Error: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 
@@ -199,7 +209,9 @@ async def create_test_case(db_session: AsyncSession) -> Case:
         db_session.add(event)
 
     await db_session.commit()
-    print(f"✓ Created {len(evidence_items)} evidence items and {len(event_types)} events")
+    print(
+        f"✓ Created {len(evidence_items)} evidence items and {len(event_types)} events"
+    )
 
     return case
 
@@ -234,10 +246,10 @@ async def run_investigation(db_session: AsyncSession, case: Case):
         print(f"✓ Agent runs: {len(results['agent_runs'])}")
 
         print("\n📊 Findings Summary:")
-        for i, run in enumerate(results['agent_runs'], 1):
+        for i, run in enumerate(results["agent_runs"], 1):
             print(f"\n  Agent {i}: {run.get('agent', 'unknown')}")
             print(f"    Status: {run.get('status', 'unknown')}")
-            findings = run.get('findings', [])
+            findings = run.get("findings", [])
             if findings:
                 print(f"    Findings: {len(findings)} items")
                 for finding in findings[:3]:  # Show first 3
@@ -248,9 +260,9 @@ async def run_investigation(db_session: AsyncSession, case: Case):
         print(f"  Unsupported: {len(results['unsupported_findings'])}")
         print(f"  Contradicted: {len(results['contradicted_findings'])}")
 
-        if results['verified_findings']:
+        if results["verified_findings"]:
             print("\n  ✓ Verified findings:")
-            for vf in results['verified_findings'][:3]:
+            for vf in results["verified_findings"][:3]:
                 print(f"    - {vf['finding'][:80]}...")
                 print(f"      Reason: {vf['reason']}")
 
@@ -259,6 +271,7 @@ async def run_investigation(db_session: AsyncSession, case: Case):
     except Exception as e:
         print(f"\n✗ Pipeline error: {e}")
         import traceback
+
         traceback.print_exc()
         return None
 
