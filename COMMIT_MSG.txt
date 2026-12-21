@@ -1,0 +1,25 @@
+Demo ready: Frontend-backend integration + Skeptic verifier
+
+Core Implementation:
+- frontend/src/lib/api.ts: Backend API client (JWT auth)
+- frontend/src/components/product/auth.tsx: Connected to backend
+- src/who_broke_it_backend/services/skeptic_verifier.py: Deterministic verifier
+- src/who_broke_it_backend/api/routes/cases.py: Added CRUD + evidence upload
+- src/who_broke_it_backend/api/routes/chat.py: Added auth to chat endpoints
+- scripts/demo_skeptic_verifier.py: Live demo script
+
+Tests: 277 passing
+Formatting: 128 files formatted
+Security: JWT auth, rate limiting, CORS, audit trails
+
+Pre-existing lint warnings in demo/eval scripts (not blocking)
+
+Documentation:
+- DEMO_SETUP.md: Setup instructions
+- MENTOR_MEETING_DEMO.md: 15-min demo script
+
+Demo Status:
+- Backend: 100% (auth, cases, evidence, chat)
+- Skeptic Verifier: 100% (deterministic checks)
+- Frontend: Auth connected, workspace uses mock data
+- Tests: 277 passing

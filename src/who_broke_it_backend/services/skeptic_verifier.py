@@ -15,7 +15,6 @@ not factual verification.
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Optional
 
 
 class Verdict(str, Enum):
@@ -34,8 +33,8 @@ class VerificationResult:
     verdict: Verdict
     checks: dict[str, bool] = field(default_factory=dict)
     reason: str = ""
-    failed_check: Optional[str] = None
-    alternative_explanation: Optional[str] = None
+    failed_check: str | None = None
+    alternative_explanation: str | None = None
 
 
 @dataclass
@@ -46,9 +45,9 @@ class Event:
     timestamp: datetime
     actor: str
     action: str
-    source_ip: Optional[str] = None
-    resource: Optional[str] = None
-    sha256: Optional[str] = None
+    source_ip: str | None = None
+    resource: str | None = None
+    sha256: str | None = None
     raw_content: str = ""
 
 
@@ -56,7 +55,7 @@ def parse_timestamp(ts_str: str) -> datetime:
     """Parse timestamp string to datetime."""
     # Try ISO format first
     try:
-        return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+        return datetime.fromisoformat(ts_str)
     except ValueError:
         pass
 
@@ -169,10 +168,7 @@ class SkepticVerifier:
                 return True
 
         # If claim mentions actor but no event has it, fail
-        if actors_in_claim:
-            return False
-
-        return True
+        return not actors_in_claim
 
     def _check_content_matches(self, claim: str, cited_events: list[Event]) -> bool:
         """Check that claim content is actually in cited events."""

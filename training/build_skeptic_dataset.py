@@ -20,9 +20,7 @@ Dataset structure:
 """
 
 import json
-import os
 import random
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # Set seed for reproducibility
@@ -30,7 +28,6 @@ random.seed(42)
 
 # Import scenario definitions
 from who_broke_it_backend.evals.scenario_definitions import (
-    ScenarioFamily,
     get_all_scenarios,
 )
 
@@ -477,9 +474,9 @@ def generate_training_rows(scenario, num_variations: int = 500) -> list[dict]:
         else:
             # Create completion (unsupported finding with alternatives)
             alternative_explanations = [
-                f"Benign explanation: normal operational activity",
-                f"No malicious intent evidenced - consistent with baseline",
-                f"Alternative: automated system activity, not human threat",
+                "Benign explanation: normal operational activity",
+                "No malicious intent evidenced - consistent with baseline",
+                "Alternative: automated system activity, not human threat",
             ]
 
             completion = create_skeptic_completion(
@@ -569,16 +566,14 @@ def build_dataset():
     # Write training set
     train_file = output_dir / "skeptic_challenges_v1.jsonl"
     with open(train_file, "w", encoding="utf-8") as f:
-        for row in train_rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in train_rows)
 
     print(f"✅ Written: {train_file} ({len(train_rows)} rows)")
 
     # Write hold-out set
     holdout_file = output_dir / "skeptic_holdout_v1.jsonl"
     with open(holdout_file, "w", encoding="utf-8") as f:
-        for row in holdout_rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in holdout_rows)
 
     print(f"✅ Written: {holdout_file} ({len(holdout_rows)} rows)")
     print()

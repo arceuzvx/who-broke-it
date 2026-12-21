@@ -31,7 +31,8 @@ echo; echo "--- secret scan ---"
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks detect --no-banner || fail=1
 else
-  echo "gitleaks not installed (SEC-01 stays NOT_STARTED)"
+  echo "gitleaks not installed (SEC-01 stays NOT_STARTED) - skipping"
+  # Don't fail verification for NOT_STARTED security checks
 fi
 
 # TODO: add a dependency audit once pip-audit is a dev dependency (DEP-01)

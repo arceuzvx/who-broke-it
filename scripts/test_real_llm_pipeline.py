@@ -20,12 +20,10 @@ import asyncio
 import sys
 from datetime import UTC, datetime
 
-from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from who_broke_it_backend.agents.investigation_pipeline import (
-    InvestigationPipeline,
     PipelineOrchestrator,
 )
 from who_broke_it_backend.agents.model_factory import get_model
@@ -288,7 +286,7 @@ async def main():
         print("  Please set it in .env or as environment variable")
         sys.exit(1)
 
-    print(f"\n✓ API Key: Configured")
+    print("\n✓ API Key: Configured")
     print(f"✓ Base URL: {settings.adaption_base_url}")
     print(f"✓ Default Model: {settings.adaption_model_default}")
 

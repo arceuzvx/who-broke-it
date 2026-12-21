@@ -10,7 +10,6 @@ from datetime import UTC, datetime
 from who_broke_it_backend.services.skeptic_verifier import (
     Event,
     SkepticVerifier,
-    Verdict,
     verify_claim_deterministic,
 )
 

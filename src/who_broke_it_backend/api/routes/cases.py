@@ -5,9 +5,8 @@ Provides case CRUD operations and investigation endpoints.
 
 import hashlib
 from datetime import UTC, datetime
-from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, status, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -304,7 +303,7 @@ def investigate_case(
 @router.post("/cases/{case_id}/evidence")
 async def upload_evidence(
     case_id: int,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008 - FastAPI dependency injection pattern
     db: DbSession = Depends,
     user_identity: str = Depends(get_current_user),
 ):

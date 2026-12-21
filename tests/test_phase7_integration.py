@@ -3,7 +3,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from who_broke_it_backend.main import app
 from who_broke_it_backend.models.case import Case
 
 
