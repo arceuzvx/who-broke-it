@@ -42,21 +42,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             ? "Settings"
             : "Home";
   if (!product.ready) return <div className="empty-state">Opening workspace…</div>;
-  if (!product.profile)
-    return (
-      <div className="auth-form-wrap min-h-screen">
-        <div className="auth-form">
-          <Brand />
-          <h1 className="mt-8">Open your workspace</h1>
-          <p className="body-copy mb-6">Sign in to access your investigation workspace.</p>
-          <Button asChild className="w-full">
-            <Link to="/login">
-              Log in <ChevronRight />
-            </Link>
-          </Button>
-        </div>
-      </div>
-    );
   const nav = [
     { label: "Home", to: "/app", Icon: Home },
     { label: "Investigations", to: "/app/investigations", Icon: ScanSearch },
@@ -215,28 +200,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p className="body-copy">
           {product.profile.name}
           <br />
-          {product.profile.email}
+          <span className="text-sm text-muted-foreground">Demo mode — no authentication required</span>
         </p>
         <Button
           variant="outline"
           onClick={() => {
             setAccount(false);
-            navigate({ to: "/app/settings" });
           }}
         >
-          <Settings />
-          Account settings
-        </Button>
-        <Button
-          variant="destructive"
-          onClick={async () => {
-            await product.logout();
-            setAccount(false);
-            await navigate({ to: "/login" });
-          }}
-        >
-          <LogOut />
-          Log out
+          Close
         </Button>
       </Modal>
       <Modal open={notifications} onClose={() => setNotifications(false)} title="Notifications">

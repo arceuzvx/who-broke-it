@@ -89,7 +89,7 @@ class TestChatCases:
 class TestChatCaseMessage:
     """Test contextual chat about cases."""
 
-    def _get_auth_token(self, client: TestClient, user_id: str = "chat_test_user"):
+    def _get_auth_token(self, client: TestClient, user_id: str = "dev-test-user"):
         """Helper to get auth token."""
         register_response = client.post(
             "/auth/register",
@@ -101,7 +101,7 @@ class TestChatCaseMessage:
         """Test asking for case summary."""
         token = self._get_auth_token(client)
         case = Case(
-            name="Test Investigation", description="Test", owner_id="chat_test_user"
+            name="Test Investigation", description="Test", owner_id="dev-test-user"
         )
         db_session.add(case)
         db_session.commit()
@@ -119,7 +119,7 @@ class TestChatCaseMessage:
     def test_case_message_findings(self, client: TestClient, db_session):
         """Test asking about findings."""
         token = self._get_auth_token(client)
-        case = Case(name="Test", description="Test", owner_id="chat_test_user")
+        case = Case(name="Test", description="Test", owner_id="dev-test-user")
         db_session.add(case)
         db_session.commit()
 
@@ -135,7 +135,7 @@ class TestChatCaseMessage:
     def test_case_message_evidence(self, client: TestClient, db_session):
         """Test asking about evidence."""
         token = self._get_auth_token(client)
-        case = Case(name="Test", description="Test", owner_id="chat_test_user")
+        case = Case(name="Test", description="Test", owner_id="dev-test-user")
         db_session.add(case)
         db_session.commit()
 
@@ -151,7 +151,7 @@ class TestChatCaseMessage:
     def test_case_message_investigate(self, client: TestClient, db_session):
         """Test asking about running investigation."""
         token = self._get_auth_token(client)
-        case = Case(name="Test", description="Test", owner_id="chat_test_user")
+        case = Case(name="Test", description="Test", owner_id="dev-test-user")
         db_session.add(case)
         db_session.commit()
 

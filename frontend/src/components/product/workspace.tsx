@@ -33,8 +33,8 @@ import {
   Confirm,
 } from "./common";
 import {
-  evidence,
-  findings,
+  evidence as mockEvidence,
+  findings as mockFindings,
   summary,
   scenarioStats,
   activities,
@@ -88,7 +88,7 @@ export function EvidenceInspector({
           {item.id} <span className="text-muted-foreground text-sm">/ {item.eventType}</span>
         </h2>
         <div className="flex items-center gap-3 mt-4">
-          <span className="demo-label">Synthetic evidence</span>
+          <span className="demo-label">{(item.fields as any)?.sha256 ? "Uploaded file" : "Synthetic evidence"}</span>
           <span className="status">Immutable record</span>
         </div>
         <dl className="evidence-fields">
@@ -105,7 +105,9 @@ export function EvidenceInspector({
           <dt>Relevant entity</dt>
           <dd>{item.entity}</dd>
           <dt>SHA-256 hash</dt>
-          <dd>Not available — synthetic record, not cryptographically verified.</dd>
+          <dd className="font-mono text-[10px]">
+            {(item.fields as any)?.sha256 || "Not available — synthetic record"}
+          </dd>
         </dl>
         <Button
           size="sm"
@@ -194,7 +196,23 @@ export function WorkspacePage({ id }: { id: string }) {
   const [sending, setSending] = useState(false);
   const [detail, setDetail] = useState<Finding | null>(null);
   const [comment, setComment] = useState("");
-  const filtered = evidence.filter(
+  const [uploading, setUploading] = useState(false);
+  
+  // Use real evidence from store, fallback to mock
+  const realEvidence = p.evidence[id] || [];
+  const displayEvidence = realEvidence.length > 0 ? realEvidence.map((e: any) => ({
+    id: e.source_id,
+    eventType: e.source_type,
+    timestamp: e.ingested_at,
+    actor: "system",
+    entity: "unknown",
+    source: "File upload",
+    severity: "info" as const,
+    sourceEventId: e.source_id,
+    fields: { sha256: e.sha256 },
+  })) : mockEvidence;
+  
+  const filtered = displayEvidence.filter(
     (e) =>
       `${e.id} ${e.actor} ${e.eventType} ${e.entity}`.toLowerCase().includes(query.toLowerCase()) &&
       (source === "All sources" || source === e.source) &&
@@ -276,6 +294,33 @@ export function WorkspacePage({ id }: { id: string }) {
           <FileText />
           Export report
         </Button>
+        <label>
+          <input
+            type="file"
+            accept=".json,.log,.txt"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                setUploading(true);
+                try {
+                  await p.uploadFile(id, file);
+                  toast.success("Evidence uploaded");
+                  await p.refresh(id);
+                } catch (err: any) {
+                  toast.error(`Upload failed: ${err.message}`);
+                } finally {
+                  setUploading(false);
+                }
+              }
+              e.target.value = "";
+            }}
+          />
+          <Button variant="outline" size="sm" disabled={uploading}>
+            <FileSearch />
+            {uploading ? "Uploading..." : "Upload evidence"}
+          </Button>
+        </label>
         <Button
           variant="ghost"
           size="icon"
@@ -314,8 +359,8 @@ export function WorkspacePage({ id }: { id: string }) {
             >
               <Icon size={14} />
               {name}
-              {(name === "Evidence" || name === "Findings") && (
-                <span className="tab-count">{name === "Evidence" ? 5 : 3}</span>
+              {name === "Evidence" && (
+                <span className="tab-count">{realEvidence.length || 5}</span>
               )}
             </Button>
           ))}

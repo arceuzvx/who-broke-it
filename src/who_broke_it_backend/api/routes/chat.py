@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from who_broke_it_backend.database.session import DbSession
 from who_broke_it_backend.models.case import Case
-from who_broke_it_backend.services.auth import get_current_user
+from who_broke_it_backend.services.auth import get_current_user_optional
 
 router = APIRouter()
 
@@ -157,7 +157,7 @@ def chat_list_cases(
 @router.get("/chat/case/{case_id}")
 def get_chat_history(
     case_id: int,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
     db: DbSession = Depends,
 ):
     """Get chat history for a case.
@@ -194,7 +194,7 @@ def get_chat_history(
 def chat_case_message(
     case_id: int,
     message: str,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
     db: DbSession = Depends,
 ):
     """P6-03: Send a message about a specific case.

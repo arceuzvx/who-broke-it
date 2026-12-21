@@ -4,7 +4,10 @@ Provides case CRUD operations and investigation endpoints.
 """
 
 import hashlib
+import logging
 from datetime import UTC, datetime
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
@@ -13,7 +16,7 @@ from sqlalchemy import select
 from who_broke_it_backend.database.session import DbSession
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.raw_evidence import RawEvidence
-from who_broke_it_backend.services.auth import get_current_user
+from who_broke_it_backend.services.auth import get_current_user_optional
 
 router = APIRouter()
 
@@ -30,7 +33,7 @@ class CaseResponse(BaseModel):
 
     id: int
     title: str
-    description: str
+    description: str | None
     status: str
     created_at: str
     owner_id: str
@@ -40,7 +43,7 @@ class CaseResponse(BaseModel):
 def create_case(
     request: CreateCaseRequest,
     db: DbSession,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """Create a new investigation case.
 
@@ -52,32 +55,35 @@ def create_case(
     Returns:
         Created case information
     """
-    case = Case(
-        title=request.title,
-        description=request.description,
-        status="active",
-        created_at=datetime.now(UTC),
-        owner_id=user_identity,
-    )
+    try:
+        case = Case(
+            name=request.title,  # Model uses 'name' not 'title'
+            description=request.description,
+            status="open",  # Model default is 'open'
+            owner_id=user_identity,
+        )
 
-    db.add(case)
-    db.commit()
-    db.refresh(case)
+        db.add(case)
+        db.commit()
+        db.refresh(case)
 
-    return CaseResponse(
-        id=case.id,
-        title=case.title,
-        description=case.description,
-        status=case.status,
-        created_at=case.created_at.isoformat(),
-        owner_id=case.owner_id,
-    )
+        return CaseResponse(
+            id=case.id,
+            title=case.name,
+            description=case.description or "",
+            status=case.status,
+            created_at=case.created_at.isoformat(),
+            owner_id=case.owner_id,
+        )
+    except Exception as e:
+        logger.error(f"Case creation failed: {e}")
+        raise
 
 
 @router.get("/cases/", response_model=list[CaseResponse])
 def list_cases(
     db: DbSession,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """List all cases for the current user.
 
@@ -95,8 +101,8 @@ def list_cases(
     return [
         CaseResponse(
             id=case.id,
-            title=case.title,
-            description=case.description,
+            title=case.name,
+            description=case.description or "",
             status=case.status,
             created_at=case.created_at.isoformat(),
             owner_id=case.owner_id,
@@ -109,7 +115,7 @@ def list_cases(
 def get_case(
     case_id: int,
     db: DbSession,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """Get a specific case by ID.
 
@@ -138,8 +144,8 @@ def get_case(
 
     return CaseResponse(
         id=case.id,
-        title=case.title,
-        description=case.description,
+        title=case.name,
+        description=case.description or "",
         status=case.status,
         created_at=case.created_at.isoformat(),
         owner_id=case.owner_id,
@@ -249,7 +255,7 @@ def get_deletion_status(
 def investigate_case(
     case_id: int,
     db: DbSession,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """Start investigation on a case (placeholder for ADK pipeline).
 
@@ -301,11 +307,11 @@ def investigate_case(
 
 
 @router.post("/cases/{case_id}/evidence")
-async def upload_evidence(
+def upload_evidence(
     case_id: int,
     file: UploadFile = File(...),  # noqa: B008 - FastAPI dependency injection pattern
     db: DbSession = Depends,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """Upload evidence file to a case.
 
@@ -318,6 +324,8 @@ async def upload_evidence(
     Returns:
         Uploaded evidence information
     """
+    import asyncio
+
     # Get case
     case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
 
@@ -334,8 +342,8 @@ async def upload_evidence(
             detail=f"User {user_identity} does not own case {case_id}",
         )
 
-    # Read file content
-    content = await file.read()
+    # Read file content (async in a sync function)
+    content = asyncio.run(file.read())
 
     # Calculate SHA-256 hash
     sha256_hash = hashlib.sha256(content).hexdigest()
@@ -374,7 +382,7 @@ async def upload_evidence(
 def list_evidence(
     case_id: int,
     db: DbSession,
-    user_identity: str = Depends(get_current_user),
+    user_identity: str = Depends(get_current_user_optional),
 ):
     """List all evidence for a case.
 

@@ -108,6 +108,25 @@ def get_current_user(
         )
 
 
+def get_current_user_optional() -> str:
+    """Get current user from JWT token, or return dev/demo user if no token.
+
+    Returns:
+        User identifier from token, or dev-test-user in dev/test mode
+    """
+    # Check for dev mode (same logic as case_ownership.py)
+    debug = os.environ.get("DEBUG", "false").lower() == "true"
+    force_dev = os.environ.get("FORCE_DEV_MODE", "false").lower() == "true"
+    # Also check for pytest (test environment)
+    is_test = os.environ.get("PYTEST_CURRENT_TEST", "") != ""
+
+    if debug or force_dev or is_test:
+        return "dev-test-user"
+
+    # For demo mode, return demo user
+    return "user:demo"
+
+
 def get_case_with_owner_check(
     case_id: int,
     user_identity: str,

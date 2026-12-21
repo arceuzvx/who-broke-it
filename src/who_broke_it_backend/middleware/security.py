@@ -18,9 +18,10 @@ def setup_security_middleware(app: FastAPI):
     # CORS configuration
     allowed_origins = [
         origin.strip()
-        for origin in os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(
-            ","
-        )
+        for origin in os.environ.get(
+            "ALLOWED_ORIGINS",
+            "http://localhost:8080,http://localhost:5173,http://localhost:3000",
+        ).split(",")
     ]
 
     app.add_middleware(
