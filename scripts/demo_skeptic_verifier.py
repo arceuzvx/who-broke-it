@@ -61,7 +61,9 @@ def main():
     # Test 2: UNSUPPORTED - actor mismatch
     print("TEST 2: Claim with WRONG ACTOR (unsupported)")
     print("-" * 70)
-    claim2 = "user:alice accessed AWS Console and downloaded files (cites: evt-001, evt-002)"
+    claim2 = (
+        "user:alice accessed AWS Console and downloaded files (cites: evt-001, evt-002)"
+    )
     print(f"Claim: {claim2}")
     result2 = verifier.verify(claim2, events)
     print(f"Verdict: {result2.verdict.value}")
@@ -72,7 +74,9 @@ def main():
     # Test 3: UNSUPPORTED - content doesn't match
     print("TEST 3: Claim with FABRICATED CONTENT (unsupported)")
     print("-" * 70)
-    claim3 = "user:bob deleted the S3 bucket and covered tracks (cites: evt-001, evt-002)"
+    claim3 = (
+        "user:bob deleted the S3 bucket and covered tracks (cites: evt-001, evt-002)"
+    )
     print(f"Claim: {claim3}")
     result3 = verifier.verify(claim3, events)
     print(f"Verdict: {result3.verdict.value}")

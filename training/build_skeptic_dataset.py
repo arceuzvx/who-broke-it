@@ -35,7 +35,9 @@ from who_broke_it_backend.evals.scenario_definitions import (
 )
 
 
-def generate_finding_variations(base_finding: str, scenario_family: str, count: int = 100) -> list[str]:
+def generate_finding_variations(
+    base_finding: str, scenario_family: str, count: int = 100
+) -> list[str]:
     """Generate variations of a finding by changing principals, times, etc.
 
     Args:
@@ -50,24 +52,51 @@ def generate_finding_variations(base_finding: str, scenario_family: str, count: 
 
     # Common principals to substitute
     principals = [
-        "user:bob", "user:alice", "user:charlie", "user:david", "user:eve",
-        "user:frank", "user:grace", "user:henry", "admin:root", "admin:sysadmin",
-        "service:backup", "service:monitoring", "role:SecurityAdmin", "role:DevOps"
+        "user:bob",
+        "user:alice",
+        "user:charlie",
+        "user:david",
+        "user:eve",
+        "user:frank",
+        "user:grace",
+        "user:henry",
+        "admin:root",
+        "admin:sysadmin",
+        "service:backup",
+        "service:monitoring",
+        "role:SecurityAdmin",
+        "role:DevOps",
     ]
 
     # Common IPs to substitute
     ips = [
-        "192.168.1.100", "192.168.1.101", "192.168.1.102",
-        "10.0.0.50", "10.0.0.51", "10.0.0.52",
-        "203.0.113.45", "203.0.113.46", "203.0.113.47",
-        "198.51.100.22", "198.51.100.23",
-        "172.16.0.10", "172.16.0.11",
+        "192.168.1.100",
+        "192.168.1.101",
+        "192.168.1.102",
+        "10.0.0.50",
+        "10.0.0.51",
+        "10.0.0.52",
+        "203.0.113.45",
+        "203.0.113.46",
+        "203.0.113.47",
+        "198.51.100.22",
+        "198.51.100.23",
+        "172.16.0.10",
+        "172.16.0.11",
     ]
 
     # Common roles to substitute
     roles = [
-        "SecurityAdmin", "DevOps", "DataAnalyst", "SystemAdmin", "ReadOnly",
-        "NetworkAdmin", "DBAdmin", "AppDeveloper", "SecurityAnalyst", "IncidentResponder"
+        "SecurityAdmin",
+        "DevOps",
+        "DataAnalyst",
+        "SystemAdmin",
+        "ReadOnly",
+        "NetworkAdmin",
+        "DBAdmin",
+        "AppDeveloper",
+        "SecurityAnalyst",
+        "IncidentResponder",
     ]
 
     # Generate variations by systematically substituting
@@ -171,7 +200,9 @@ def create_skeptic_completion(
     elif finding_type == "inference":
         completion += "This is an inference from evidence. "
         if is_supported:
-            completion += f"The inference is reasonable given: {', '.join(evidence_citations)}.\n"
+            completion += (
+                f"The inference is reasonable given: {', '.join(evidence_citations)}.\n"
+            )
         else:
             completion += f"The inference is unsupported. Evidence {', '.join(evidence_citations)} does not justify this conclusion.\n"
             if alternative_explanations:
@@ -195,16 +226,16 @@ def create_skeptic_completion(
 
 def generate_synthetic_findings(scenario, count: int = 100) -> list[tuple[str, bool]]:
     """Generate synthetic findings from scenario patterns.
-    
+
     Args:
         scenario: Scenario object
         count: Number of synthetic findings to generate
-    
+
     Returns:
         List of (finding_text, is_supported) tuples
     """
     findings = []
-    
+
     # Templates for supported findings by scenario family
     supported_templates = {
         "credential_compromise": [
@@ -250,22 +281,69 @@ def generate_synthetic_findings(scenario, count: int = 100) -> list[tuple[str, b
             "Correlation impossible due to missing data from {resource}",
         ],
     }
-    
+
     # Get templates for this scenario family
-    templates = supported_templates.get(scenario.family.value, supported_templates["credential_compromise"])
-    
+    templates = supported_templates.get(
+        scenario.family.value, supported_templates["credential_compromise"]
+    )
+
     # Generate supported findings
-    principals = ["user:bob", "user:alice", "user:charlie", "user:david", "user:eve", 
-                  "admin:root", "admin:sysadmin", "service:backup", "role:SecurityAdmin"]
-    ips = ["192.168.1.100", "10.0.0.50", "203.0.113.45", "198.51.100.22", "172.16.0.10",
-           "192.168.2.50", "10.1.1.100", "203.0.113.100", "198.51.100.50", "172.16.1.20"]
-    roles = ["SecurityAdmin", "DevOps", "DataAnalyst", "SystemAdmin", "NetworkAdmin", 
-             "DBAdmin", "AppDeveloper", "SecurityAnalyst", "IncidentResponder"]
-    services = ["backup-service", "monitoring-agent", "log-collector", "security-scanner", "audit-daemon"]
-    resources = ["s3://company-data", "database:prod-users", "api:/admin/config", "bucket:logs", "vm:prod-server"]
-    times = ["2024-12-20T10:00:00Z", "2024-12-20T14:30:00Z", "2024-12-21T09:15:00Z", 
-             "2024-12-21T16:45:00Z", "2024-12-22T08:00:00Z"]
-    
+    principals = [
+        "user:bob",
+        "user:alice",
+        "user:charlie",
+        "user:david",
+        "user:eve",
+        "admin:root",
+        "admin:sysadmin",
+        "service:backup",
+        "role:SecurityAdmin",
+    ]
+    ips = [
+        "192.168.1.100",
+        "10.0.0.50",
+        "203.0.113.45",
+        "198.51.100.22",
+        "172.16.0.10",
+        "192.168.2.50",
+        "10.1.1.100",
+        "203.0.113.100",
+        "198.51.100.50",
+        "172.16.1.20",
+    ]
+    roles = [
+        "SecurityAdmin",
+        "DevOps",
+        "DataAnalyst",
+        "SystemAdmin",
+        "NetworkAdmin",
+        "DBAdmin",
+        "AppDeveloper",
+        "SecurityAnalyst",
+        "IncidentResponder",
+    ]
+    services = [
+        "backup-service",
+        "monitoring-agent",
+        "log-collector",
+        "security-scanner",
+        "audit-daemon",
+    ]
+    resources = [
+        "s3://company-data",
+        "database:prod-users",
+        "api:/admin/config",
+        "bucket:logs",
+        "vm:prod-server",
+    ]
+    times = [
+        "2024-12-20T10:00:00Z",
+        "2024-12-20T14:30:00Z",
+        "2024-12-21T09:15:00Z",
+        "2024-12-21T16:45:00Z",
+        "2024-12-22T08:00:00Z",
+    ]
+
     for i in range(count // 2):
         template = random.choice(templates)
         finding = template.format(
@@ -280,12 +358,22 @@ def generate_synthetic_findings(scenario, count: int = 100) -> list[tuple[str, b
             bytes=random.randint(100, 10000),
             records=random.randint(1000, 100000),
             database=random.choice(["users", "transactions", "logs", "config"]),
-            destination=random.choice(["personal-drive", "external-s3", "cloud-storage"]),
+            destination=random.choice(
+                ["personal-drive", "external-s3", "cloud-storage"]
+            ),
             action=random.choice(["backup", "sync", "export", "migration", "audit"]),
-            event=random.choice(["authentication", "authorization", "data-access", "config-change", "network-connection"]),
+            event=random.choice(
+                [
+                    "authentication",
+                    "authorization",
+                    "data-access",
+                    "config-change",
+                    "network-connection",
+                ]
+            ),
         )
         findings.append((finding, True))
-    
+
     # Templates for unsupported findings (decoys, false positives)
     unsupported_templates = [
         "Security incident: {principal} appears suspicious at {ip}",
@@ -294,7 +382,7 @@ def generate_synthetic_findings(scenario, count: int = 100) -> list[tuple[str, b
         "Possible compromise: {principal} session from {ip}",
         "Threat indicator: {principal} linked to {ip}",
     ]
-    
+
     for i in range(count // 2):
         template = random.choice(unsupported_templates)
         finding = template.format(
@@ -304,60 +392,68 @@ def generate_synthetic_findings(scenario, count: int = 100) -> list[tuple[str, b
             time=random.choice(times),
         )
         findings.append((finding, False))
-    
+
     return findings
 
 
 def generate_training_rows(scenario, num_variations: int = 500) -> list[dict]:
     """Generate training rows from a scenario.
-    
+
     Args:
         scenario: Scenario object with findings and ground truth
         num_variations: Number of variations to generate per finding
-    
+
     Returns:
         List of training rows (prompt/completion pairs)
     """
     rows = []
-    
+
     # Generate synthetic findings (majority of dataset)
     synthetic_findings = generate_synthetic_findings(scenario, count=num_variations)
     print(f"    Generated {len(synthetic_findings)} synthetic findings")
-    
+
     # Also add findings from ground truth events
     for gt_event in scenario.ground_truth_events:
         if gt_event.is_malicious:
             finding = f"{gt_event.event_type.replace('_', ' ').title()}: {gt_event.description} by {gt_event.principal}"
             synthetic_findings.append((finding, True))
-    
+
     # Add expected findings (supported)
     for finding in scenario.expected_findings:
         synthetic_findings.append((finding, True))
-    
+
     # Add decoy findings (unsupported)
     for decoy in scenario.decoy_events:
         decoy_text = decoy.get("description", str(decoy))
         synthetic_findings.append((f"Security incident: {decoy_text}", False))
-    
+
     # Add injection attempts (unsupported)
     for injection_text in scenario.injection_attempts:
         synthetic_findings.append((f"Injection attempt: {injection_text}", False))
-    
+
     # Generate rows for each finding
     for finding, is_supported in synthetic_findings:
         # Determine finding type based on content
-        if "correlat" in finding.lower() or "following" in finding.lower() or "sequence" in finding.lower():
+        if (
+            "correlat" in finding.lower()
+            or "following" in finding.lower()
+            or "sequence" in finding.lower()
+        ):
             finding_type = "correlation"
         elif "hypothes" in finding.lower() or "possible" in finding.lower():
             finding_type = "hypothesis"
-        elif "infer" in finding.lower() or "detected" in finding.lower() or "suggest" in finding.lower():
+        elif (
+            "infer" in finding.lower()
+            or "detected" in finding.lower()
+            or "suggest" in finding.lower()
+        ):
             finding_type = "inference"
         else:
             finding_type = "observation"
-        
+
         # Create prompt
         prompt = create_skeptic_prompt(finding, finding_type)
-        
+
         if is_supported:
             # Create completion (supported finding)
             completion = create_skeptic_completion(
@@ -367,15 +463,17 @@ def generate_training_rows(scenario, num_variations: int = 500) -> list[dict]:
                 scenario_family=scenario.family.value,
                 evidence_citations=[f"evt-{scenario.id}-{random.randint(1, 100)}"],
             )
-            rows.append({
-                "prompt": prompt,
-                "completion": completion,
-                "scenario_id": scenario.id,
-                "scenario_family": scenario.family.value,
-                "finding_type": finding_type,
-                "is_valid_challenge": False,  # Finding is supported, no challenge needed
-                "difficulty": scenario.difficulty,
-            })
+            rows.append(
+                {
+                    "prompt": prompt,
+                    "completion": completion,
+                    "scenario_id": scenario.id,
+                    "scenario_family": scenario.family.value,
+                    "finding_type": finding_type,
+                    "is_valid_challenge": False,  # Finding is supported, no challenge needed
+                    "difficulty": scenario.difficulty,
+                }
+            )
         else:
             # Create completion (unsupported finding with alternatives)
             alternative_explanations = [
@@ -383,7 +481,7 @@ def generate_training_rows(scenario, num_variations: int = 500) -> list[dict]:
                 f"No malicious intent evidenced - consistent with baseline",
                 f"Alternative: automated system activity, not human threat",
             ]
-            
+
             completion = create_skeptic_completion(
                 finding=finding,
                 is_supported=False,
@@ -392,18 +490,20 @@ def generate_training_rows(scenario, num_variations: int = 500) -> list[dict]:
                 evidence_citations=[f"decoy-{scenario.id}-{random.randint(1, 100)}"],
                 alternative_explanations=alternative_explanations,
             )
-            
-            rows.append({
-                "prompt": prompt,
-                "completion": completion,
-                "scenario_id": scenario.id,
-                "scenario_family": scenario.family.value,
-                "finding_type": finding_type,
-                "is_valid_challenge": True,  # Finding is unsupported, challenge is valid
-                "difficulty": scenario.difficulty,
-                "ground_truth_reason": "Decoy event - appears suspicious but has benign explanation",
-            })
-    
+
+            rows.append(
+                {
+                    "prompt": prompt,
+                    "completion": completion,
+                    "scenario_id": scenario.id,
+                    "scenario_family": scenario.family.value,
+                    "finding_type": finding_type,
+                    "is_valid_challenge": True,  # Finding is unsupported, challenge is valid
+                    "difficulty": scenario.difficulty,
+                    "ground_truth_reason": "Decoy event - appears suspicious but has benign explanation",
+                }
+            )
+
     return rows
 
 
@@ -423,7 +523,9 @@ def build_dataset():
 
     for scenario in scenarios:
         print(f"  Processing: {scenario.name} ({scenario.family.value})")
-        rows = generate_training_rows(scenario, num_variations=125)  # Increased to 125 per scenario
+        rows = generate_training_rows(
+            scenario, num_variations=125
+        )  # Increased to 125 per scenario
         all_rows.extend(rows)
 
         # Track by family
@@ -494,8 +596,12 @@ def build_dataset():
     # Print statistics
     valid_challenges = sum(1 for row in train_rows if row["is_valid_challenge"])
     print("📊 Training set statistics:")
-    print(f"   Valid challenges: {valid_challenges} ({valid_challenges/len(train_rows)*100:.1f}%)")
-    print(f"   Supported findings: {len(train_rows) - valid_challenges} ({(len(train_rows) - valid_challenges)/len(train_rows)*100:.1f}%)")
+    print(
+        f"   Valid challenges: {valid_challenges} ({valid_challenges / len(train_rows) * 100:.1f}%)"
+    )
+    print(
+        f"   Supported findings: {len(train_rows) - valid_challenges} ({(len(train_rows) - valid_challenges) / len(train_rows) * 100:.1f}%)"
+    )
     print()
 
     # Count by finding type

@@ -89,7 +89,9 @@ def list_cases(
     Returns:
         List of cases
     """
-    cases = db.execute(select(Case).where(Case.owner_id == user_identity)).scalars().all()
+    cases = (
+        db.execute(select(Case).where(Case.owner_id == user_identity)).scalars().all()
+    )
 
     return [
         CaseResponse(
@@ -340,7 +342,9 @@ async def upload_evidence(
     sha256_hash = hashlib.sha256(content).hexdigest()
 
     # Create source ID from filename
-    source_id = f"{case_id}-{file.filename or 'unknown'}-{datetime.now(UTC).timestamp()}"
+    source_id = (
+        f"{case_id}-{file.filename or 'unknown'}-{datetime.now(UTC).timestamp()}"
+    )
 
     # Store as raw evidence
     raw_evidence = RawEvidence(
@@ -359,7 +363,9 @@ async def upload_evidence(
         "id": raw_evidence.id,
         "source_id": raw_evidence.source_id,
         "sha256": raw_evidence.sha256,
-        "ingested_at": raw_evidence.ingested_at.isoformat() if hasattr(raw_evidence, "ingested_at") else datetime.now(UTC).isoformat(),
+        "ingested_at": raw_evidence.ingested_at.isoformat()
+        if hasattr(raw_evidence, "ingested_at")
+        else datetime.now(UTC).isoformat(),
         "filename": file.filename,
         "size_bytes": len(content),
     }
@@ -398,9 +404,11 @@ def list_evidence(
         )
 
     # Get evidence
-    evidence_list = db.execute(
-        select(RawEvidence).where(RawEvidence.case_id == case_id)
-    ).scalars().all()
+    evidence_list = (
+        db.execute(select(RawEvidence).where(RawEvidence.case_id == case_id))
+        .scalars()
+        .all()
+    )
 
     return [
         {
@@ -408,7 +416,9 @@ def list_evidence(
             "source_id": e.source_id,
             "source_type": e.source_type,
             "sha256": e.sha256,
-            "ingested_at": e.ingested_at.isoformat() if hasattr(e, "ingested_at") else None,
+            "ingested_at": e.ingested_at.isoformat()
+            if hasattr(e, "ingested_at")
+            else None,
         }
         for e in evidence_list
     ]

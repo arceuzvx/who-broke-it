@@ -89,14 +89,26 @@ class TestChatCases:
 class TestChatCaseMessage:
     """Test contextual chat about cases."""
 
+    def _get_auth_token(self, client: TestClient, user_id: str = "chat_test_user"):
+        """Helper to get auth token."""
+        register_response = client.post(
+            "/auth/register",
+            json={"user_id": user_id, "password": "password"},
+        )
+        return register_response.json()["access_token"]
+
     def test_case_message_summary(self, client: TestClient, db_session):
         """Test asking for case summary."""
-        case = Case(name="Test Investigation", description="Test")
+        token = self._get_auth_token(client)
+        case = Case(
+            name="Test Investigation", description="Test", owner_id="chat_test_user"
+        )
         db_session.add(case)
         db_session.commit()
 
         response = client.post(
             f"/chat/case/{case.id}/message",
+            headers={"Authorization": f"Bearer {token}"},
             params={"message": "What happened in this case?"},
         )
 
@@ -106,12 +118,14 @@ class TestChatCaseMessage:
 
     def test_case_message_findings(self, client: TestClient, db_session):
         """Test asking about findings."""
-        case = Case(name="Test", description="Test")
+        token = self._get_auth_token(client)
+        case = Case(name="Test", description="Test", owner_id="chat_test_user")
         db_session.add(case)
         db_session.commit()
 
         response = client.post(
             f"/chat/case/{case.id}/message",
+            headers={"Authorization": f"Bearer {token}"},
             params={"message": "What are the findings?"},
         )
 
@@ -120,12 +134,14 @@ class TestChatCaseMessage:
 
     def test_case_message_evidence(self, client: TestClient, db_session):
         """Test asking about evidence."""
-        case = Case(name="Test", description="Test")
+        token = self._get_auth_token(client)
+        case = Case(name="Test", description="Test", owner_id="chat_test_user")
         db_session.add(case)
         db_session.commit()
 
         response = client.post(
             f"/chat/case/{case.id}/message",
+            headers={"Authorization": f"Bearer {token}"},
             params={"message": "How do I upload evidence?"},
         )
 
@@ -134,12 +150,14 @@ class TestChatCaseMessage:
 
     def test_case_message_investigate(self, client: TestClient, db_session):
         """Test asking about running investigation."""
-        case = Case(name="Test", description="Test")
+        token = self._get_auth_token(client)
+        case = Case(name="Test", description="Test", owner_id="chat_test_user")
         db_session.add(case)
         db_session.commit()
 
         response = client.post(
             f"/chat/case/{case.id}/message",
+            headers={"Authorization": f"Bearer {token}"},
             params={"message": "Run the investigation"},
         )
 
@@ -148,8 +166,10 @@ class TestChatCaseMessage:
 
     def test_case_message_not_found(self, client: TestClient):
         """Test message for non-existent case."""
+        token = self._get_auth_token(client, "chat_test_user_2")
         response = client.post(
             "/chat/case/999999/message",
+            headers={"Authorization": f"Bearer {token}"},
             params={"message": "Test"},
         )
 

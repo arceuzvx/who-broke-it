@@ -148,12 +148,21 @@ class TestGenericErrorHandling:
         data = response.json()
         assert "detail" in data
 
-    def test_validation_error_returns_generic_message(self):
+    def test_validation_error_returns_generic_message(self, client: TestClient):
         """Test validation errors return generic message."""
-        client = TestClient(app)
+        # Register user and get token
+        register_response = client.post(
+            "/auth/register",
+            json={"user_id": "middleware_test_user", "password": "password"},
+        )
+        token = register_response.json()["access_token"]
 
         # Send invalid data to an endpoint that expects validation
-        response = client.post("/cases/999/evidence", json={})
+        response = client.post(
+            "/cases/999/evidence",
+            headers={"Authorization": f"Bearer {token}"},
+            json={},
+        )
 
         # Should return error (404 or 422)
         assert response.status_code in [404, 422]

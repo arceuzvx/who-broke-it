@@ -237,14 +237,22 @@ class TestGenericErrorHandling:
 
     def test_validation_error_generic_message(self, client: TestClient, db_session):
         """Test validation errors return generic messages."""
-        # Create a case
-        case = Case(name="Test", description="Test")
+        # Register user and get token
+        register_response = client.post(
+            "/auth/register",
+            json={"user_id": "validation_test_user", "password": "password"},
+        )
+        token = register_response.json()["access_token"]
+
+        # Create a case with auth
+        case = Case(name="Test", description="Test", owner_id="validation_test_user")
         db_session.add(case)
         db_session.commit()
 
-        # Send invalid data to evidence endpoint
+        # Send invalid data to evidence endpoint with auth
         response = client.post(
             f"/cases/{case.id}/evidence",
+            headers={"Authorization": f"Bearer {token}"},
             json={},  # Missing required fields
         )
 
