@@ -3,15 +3,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ShieldCheck, Mail, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./common";
-import { createClient } from "@/lib/supabase/client";
+import { login, register } from "@/lib/api";
 
 export function AuthPage({ mode }: { mode: "login" | "signup" | "forgot" | "verify" }) {
   const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [user_id, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(e: React.FormEvent) {
@@ -19,67 +17,17 @@ export function AuthPage({ mode }: { mode: "login" | "signup" | "forgot" | "veri
     setError("");
     setBusy(true);
     try {
-      const supabase = createClient();
-
-      if (mode === "forgot") {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-        });
-        if (resetError) {
-          setError(resetError.message);
-          return;
-        }
-        setSent(true);
-        return;
-      }
-
       if (mode === "signup") {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: name },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-        if (signUpError) {
-          if (signUpError.message.toLowerCase().includes("rate limit")) {
-            setError("Email rate limit exceeded. Please wait a few minutes before trying again.");
-          } else if (signUpError.message.toLowerCase().includes("invalid path")) {
-            setError(
-              "Authentication service endpoint configuration error. Please check your Supabase project URL.",
-            );
-          } else {
-            setError(signUpError.message);
-          }
-          return;
-        }
-        // If email confirmation is required, the user will not have a confirmed session
-        if (data.user && !data.session) {
-          await navigate({ to: "/verify-email" });
-          return;
-        }
-        // If confirmation is disabled in Supabase, user is immediately signed in
-        if (data.session) {
-          await navigate({ to: "/app" });
-          return;
-        }
-        await navigate({ to: "/verify-email" });
+        await register(user_id, password);
+        await navigate({ to: "/app" });
         return;
       }
 
       // Login
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (signInError) {
-        setError("Invalid email or password.");
-        return;
-      }
+      await login(user_id, password);
       await navigate({ to: "/app" });
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+    } catch (err: any) {
+      setError(err.message || "An unexpected error occurred. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -154,53 +102,32 @@ export function AuthPage({ mode }: { mode: "login" | "signup" | "forgot" | "veri
                     : "Sign in to your investigation workspace."}
               </p>
               <form onSubmit={submit}>
-                {mode === "signup" && (
-                  <div className="form-field">
-                    <label htmlFor="name">Full name</label>
-                    <input
-                      id="name"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Alex Morgan"
-                      autoComplete="name"
-                    />
-                  </div>
-                )}
                 <div className="form-field">
-                  <label htmlFor="email">Work email</label>
+                  <label htmlFor="user_id">User ID</label>
                   <input
-                    id="email"
-                    type="email"
+                    id="user_id"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@company.com"
-                    autoComplete="email"
+                    value={user_id}
+                    onChange={(e) => setUserId(e.target.value)}
+                    placeholder="user:bob or you@company.com"
+                    autoComplete="username"
                   />
                 </div>
-                {mode !== "forgot" && (
-                  <div className="form-field">
-                    <div className="flex justify-between">
-                      <label htmlFor="password">Password</label>
-                      {mode === "login" && (
-                        <Link to="/forgot-password" className="text-primary text-[10px]">
-                          Forgot password?
-                        </Link>
-                      )}
-                    </div>
-                    <input
-                      id="password"
-                      required
-                      minLength={8}
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                    />
+                <div className="form-field">
+                  <div className="flex justify-between">
+                    <label htmlFor="password">Password</label>
                   </div>
-                )}
+                  <input
+                    id="password"
+                    required
+                    minLength={8}
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  />
+                </div>
                 {error && (
                   <p role="alert" className="text-destructive text-xs mb-4">
                     {error}
@@ -211,20 +138,16 @@ export function AuthPage({ mode }: { mode: "login" | "signup" | "forgot" | "veri
                     ? "Please wait…"
                     : mode === "signup"
                       ? "Create account"
-                      : mode === "forgot"
-                        ? "Send reset link"
-                        : "Log in"}
+                      : "Log in"}
                   <ArrowRight />
                 </Button>
               </form>
-              {mode !== "forgot" && (
-                <p className="text-center text-xs text-muted-foreground mt-6">
-                  {mode === "login" ? "New to Who Broke It?" : "Already have an account?"}{" "}
-                  <Link className="text-primary" to={mode === "login" ? "/signup" : "/login"}>
-                    {mode === "login" ? "Get started" : "Log in"}
-                  </Link>
-                </p>
-              )}
+              <p className="text-center text-xs text-muted-foreground mt-6">
+                {mode === "login" ? "New to Who Broke It?" : "Already have an account?"}{" "}
+                <Link className="text-primary" to={mode === "login" ? "/signup" : "/login"}>
+                  {mode === "login" ? "Get started" : "Log in"}
+                </Link>
+              </p>
             </>
           )}
         </div>

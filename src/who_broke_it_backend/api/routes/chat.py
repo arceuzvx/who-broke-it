@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from who_broke_it_backend.database.session import DbSession
 from who_broke_it_backend.models.case import Case
+from who_broke_it_backend.services.auth import get_current_user
 
 router = APIRouter()
 
@@ -153,11 +154,47 @@ def chat_list_cases(
     }
 
 
+@router.get("/chat/case/{case_id}")
+def get_chat_history(
+    case_id: int,
+    user_identity: str = Depends(get_current_user),
+    db: DbSession = Depends,
+):
+    """Get chat history for a case.
+
+    Args:
+        case_id: Case ID
+        user_identity: Current user from JWT token
+        db: Database session
+
+    Returns:
+        Chat messages (placeholder - in production would load from DB)
+    """
+    # Verify case exists and user owns it
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Placeholder: Return empty chat history
+    # In production, load from conversation storage
+    return []
+
+
 @router.post("/chat/case/{case_id}/message")
 def chat_case_message(
-    case_id: str,
+    case_id: int,
     message: str,
-    user_identity: str = "anonymous",
+    user_identity: str = Depends(get_current_user),
     db: DbSession = Depends,
 ):
     """P6-03: Send a message about a specific case.
@@ -165,12 +202,19 @@ def chat_case_message(
     Provides contextual chat about an investigation.
     """
     # Verify case exists
-    case = db.execute(select(Case).where(Case.id == int(case_id))).scalar_one_or_none()
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
 
     if not case:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
         )
 
     message_lower = message.lower()

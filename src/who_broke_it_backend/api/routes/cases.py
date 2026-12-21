@@ -1,15 +1,148 @@
 """Phase 7: Case management routes.
 
-Provides case deletion with proper audit trail.
+Provides case CRUD operations and investigation endpoints.
 """
 
-from fastapi import APIRouter, HTTPException, status
+import hashlib
+from datetime import UTC, datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, status, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from who_broke_it_backend.database.session import DbSession
 from who_broke_it_backend.models.case import Case
+from who_broke_it_backend.models.raw_evidence import RawEvidence
+from who_broke_it_backend.services.auth import get_current_user
 
 router = APIRouter()
+
+
+class CreateCaseRequest(BaseModel):
+    """Request model for creating a case."""
+
+    title: str
+    description: str = ""
+
+
+class CaseResponse(BaseModel):
+    """Response model for a case."""
+
+    id: int
+    title: str
+    description: str
+    status: str
+    created_at: str
+    owner_id: str
+
+
+@router.post("/cases/", response_model=CaseResponse)
+def create_case(
+    request: CreateCaseRequest,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user),
+):
+    """Create a new investigation case.
+
+    Args:
+        request: Case creation request
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Created case information
+    """
+    case = Case(
+        title=request.title,
+        description=request.description,
+        status="active",
+        created_at=datetime.now(UTC),
+        owner_id=user_identity,
+    )
+
+    db.add(case)
+    db.commit()
+    db.refresh(case)
+
+    return CaseResponse(
+        id=case.id,
+        title=case.title,
+        description=case.description,
+        status=case.status,
+        created_at=case.created_at.isoformat(),
+        owner_id=case.owner_id,
+    )
+
+
+@router.get("/cases/", response_model=list[CaseResponse])
+def list_cases(
+    db: DbSession,
+    user_identity: str = Depends(get_current_user),
+):
+    """List all cases for the current user.
+
+    Args:
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        List of cases
+    """
+    cases = db.execute(select(Case).where(Case.owner_id == user_identity)).scalars().all()
+
+    return [
+        CaseResponse(
+            id=case.id,
+            title=case.title,
+            description=case.description,
+            status=case.status,
+            created_at=case.created_at.isoformat(),
+            owner_id=case.owner_id,
+        )
+        for case in cases
+    ]
+
+
+@router.get("/cases/{case_id}", response_model=CaseResponse)
+def get_case(
+    case_id: int,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user),
+):
+    """Get a specific case by ID.
+
+    Args:
+        case_id: Case ID
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Case information
+    """
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    return CaseResponse(
+        id=case.id,
+        title=case.title,
+        description=case.description,
+        status=case.status,
+        created_at=case.created_at.isoformat(),
+        owner_id=case.owner_id,
+    )
 
 
 @router.delete("/cases/{case_id}")
@@ -109,3 +242,173 @@ def get_deletion_status(
         "status": case.status,
         "message": "Case has been deleted" if is_deleted else "Case is active",
     }
+
+
+@router.post("/cases/{case_id}/investigate")
+def investigate_case(
+    case_id: int,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user),
+):
+    """Start investigation on a case (placeholder for ADK pipeline).
+
+    This endpoint triggers the investigation pipeline:
+    1. Load evidence for the case
+    2. Run deterministic correlation
+    3. Run ADK agent pipeline (Behavioural + Forensic + Attack Path)
+    4. Run Skeptic verifier
+    5. Generate findings
+
+    Args:
+        case_id: Case to investigate
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Investigation status and findings
+    """
+    # Get case
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Placeholder: In production, this would:
+    # 1. Load evidence from database
+    # 2. Run correlation engine
+    # 3. Run ADK pipeline
+    # 4. Generate findings
+    # For demo, return mock findings
+
+    return {
+        "case_id": case_id,
+        "status": "investigating",
+        "message": "Investigation started. This is a placeholder for the ADK pipeline.",
+        "evidence_count": 0,
+        "findings": [],
+    }
+
+
+@router.post("/cases/{case_id}/evidence")
+async def upload_evidence(
+    case_id: int,
+    file: UploadFile = File(...),
+    db: DbSession = Depends,
+    user_identity: str = Depends(get_current_user),
+):
+    """Upload evidence file to a case.
+
+    Args:
+        case_id: Case ID
+        file: Evidence file to upload
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Uploaded evidence information
+    """
+    # Get case
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Read file content
+    content = await file.read()
+
+    # Calculate SHA-256 hash
+    sha256_hash = hashlib.sha256(content).hexdigest()
+
+    # Create source ID from filename
+    source_id = f"{case_id}-{file.filename or 'unknown'}-{datetime.now(UTC).timestamp()}"
+
+    # Store as raw evidence
+    raw_evidence = RawEvidence(
+        source_id=source_id,
+        source_type="file_upload",
+        content=content.decode("utf-8", errors="replace"),
+        sha256=sha256_hash,
+        case_id=case_id,
+    )
+
+    db.add(raw_evidence)
+    db.commit()
+    db.refresh(raw_evidence)
+
+    return {
+        "id": raw_evidence.id,
+        "source_id": raw_evidence.source_id,
+        "sha256": raw_evidence.sha256,
+        "ingested_at": raw_evidence.ingested_at.isoformat() if hasattr(raw_evidence, "ingested_at") else datetime.now(UTC).isoformat(),
+        "filename": file.filename,
+        "size_bytes": len(content),
+    }
+
+
+@router.get("/cases/{case_id}/evidence")
+def list_evidence(
+    case_id: int,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user),
+):
+    """List all evidence for a case.
+
+    Args:
+        case_id: Case ID
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        List of evidence records
+    """
+    # Get case
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Get evidence
+    evidence_list = db.execute(
+        select(RawEvidence).where(RawEvidence.case_id == case_id)
+    ).scalars().all()
+
+    return [
+        {
+            "id": e.id,
+            "source_id": e.source_id,
+            "source_type": e.source_type,
+            "sha256": e.sha256,
+            "ingested_at": e.ingested_at.isoformat() if hasattr(e, "ingested_at") else None,
+        }
+        for e in evidence_list
+    ]
