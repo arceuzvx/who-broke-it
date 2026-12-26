@@ -55,7 +55,7 @@ class TestScenarioExecution:
                 assert result.scenario_id == scenario.id
                 assert result.execution_time_seconds > 0
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - collect per-scenario errors
                 errors.append(f"{scenario.id}: {e!s}")
 
         assert executed > 0, "No scenarios executed"

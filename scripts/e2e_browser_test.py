@@ -11,7 +11,8 @@ Captures screenshots, console errors, and network activity.
 import asyncio
 import os
 from pathlib import Path
-from playwright.async_api import async_playwright, Page, Browser
+
+from playwright.async_api import Page, async_playwright
 
 OUTPUT_DIR = Path("/tmp/opencode/e2e-tests")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -55,11 +56,13 @@ async def diagnose(page: Page) -> dict:
 
     # Set up network listener
     def on_request(request):
-        result["network_requests"].append({
-            "url": request.url,
-            "method": request.method,
-            "type": request.resource_type,
-        })
+        result["network_requests"].append(
+            {
+                "url": request.url,
+                "method": request.method,
+                "type": request.resource_type,
+            }
+        )
 
     def on_response(response):
         if response.status >= 400:
@@ -75,11 +78,11 @@ async def diagnose(page: Page) -> dict:
     result["url"] = BASE_URL + "/app"
     print(f"Navigating to {result['url']}...")
     try:
-        response = await page.goto(result["url"], wait_until="domcontentloaded", timeout=30000)
+        await page.goto(result["url"], wait_until="domcontentloaded", timeout=30000)
     except Exception as e:
         print(f"Navigation error: {e}")
         raise
-    
+
     result["title"] = await page.title()
     print(f"Page title: {result['title']}")
 
@@ -123,10 +126,12 @@ async def diagnose(page: Page) -> dict:
         "has_heading": await page.query_selector("h1, h2, h3") is not None,
         "has_input": await page.query_selector("input, textarea") is not None,
         "has_button": await page.query_selector("button") is not None,
-        "has_root": await page.query_selector("#root, #app, [data-reactroot]") is not None,
+        "has_root": await page.query_selector("#root, #app, [data-reactroot]")
+        is not None,
         "has_empty_state": await page.query_selector(".empty-state") is not None,
         "has_launchpad": await page.query_selector(".launchpad") is not None,
-        "has_body_children": await page.evaluate("document.body.children.length > 0") is True,
+        "has_body_children": await page.evaluate("document.body.children.length > 0")
+        is True,
     }
     result["element_checks"] = checks
     print(f"Element checks: {checks}")
@@ -143,7 +148,7 @@ async def diagnose(page: Page) -> dict:
         js_works = await page.evaluate("typeof window !== 'undefined'")
         result["javascript_works"] = js_works
         print(f"JavaScript works: {js_works}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - diagnostic script: report and continue
         result["javascript_works"] = False
         print(f"JavaScript evaluation failed: {e}")
 
@@ -152,7 +157,7 @@ async def diagnose(page: Page) -> dict:
         react_loaded = await page.evaluate("typeof React !== 'undefined'")
         result["react_loaded"] = react_loaded
         print(f"React loaded: {react_loaded}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - diagnostic script: report and continue
         result["react_loaded"] = False
         print(f"React check failed: {e}")
 
@@ -183,9 +188,10 @@ async def main():
 
         try:
             result = await diagnose(page)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - diagnostic script: report and continue
             print(f"❌ Test failed: {e}")
             import traceback
+
             result = {"error": str(e), "traceback": traceback.format_exc()}
         finally:
             await browser.close()
@@ -230,7 +236,7 @@ async def main():
             serializable[k] = repr(v)
 
     result_path = OUTPUT_DIR / "diagnostic-result.json"
-    with open(result_path, "w") as f:
+    with open(result_path, "w") as f:  # noqa: ASYNC230 - short write at script exit
         json.dump(serializable, f, indent=2, default=str)
     print(f"\nJSON result saved to: {result_path}")
 

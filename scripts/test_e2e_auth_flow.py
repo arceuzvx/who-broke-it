@@ -24,9 +24,9 @@ BASE_URL = "http://localhost:8000"
 
 
 def print_section(title: str):
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  {title}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
 
 def test_signup_login():
@@ -45,7 +45,7 @@ def test_signup_login():
         return None
 
     data = response.json()
-    print(f"✅ Signup successful!")
+    print("✅ Signup successful!")
     print(f"   User ID: {data['user_id']}")
     print(f"   Token: {data['access_token'][:50]}...")
 
@@ -66,7 +66,7 @@ def test_login(token_from_signup):
         return None
 
     data = response.json()
-    print(f"✅ Login successful!")
+    print("✅ Login successful!")
     print(f"   Token: {data['access_token'][:50]}...")
     return data["access_token"]
 
@@ -78,7 +78,10 @@ def test_create_case(token: str):
     response = requests.post(
         f"{BASE_URL}/cases/",
         headers={"Authorization": f"Bearer {token}"},
-        json={"title": "Suspicious login activity", "description": "Investigate bob's account"},
+        json={
+            "title": "Suspicious login activity",
+            "description": "Investigate bob's account",
+        },
     )
 
     if response.status_code != 200:
@@ -87,7 +90,7 @@ def test_create_case(token: str):
         return None
 
     data = response.json()
-    print(f"✅ Case created!")
+    print("✅ Case created!")
     print(f"   Case ID: {data['id']}")
     print(f"   Title: {data['title']}")
     print(f"   Status: {data['status']}")
@@ -125,7 +128,7 @@ def test_upload_evidence(token: str, case_id: int):
         return None
 
     data = response.json()
-    print(f"✅ Evidence uploaded!")
+    print("✅ Evidence uploaded!")
     print(f"   Evidence ID: {data['id']}")
     print(f"   Source ID: {data['source_id']}")
     print(f"   SHA-256: {data['sha256'][:32]}...")
@@ -148,7 +151,7 @@ def test_list_evidence(token: str, case_id: int):
         return None
 
     data = response.json()
-    print(f"✅ Evidence listed!")
+    print("✅ Evidence listed!")
     print(f"   Count: {len(data)} evidence items")
     for i, ev in enumerate(data, 1):
         print(f"   [{i}] {ev['source_id']} (SHA: {ev['sha256'][:16]}...)")
@@ -171,7 +174,7 @@ def test_investigate(token: str, case_id: int):
         return None
 
     data = response.json()
-    print(f"✅ Investigation started!")
+    print("✅ Investigation started!")
     print(f"   Case ID: {data['case_id']}")
     print(f"   Status: {data['status']}")
     print(f"   Message: {data.get('message', 'N/A')}")
@@ -195,7 +198,7 @@ def test_chat_message(token: str, case_id: int):
         return None
 
     data = response.json()
-    print(f"✅ Chat message sent!")
+    print("✅ Chat message sent!")
     print(f"   Response: {data.get('response', 'N/A')[:100]}...")
     if "suggested_actions" in data:
         print(f"   Suggested actions: {data['suggested_actions']}")
@@ -217,7 +220,7 @@ def test_get_current_user(token: str):
         return None
 
     data = response.json()
-    print(f"✅ User info retrieved!")
+    print("✅ User info retrieved!")
     print(f"   User ID: {data['user_id']}")
     print(f"   Authenticated: {data['is_authenticated']}")
 
@@ -231,7 +234,7 @@ def test_unauthorized_access():
     response = requests.get(f"{BASE_URL}/cases/")
 
     if response.status_code == 401:
-        print(f"✅ Security working! Unauthenticated request rejected (401)")
+        print("✅ Security working! Unauthenticated request rejected (401)")
     else:
         print(f"⚠️  Expected 401, got {response.status_code}")
 
@@ -239,26 +242,28 @@ def test_unauthorized_access():
 
 
 def main():
-    print(f"\n{'🚀'*30}")
-    print(f"  END-TO-END AUTH FLOW TEST")
+    print(f"\n{'🚀' * 30}")
+    print("  END-TO-END AUTH FLOW TEST")
     print(f"  Backend: {BASE_URL}")
-    print(f"{'🚀'*30}")
+    print(f"{'🚀' * 30}")
 
     # Check if backend is running
     try:
         health = requests.get(f"{BASE_URL}/health", timeout=5)
         if health.status_code != 200:
             print(f"\n❌ Backend health check failed: {health.status_code}")
-            print(f"\n💡 Is the backend running? Start with:")
-            print(f"   uv run uvicorn who_broke_it_backend.main:app --reload --port 8000")
+            print("\n💡 Is the backend running? Start with:")
+            print(
+                "   uv run uvicorn who_broke_it_backend.main:app --reload --port 8000"
+            )
             sys.exit(1)
     except requests.exceptions.ConnectionError:
         print(f"\n❌ Cannot connect to backend at {BASE_URL}")
-        print(f"\n💡 Is the backend running? Start with:")
-        print(f"   uv run uvicorn who_broke_it_backend.main:app --reload --port 8000")
+        print("\n💡 Is the backend running? Start with:")
+        print("   uv run uvicorn who_broke_it_backend.main:app --reload --port 8000")
         sys.exit(1)
 
-    print(f"✅ Backend is running!")
+    print("✅ Backend is running!")
 
     # Run tests
     token = test_signup_login()

@@ -117,7 +117,7 @@ async def run_evaluation():
     output_dir.mkdir(exist_ok=True)
     output_file = output_dir / "baseline_report.json"
 
-    with open(output_file, "w") as f:
+    with open(output_file, "w") as f:  # noqa: ASYNC230 - short write at script exit
         json.dump(report_dict, f, indent=2)
 
     print()

@@ -116,7 +116,7 @@ async def test_model_connectivity():
         print("✗ No response from agent")
         return False
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - e2e script: report and continue
         print(f"✗ Error: {e}")
         import traceback
 
@@ -266,7 +266,7 @@ async def run_investigation(db_session: AsyncSession, case: Case):
 
         return results
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - e2e script: report and continue
         print(f"\n✗ Pipeline error: {e}")
         import traceback
 

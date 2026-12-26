@@ -155,7 +155,7 @@ async def run_llm_agent_demo(db_session: Session, case: Case):
             print("✗ No events returned")
             return False
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - demo script: report and continue
         print(f"\n✗ Error: {e}")
         import traceback
 
@@ -182,7 +182,7 @@ async def main():
     try:
         model = get_model("test")
         print(f"✓ Model loaded: {model.model}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - demo script: report and continue
         print(f"✗ Model error: {e}")
         sys.exit(1)
 
