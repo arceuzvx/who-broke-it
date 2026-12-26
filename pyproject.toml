@@ -15,6 +15,7 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
+    "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.54.0",
 ]
@@ -28,15 +29,32 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "accelerate>=1.16.0",
+    "adaption>=0.21.0",
     "google-adk[extensions]>=2.15.0",
+    "huggingface-hub>=2.4.0,<3.0",
     "mcp>=2.4.0",
+    "peft>=0.22.0",
     "playwright>=1.66.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
+    "safetensors>=0.8.0",
+    "torch>=2.16.0",
+    "transformers>=5.27.1",
 ]
 
 [tool.pytest.ini_options]
 markers = [
     "integration: marks tests as integration tests (require external services)",
 ]
+
+# torch is CPU-only here (no GPU in the dev environment); pull the CPU wheel
+# instead of the CUDA-bundled PyPI default.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
