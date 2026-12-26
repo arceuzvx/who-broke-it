@@ -1,0 +1,15 @@
+# Gitleaks configuration. Extends the default rule set; allows documented
+# placeholder values so example curl commands in markdown don't fail CI.
+# Real secrets still fail the scan.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder tokens in documentation are not real secrets"
+regexes = [
+    '''(?i)your[_-]?token''',
+    '''<your[_-]?[^>]*>''',
+    '''\$\{[A-Z_]+\}''',
+    '''change-me''',
+]

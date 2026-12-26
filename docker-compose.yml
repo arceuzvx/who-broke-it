@@ -1,0 +1,39 @@
+# Who Broke It — local/staging stack
+# Usage: docker compose up --build
+# The app runs migrations on boot, then serves on :8000.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: who_broke_it
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-staging}
+      POSTGRES_DB: who_broke_it
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U who_broke_it -d who_broke_it"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Not exposed to the host by default; the app reaches it over the compose network.
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://who_broke_it:${POSTGRES_PASSWORD:-change-me-in-staging}@db:5432/who_broke_it
+      DEBUG: "false"
+      # ADAPTION_API_KEY is read from the environment only; never bake it into the image.
+      ADAPTION_API_KEY: ${ADAPTION_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - .venv/bin/alembic upgrade head && exec .venv/bin/uvicorn who_broke_it_backend.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  pgdata:

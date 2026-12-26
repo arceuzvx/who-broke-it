@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: who_broke_it
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: who_broke_it
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U who_broke_it"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://who_broke_it:ci-password@localhost:5432/who_broke_it
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format check
+        run: uv run ruff format --check .
+      - name: Run test suite (Postgres-backed; real-inference tests skip without API key)
+        run: uv run pytest -v --tb=short
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Dependency vulnerability audit
+        run: |
+          uv export --frozen --format requirements-txt > requirements.txt
+          uvx pip-audit -r requirements.txt --strict
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build runtime image
+        run: docker build -t who-broke-it-backend:${{ github.sha }} .
