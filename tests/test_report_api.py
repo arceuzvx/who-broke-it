@@ -30,7 +30,7 @@ class TestReportAPI:
         assert "evidence_inventory" in data
 
         # Check metadata
-        assert data["metadata"]["case_id"] == str(case.id)
+        assert data["metadata"]["case_id"] == case.id
         assert "report_id" in data["metadata"]
         assert "report_hash" in data["metadata"]
 

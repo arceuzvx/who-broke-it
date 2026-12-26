@@ -26,19 +26,19 @@ class TestP3_01_TimelineOrdering:
     """P3-01: Timeline ordering with multiple timestamp fields."""
 
     @pytest.mark.asyncio
-    async def test_event_has_three_timestamp_fields(self, db_session):
+    async def test_event_has_three_timestamp_fields(self, async_session):
         """Event model must have timestamp, original_timestamp, and ingest_timestamp."""
         assert hasattr(Event, "timestamp")
         assert hasattr(Event, "original_timestamp")
         assert hasattr(Event, "ingest_timestamp")
 
     @pytest.mark.asyncio
-    async def test_timeline_uses_documented_ordering(self, db_session):
+    async def test_timeline_uses_documented_ordering(self, async_session):
         """Timeline orders by timestamp, then ingest_timestamp, then id."""
         # Create case
         case = Case(name="Timeline Test Case")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create events with same timestamp but different ingest times
         from datetime import UTC, datetime, timedelta
@@ -54,8 +54,8 @@ class TestP3_01_TimelineOrdering:
             event_type="authentication",
             summary="Event 1",
         )
-        db_session.add(event1)
-        db_session.flush()
+        async_session.add(event1)
+        await async_session.flush()
 
         # Event 2: later ingest
         event2 = Event(
@@ -66,8 +66,8 @@ class TestP3_01_TimelineOrdering:
             event_type="login",
             summary="Event 2",
         )
-        db_session.add(event2)
-        db_session.flush()
+        async_session.add(event2)
+        await async_session.flush()
 
         # Event 3: different timestamp (later)
         event3 = Event(
@@ -78,11 +78,11 @@ class TestP3_01_TimelineOrdering:
             event_type="resource_access",
             summary="Event 3",
         )
-        db_session.add(event3)
-        db_session.flush()
+        async_session.add(event3)
+        await async_session.flush()
 
         # Reconstruct timeline
-        timeline_service = TimelineService(db_session)
+        timeline_service = TimelineService(async_session)
         result = await timeline_service.reconstruct_timeline(
             case.id
         )  # Service methods are async
@@ -94,13 +94,13 @@ class TestP3_01_TimelineOrdering:
         assert result.events[2].event_id == event3.id
 
     @pytest.mark.asyncio
-    async def test_timeline_handles_gaps(self, db_session):
+    async def test_timeline_handles_gaps(self, async_session):
         """Timeline detects gaps larger than threshold."""
         from datetime import UTC, datetime, timedelta
 
         case = Case(name="Gap Test Case")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         base_time = datetime(2026, 12, 20, 12, 0, 0, tzinfo=UTC)
 
@@ -113,8 +113,8 @@ class TestP3_01_TimelineOrdering:
             event_type="authentication",
             summary="Event 1",
         )
-        db_session.add(event1)
-        db_session.flush()
+        async_session.add(event1)
+        await async_session.flush()
 
         # Event 2: 10 minutes later (gap > 5 minute threshold)
         event2 = Event(
@@ -125,10 +125,10 @@ class TestP3_01_TimelineOrdering:
             event_type="login",
             summary="Event 2",
         )
-        db_session.add(event2)
-        db_session.flush()
+        async_session.add(event2)
+        await async_session.flush()
 
-        timeline_service = TimelineService(db_session, gap_threshold_seconds=300)
+        timeline_service = TimelineService(async_session, gap_threshold_seconds=300)
         result = await timeline_service.reconstruct_timeline(case.id)
 
         # Should detect 1 gap
@@ -141,7 +141,7 @@ class TestP3_04_SequenceRules:
     """P3-04: Versioned sequence rules stored as data."""
 
     @pytest.mark.asyncio
-    async def test_sequence_rule_model_exists(self, db_session):
+    async def test_sequence_rule_model_exists(self, async_session):
         """SequenceRule model must exist with required fields."""
         assert hasattr(SequenceRule, "rule_id")
         assert hasattr(SequenceRule, "version")
@@ -150,7 +150,7 @@ class TestP3_04_SequenceRules:
         assert hasattr(SequenceRule, "is_active")
 
     @pytest.mark.asyncio
-    async def test_sequence_rules_are_versioned(self, db_session):
+    async def test_sequence_rules_are_versioned(self, async_session):
         """Sequence rules must have version field."""
         rule = SequenceRule(
             rule_id="TEST-001",
@@ -161,13 +161,13 @@ class TestP3_04_SequenceRules:
             time_window_seconds=300,
             severity="medium",
         )
-        db_session.add(rule)
-        db_session.flush()
+        async_session.add(rule)
+        await async_session.flush()
 
         assert rule.version == "1.0.0"
 
     @pytest.mark.asyncio
-    async def test_sequence_rules_can_be_enabled_disabled(self, db_session):
+    async def test_sequence_rules_can_be_enabled_disabled(self, async_session):
         """Sequence rules can be enabled/disabled without deletion."""
         rule = SequenceRule(
             rule_id="TEST-002",
@@ -179,24 +179,24 @@ class TestP3_04_SequenceRules:
             severity="low",
             is_active=True,
         )
-        db_session.add(rule)
-        db_session.flush()
+        async_session.add(rule)
+        await async_session.flush()
 
         assert rule.is_active is True
 
         # Disable rule
         rule.is_active = False
-        db_session.flush()
+        await async_session.flush()
 
         # Verify still exists but inactive
-        result = db_session.execute(
+        result = await async_session.execute(
             select(SequenceRule).where(SequenceRule.rule_id == "TEST-002")
         )
         loaded_rule = result.scalar_one()
         assert loaded_rule.is_active is False
 
     @pytest.mark.asyncio
-    async def test_detector_loads_rules_from_db(self, db_session):
+    async def test_detector_loads_rules_from_db(self, async_session):
         """Sequence detector loads rules from database, not hardcoded."""
         # Create test rule
         rule = SequenceRule(
@@ -210,19 +210,19 @@ class TestP3_04_SequenceRules:
             mitre_attack=["T1078"],
             is_active=True,
         )
-        db_session.add(rule)
-        db_session.flush()
+        async_session.add(rule)
+        await async_session.flush()
 
         # Create detector (should load from DB)
-        detector = SequenceDetectorService(db_session, load_from_db=True)
-        rules = detector._load_rules_from_db()
+        detector = SequenceDetectorService(async_session, load_from_db=True)
+        rules = await detector._load_rules_from_db()
 
         # Should include our test rule
         assert len(rules) > 0
         assert any(r.rule_id == "DB-TEST-001" for r in rules)
 
     @pytest.mark.asyncio
-    async def test_detector_uses_runtime_rule_format(self, db_session):
+    async def test_detector_uses_runtime_rule_format(self, async_session):
         """Detector converts DB models to RuntimeSequenceRule."""
         rule = SequenceRule(
             rule_id="CONVERT-TEST",
@@ -236,8 +236,8 @@ class TestP3_04_SequenceRules:
             min_events=3,
             is_active=True,
         )
-        db_session.add(rule)
-        db_session.flush()
+        async_session.add(rule)
+        await async_session.flush()
 
         # Convert to runtime format
         runtime_rule = RuntimeSequenceRule.from_model(rule)
@@ -254,21 +254,21 @@ class TestP3_06_ClaimTypes:
     """P3-06: Claim type enum for epistemic clarity."""
 
     @pytest.mark.asyncio
-    async def test_finding_has_claim_type_field(self, db_session):
+    async def test_finding_has_claim_type_field(self, async_session):
         """Finding model must have claim_type field."""
         assert hasattr(Finding, "claim_type")
 
     @pytest.mark.asyncio
-    async def test_finding_has_alternatives_field(self, db_session):
+    async def test_finding_has_alternatives_field(self, async_session):
         """Finding model must have alternatives field."""
         assert hasattr(Finding, "alternatives")
 
     @pytest.mark.asyncio
-    async def test_claim_types_are_valid(self, db_session):
+    async def test_claim_types_are_valid(self, async_session):
         """Claim types must be one of: observation, correlation, inference, hypothesis."""
         case = Case(name="Claim Type Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         valid_claim_types = ["observation", "correlation", "inference", "hypothesis"]
 
@@ -279,12 +279,14 @@ class TestP3_06_ClaimTypes:
                 claim_type=claim_type,
                 description=f"Test finding with {claim_type} claim",
             )
-            db_session.add(finding)
+            async_session.add(finding)
 
-        db_session.flush()
+        await async_session.flush()
 
         # Verify all were saved
-        result = db_session.execute(select(Finding).where(Finding.case_id == case.id))
+        result = await async_session.execute(
+            select(Finding).where(Finding.case_id == case.id)
+        )
         findings = result.scalars().all()
         assert len(findings) == 4
 
@@ -293,20 +295,20 @@ class TestP3_05_Determinism:
     """P3-05: Deterministic correlation (same input → same output)."""
 
     @pytest.mark.asyncio
-    async def test_correlation_run_has_input_hash_field(self, db_session):
+    async def test_correlation_run_has_input_hash_field(self, async_session):
         """CorrelationRun must have input_hash field for determinism tracking."""
         from who_broke_it_backend.models.correlation_run import CorrelationRun
 
         assert hasattr(CorrelationRun, "input_hash")
 
     @pytest.mark.asyncio
-    async def test_same_events_produce_same_order(self, db_session):
+    async def test_same_events_produce_same_order(self, async_session):
         """Same events always produce same timeline order."""
         from datetime import datetime, timedelta
 
         case = Case(name="Determinism Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Use naive datetimes (SQLite doesn't preserve timezone)
         base_time = datetime(2026, 12, 20, 12, 0, 0)
@@ -327,12 +329,12 @@ class TestP3_05_Determinism:
                 event_type="test",
                 summary=summary,
             )
-            db_session.add(event)
+            async_session.add(event)
 
-        db_session.flush()
+        await async_session.flush()
 
         # Reconstruct timeline twice
-        timeline_service = TimelineService(db_session)
+        timeline_service = TimelineService(async_session)
         result1 = await timeline_service.reconstruct_timeline(case.id)
         result2 = await timeline_service.reconstruct_timeline(case.id)
 

@@ -150,13 +150,13 @@ class SequenceDetectorService:
             # Use default rules for backward compatibility
             self._cached_rules = DEFAULT_CORRELATION_RULES
 
-    def _load_rules_from_db(self) -> list[RuntimeSequenceRule]:
+    async def _load_rules_from_db(self) -> list[RuntimeSequenceRule]:
         """Load active sequence rules from database."""
         if self._cached_rules is not None:
             return self._cached_rules
 
         query = select(SequenceRule).where(SequenceRule.is_active == True)
-        result = self.session.execute(query)
+        result = await self.session.execute(query)
         db_rules = result.scalars().all()
 
         if not db_rules:
@@ -169,7 +169,7 @@ class SequenceDetectorService:
 
         return self._cached_rules
 
-    def detect_sequences(self, case_id: int) -> list[DetectedSequence]:
+    async def detect_sequences(self, case_id: int) -> list[DetectedSequence]:
         """
         Detect suspicious sequences in a case.
 
@@ -180,13 +180,13 @@ class SequenceDetectorService:
             List of DetectedSequence objects
         """
         # Load rules from database (P3-04)
-        rules = self._load_rules_from_db()
+        rules = await self._load_rules_from_db()
 
         # Get all events for the case
         event_query = (
             select(Event).where(Event.case_id == case_id).order_by(Event.timestamp)
         )
-        event_result = self.session.execute(event_query)
+        event_result = await self.session.execute(event_query)
         events = list(event_result.scalars().all())
 
         if len(events) < 2:

@@ -172,7 +172,7 @@ class EventLinkerService:
             supporting_evidence_ids=[event_1.raw_evidence_id, event_2.raw_evidence_id],
         )
 
-    def create_identity_chain_correlation(
+    async def create_identity_chain_correlation(
         self,
         case_id: int,
         event_ids: list[int],
@@ -212,9 +212,9 @@ class EventLinkerService:
             supporting_evidence_ids=evidence_ids,
         )
 
-        return self.save_correlation(case_id, correlation)
+        return await self.save_correlation(case_id, correlation)
 
-    def save_correlation(
+    async def save_correlation(
         self,
         case_id: int,
         correlation: EventCorrelationResult,
@@ -253,7 +253,7 @@ class EventLinkerService:
             rule_id=correlation.rule_id,
         )
         self.session.add(event_correlation)
-        self.session.flush()  # Get the ID before creating links
+        await self.session.flush()  # Get the ID before creating links
 
         # P3-03: Create evidence links (not ID arrays)
         for evidence_id in correlation.supporting_evidence_ids:
@@ -264,6 +264,6 @@ class EventLinkerService:
             )
             self.session.add(evidence_link)
 
-        self.session.commit()
-        self.session.refresh(event_correlation)
+        await self.session.commit()
+        await self.session.refresh(event_correlation)
         return event_correlation

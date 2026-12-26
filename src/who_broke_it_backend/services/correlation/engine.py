@@ -221,12 +221,12 @@ class CorrelationEngine:
             correlation_run_id=run_id,
             result_type="entity_graph",
             result_data_json={
-                "node_count": entity_graph.get("nodes", 0),
-                "edge_count": entity_graph.get("edges", 0),
+                "node_count": entity_graph.total_nodes,
+                "edge_count": entity_graph.total_edges,
             },
             confidence_score=0.9,
-            evidence_count=entity_graph.get("nodes", 0),
-            summary=f"Entity graph with {entity_graph.get('nodes', 0)} entities and {entity_graph.get('edges', 0)} relationships",
+            evidence_count=entity_graph.total_nodes,
+            summary=f"Entity graph with {entity_graph.total_nodes} entities and {entity_graph.total_edges} relationships",
         )
         self.session.add(graph_result)
 

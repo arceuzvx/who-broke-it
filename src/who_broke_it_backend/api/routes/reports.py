@@ -15,7 +15,7 @@ router = APIRouter()
 
 @router.get("/cases/{case_id}/report")
 def get_investigation_report(
-    case_id: str,
+    case_id: int,
     db: DbSession,
 ):
     """P6-01: Get investigation report in JSON format.
@@ -40,7 +40,7 @@ def get_investigation_report(
 
 @router.get("/cases/{case_id}/report/download")
 def download_investigation_report(
-    case_id: str,
+    case_id: int,
     db: DbSession,
 ):
     """P6-01: Download investigation report as JSON file."""

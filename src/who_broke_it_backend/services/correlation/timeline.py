@@ -121,7 +121,7 @@ class TimelineService:
             query = query.where(Event.timestamp <= end_time)
 
         # Execute query
-        result = self.session.execute(query)
+        result = await self.session.execute(query)
         events = result.scalars().all()
 
         # Convert to TimelineEvent objects

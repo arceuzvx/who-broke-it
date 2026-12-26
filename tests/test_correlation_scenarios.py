@@ -40,20 +40,22 @@ from who_broke_it_backend.services.correlation.timeline import TimelineService
 class ScenarioTestFixture:
     """Helper for creating scenario test data."""
 
-    def __init__(self, db_session):
-        self.db_session = db_session
+    def __init__(self, async_session):
+        self.async_session = async_session
         self.case = None
         self.evidence_ids = []
         self.event_ids = []
 
-    def create_case(self, name: str) -> Case:
+    async def create_case(self, name: str) -> Case:
         """Create a test case."""
         self.case = Case(name=name)
-        self.db_session.add(self.case)
-        self.db_session.flush()
+        self.async_session.add(self.case)
+        await self.async_session.flush()
         return self.case
 
-    def create_evidence(self, source_type: str, source_id: str, content: dict) -> int:
+    async def create_evidence(
+        self, source_type: str, source_id: str, content: dict
+    ) -> int:
         """Create raw evidence and return its ID."""
         content_json = json.dumps(content, sort_keys=True)
         evidence = RawEvidence(
@@ -63,12 +65,12 @@ class ScenarioTestFixture:
             content_text=content_json,
             sha256_hash=hashlib.sha256(content_json.encode()).hexdigest(),
         )
-        self.db_session.add(evidence)
-        self.db_session.flush()
+        self.async_session.add(evidence)
+        await self.async_session.flush()
         self.evidence_ids.append(evidence.id)
         return evidence.id
 
-    def create_event(
+    async def create_event(
         self,
         evidence_id: int,
         event_type: str,
@@ -85,8 +87,8 @@ class ScenarioTestFixture:
             ingest_timestamp=datetime.now(UTC),
             summary=summary,
         )
-        self.db_session.add(event)
-        self.db_session.flush()
+        self.async_session.add(event)
+        await self.async_session.flush()
         self.event_ids.append(event.id)
         return event.id
 
@@ -103,16 +105,16 @@ class TestScenario1_BobCompromisedCredentials:
     """
 
     @pytest.mark.asyncio
-    async def test_bob_compromised_credentials_detected(self, db_session):
+    async def test_bob_compromised_credentials_detected(self, async_session):
         """Bob's compromised credentials should be detected as SEQ-001."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 1: Bob Compromised Credentials")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 1: Bob Compromised Credentials")
 
         base_time = datetime(2026, 12, 20, 10, 0, 0, tzinfo=UTC)
 
         # Create evidence and events for failed attempts
         for i in range(3):
-            evidence_id = fixture.create_evidence(
+            evidence_id = await fixture.create_evidence(
                 source_type="cloudtrail",
                 source_id=f"ct-fail-{i}",
                 content={
@@ -122,7 +124,7 @@ class TestScenario1_BobCompromisedCredentials:
                     "sourceIPAddress": "203.0.113.50",
                 },
             )
-            fixture.create_event(
+            await fixture.create_event(
                 evidence_id=evidence_id,
                 event_type="authentication_failure",
                 timestamp=base_time + timedelta(seconds=i * 30),
@@ -130,7 +132,7 @@ class TestScenario1_BobCompromisedCredentials:
             )
 
         # Successful login (attacker got in)
-        success_evidence_id = fixture.create_evidence(
+        success_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-success-1",
             content={
@@ -140,7 +142,7 @@ class TestScenario1_BobCompromisedCredentials:
                 "sourceIPAddress": "203.0.113.50",
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=success_evidence_id,
             event_type="authentication_success",
             timestamp=base_time + timedelta(seconds=90),
@@ -148,7 +150,7 @@ class TestScenario1_BobCompromisedCredentials:
         )
 
         # Reconstruct timeline
-        timeline_service = TimelineService(db_session)
+        timeline_service = TimelineService(async_session)
         timeline = await timeline_service.reconstruct_timeline(fixture.case.id)
 
         # Verify timeline has all 4 events in order
@@ -157,8 +159,8 @@ class TestScenario1_BobCompromisedCredentials:
         assert timeline.events[3].event_type == "authentication_success"
 
         # Detect sequences
-        detector = SequenceDetectorService(db_session)
-        sequences = detector.detect_sequences(fixture.case.id)
+        detector = SequenceDetectorService(async_session)
+        sequences = await detector.detect_sequences(fixture.case.id)
 
         # Should detect SEQ-001: compromised credentials
         assert len(sequences) >= 1
@@ -173,15 +175,15 @@ class TestScenario1_BobCompromisedCredentials:
         assert seq_001_found, "SEQ-001 (compromised credentials) should be detected"
 
     @pytest.mark.asyncio
-    async def test_bob_scenario_creates_correlations(self, db_session):
+    async def test_bob_scenario_creates_correlations(self, async_session):
         """Bob scenario should create evidence-backed correlations."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 1 Correlations")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 1 Correlations")
 
         base_time = datetime(2026, 12, 20, 10, 0, 0, tzinfo=UTC)
 
         # Create failure + success events
-        fail_evidence_id = fixture.create_evidence(
+        fail_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-fail-bob",
             content={
@@ -189,14 +191,14 @@ class TestScenario1_BobCompromisedCredentials:
                 "responseElements": {"ConsoleLogin": "Failure"},
             },
         )
-        fail_event_id = fixture.create_event(
+        fail_event_id = await fixture.create_event(
             evidence_id=fail_evidence_id,
             event_type="authentication_failure",
             timestamp=base_time,
             summary="Failed login",
         )
 
-        success_evidence_id = fixture.create_evidence(
+        success_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-success-bob",
             content={
@@ -204,7 +206,7 @@ class TestScenario1_BobCompromisedCredentials:
                 "responseElements": {"ConsoleLogin": "Success"},
             },
         )
-        success_event_id = fixture.create_event(
+        success_event_id = await fixture.create_event(
             evidence_id=success_evidence_id,
             event_type="authentication_success",
             timestamp=base_time + timedelta(seconds=60),
@@ -212,7 +214,7 @@ class TestScenario1_BobCompromisedCredentials:
         )
 
         # Create correlation via service (enforces P3-03 evidence links)
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
         correlation_result = EventCorrelationResult(
             event_id_1=fail_event_id,
             event_id_2=success_event_id,
@@ -222,7 +224,7 @@ class TestScenario1_BobCompromisedCredentials:
             supporting_evidence_ids=[fail_evidence_id, success_evidence_id],
         )
 
-        correlation = linker.save_correlation(fixture.case.id, correlation_result)
+        correlation = await linker.save_correlation(fixture.case.id, correlation_result)
 
         # Verify correlation exists with correct type
         assert correlation.correlation_type == "sequential"
@@ -230,7 +232,7 @@ class TestScenario1_BobCompromisedCredentials:
         assert correlation.event_id_2 == success_event_id
 
         # Verify evidence links were created (P3-03 requirement)
-        result = db_session.execute(
+        result = await async_session.execute(
             select(CorrelationEvidenceLink).where(
                 CorrelationEvidenceLink.event_correlation_id == correlation.id
             )
@@ -251,15 +253,15 @@ class TestScenario2_PrivilegeEscalation:
     """
 
     @pytest.mark.asyncio
-    async def test_privilege_escalation_detected(self, db_session):
+    async def test_privilege_escalation_detected(self, async_session):
         """Privilege escalation should be detected as SEQ-002."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 2: Privilege Escalation")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 2: Privilege Escalation")
 
         base_time = datetime(2026, 12, 20, 11, 0, 0, tzinfo=UTC)
 
         # Step 1: Normal login
-        login_evidence_id = fixture.create_evidence(
+        login_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-login-attacker",
             content={
@@ -268,7 +270,7 @@ class TestScenario2_PrivilegeEscalation:
                 "responseElements": {"ConsoleLogin": "Success"},
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=login_evidence_id,
             event_type="authentication",
             timestamp=base_time,
@@ -276,7 +278,7 @@ class TestScenario2_PrivilegeEscalation:
         )
 
         # Step 2: Privilege escalation (IAM policy attachment)
-        priv_esc_evidence_id = fixture.create_evidence(
+        priv_esc_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-priv-esc",
             content={
@@ -287,7 +289,7 @@ class TestScenario2_PrivilegeEscalation:
                 },
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=priv_esc_evidence_id,
             event_type="privilege_escalation",
             timestamp=base_time + timedelta(minutes=2),
@@ -295,7 +297,7 @@ class TestScenario2_PrivilegeEscalation:
         )
 
         # Step 3: Resource modification (creating backdoor user)
-        mod_evidence_id = fixture.create_evidence(
+        mod_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-backdoor",
             content={
@@ -303,7 +305,7 @@ class TestScenario2_PrivilegeEscalation:
                 "requestParameters": {"userName": "backdoor-admin"},
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=mod_evidence_id,
             event_type="resource_modification",
             timestamp=base_time + timedelta(minutes=5),
@@ -311,8 +313,8 @@ class TestScenario2_PrivilegeEscalation:
         )
 
         # Detect sequences
-        detector = SequenceDetectorService(db_session)
-        sequences = detector.detect_sequences(fixture.case.id)
+        detector = SequenceDetectorService(async_session)
+        sequences = await detector.detect_sequences(fixture.case.id)
 
         # Should detect SEQ-002: privilege escalation
         seq_002_found = False
@@ -326,10 +328,10 @@ class TestScenario2_PrivilegeEscalation:
         assert seq_002_found, "SEQ-002 (privilege escalation) should be detected"
 
     @pytest.mark.asyncio
-    async def test_privilege_escalation_timeline(self, db_session):
+    async def test_privilege_escalation_timeline(self, async_session):
         """Privilege escalation timeline should be correctly ordered."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 2 Timeline")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 2 Timeline")
 
         base_time = datetime(2026, 12, 20, 11, 0, 0, tzinfo=UTC)
 
@@ -341,12 +343,12 @@ class TestScenario2_PrivilegeEscalation:
         ]
 
         for event_type, ts in event_types:
-            evidence_id = fixture.create_evidence(
+            evidence_id = await fixture.create_evidence(
                 source_type="cloudtrail",
                 source_id=f"ct-{event_type}",
                 content={"event": event_type},
             )
-            fixture.create_event(
+            await fixture.create_event(
                 evidence_id=evidence_id,
                 event_type=event_type,
                 timestamp=ts,
@@ -354,7 +356,7 @@ class TestScenario2_PrivilegeEscalation:
             )
 
         # Verify timeline order
-        timeline_service = TimelineService(db_session)
+        timeline_service = TimelineService(async_session)
         timeline = await timeline_service.reconstruct_timeline(fixture.case.id)
 
         assert len(timeline.events) == 3
@@ -375,15 +377,15 @@ class TestScenario3_DataExfiltration:
     """
 
     @pytest.mark.asyncio
-    async def test_exfiltration_path_detected(self, db_session):
+    async def test_exfiltration_path_detected(self, async_session):
         """Exfiltration path should be detected as SEQ-004."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 3: Data Exfiltration")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 3: Data Exfiltration")
 
         base_time = datetime(2026, 12, 20, 12, 0, 0, tzinfo=UTC)
 
         # Step 1: IAM change (create access key)
-        iam_evidence_id = fixture.create_evidence(
+        iam_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-iam-key",
             content={
@@ -391,7 +393,7 @@ class TestScenario3_DataExfiltration:
                 "requestParameters": {"userName": "compromised-dev"},
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=iam_evidence_id,
             event_type="iam_change",
             timestamp=base_time,
@@ -399,7 +401,7 @@ class TestScenario3_DataExfiltration:
         )
 
         # Step 2: Security group change (open port 443 to 0.0.0.0/0)
-        sg_evidence_id = fixture.create_evidence(
+        sg_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-sg-change",
             content={
@@ -416,7 +418,7 @@ class TestScenario3_DataExfiltration:
                 },
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=sg_evidence_id,
             event_type="security_group_change",
             timestamp=base_time + timedelta(minutes=10),
@@ -424,7 +426,7 @@ class TestScenario3_DataExfiltration:
         )
 
         # Step 3: Outbound connection (S3 bucket access from unusual location)
-        outbound_evidence_id = fixture.create_evidence(
+        outbound_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-outbound",
             content={
@@ -433,7 +435,7 @@ class TestScenario3_DataExfiltration:
                 "sourceIPAddress": "198.51.100.99",  # External IP
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=outbound_evidence_id,
             event_type="outbound_connection",
             timestamp=base_time + timedelta(minutes=20),
@@ -441,8 +443,8 @@ class TestScenario3_DataExfiltration:
         )
 
         # Detect sequences
-        detector = SequenceDetectorService(db_session)
-        sequences = detector.detect_sequences(fixture.case.id)
+        detector = SequenceDetectorService(async_session)
+        sequences = await detector.detect_sequences(fixture.case.id)
 
         # Should detect SEQ-004: exfiltration path
         seq_004_found = False
@@ -471,16 +473,16 @@ class TestScenario4_BenignDecoy:
     """
 
     @pytest.mark.asyncio
-    async def test_benign_activity_not_flagged(self, db_session):
+    async def test_benign_activity_not_flagged(self, async_session):
         """Benign developer activity should NOT trigger high-severity alerts."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 4: Benign Decoy")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 4: Benign Decoy")
 
         base_time = datetime(2026, 12, 20, 9, 0, 0, tzinfo=UTC)
 
         # Failed logins (forgot password - legitimate)
         for i in range(2):
-            evidence_id = fixture.create_evidence(
+            evidence_id = await fixture.create_evidence(
                 source_type="cloudtrail",
                 source_id=f"ct-forgot-pw-{i}",
                 content={
@@ -492,7 +494,7 @@ class TestScenario4_BenignDecoy:
                     },  # Security-conscious user
                 },
             )
-            fixture.create_event(
+            await fixture.create_event(
                 evidence_id=evidence_id,
                 event_type="authentication_failure",
                 timestamp=base_time + timedelta(seconds=i * 60),
@@ -500,7 +502,7 @@ class TestScenario4_BenignDecoy:
             )
 
         # Successful login after password reset
-        success_evidence_id = fixture.create_evidence(
+        success_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-reset-success",
             content={
@@ -510,7 +512,7 @@ class TestScenario4_BenignDecoy:
                 "additionalEventData": {"MFAUsed": "Yes"},
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=success_evidence_id,
             event_type="authentication_success",
             timestamp=base_time + timedelta(minutes=5),
@@ -518,7 +520,7 @@ class TestScenario4_BenignDecoy:
         )
 
         # Infrastructure changes (legitimate Terraform deployment)
-        tf_evidence_id = fixture.create_evidence(
+        tf_evidence_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-terraform",
             content={
@@ -529,7 +531,7 @@ class TestScenario4_BenignDecoy:
                 },
             },
         )
-        fixture.create_event(
+        await fixture.create_event(
             evidence_id=tf_evidence_id,
             event_type="infrastructure_change",
             timestamp=base_time + timedelta(minutes=10),
@@ -537,8 +539,8 @@ class TestScenario4_BenignDecoy:
         )
 
         # Detect sequences
-        detector = SequenceDetectorService(db_session)
-        sequences = detector.detect_sequences(fixture.case.id)
+        detector = SequenceDetectorService(async_session)
+        sequences = await detector.detect_sequences(fixture.case.id)
 
         # Either no sequences or only low-severity ones
         # The key is: NO CRITICAL alerts for benign activity
@@ -548,32 +550,32 @@ class TestScenario4_BenignDecoy:
         )
 
     @pytest.mark.asyncio
-    async def test_benign_scenario_has_evidence_links(self, db_session):
+    async def test_benign_scenario_has_evidence_links(self, async_session):
         """Even benign scenarios must have proper evidence links."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Scenario 4 Evidence")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Scenario 4 Evidence")
 
         base_time = datetime(2026, 12, 20, 9, 0, 0, tzinfo=UTC)
 
         # Create a simple benign event pair
-        evidence1_id = fixture.create_evidence(
+        evidence1_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-benign-1",
             content={"event": "login_failure"},
         )
-        event1_id = fixture.create_event(
+        event1_id = await fixture.create_event(
             evidence_id=evidence1_id,
             event_type="authentication_failure",
             timestamp=base_time,
             summary="Benign failure",
         )
 
-        evidence2_id = fixture.create_evidence(
+        evidence2_id = await fixture.create_evidence(
             source_type="cloudtrail",
             source_id="ct-benign-2",
             content={"event": "login_success"},
         )
-        event2_id = fixture.create_event(
+        event2_id = await fixture.create_event(
             evidence_id=evidence2_id,
             event_type="authentication_success",
             timestamp=base_time + timedelta(minutes=1),
@@ -581,7 +583,7 @@ class TestScenario4_BenignDecoy:
         )
 
         # Create correlation (even for benign events, P3-03 requires evidence links)
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
         correlation_result = EventCorrelationResult(
             event_id_1=event1_id,
             event_id_2=event2_id,
@@ -591,10 +593,10 @@ class TestScenario4_BenignDecoy:
             supporting_evidence_ids=[evidence1_id, evidence2_id],
         )
 
-        correlation = linker.save_correlation(fixture.case.id, correlation_result)
+        correlation = await linker.save_correlation(fixture.case.id, correlation_result)
 
         # Verify evidence links exist (P3-03)
-        result = db_session.execute(
+        result = await async_session.execute(
             select(CorrelationEvidenceLink).where(
                 CorrelationEvidenceLink.event_correlation_id == correlation.id
             )
@@ -613,25 +615,25 @@ class TestP3_07_Determinism:
     """
 
     @pytest.mark.asyncio
-    async def test_scenario_determinism(self, db_session):
+    async def test_scenario_determinism(self, async_session):
         """Running the same scenario twice must produce identical results."""
         # Run scenario 1 twice
         results = []
 
         for run in range(2):
-            fixture = ScenarioTestFixture(db_session)
-            fixture.create_case(f"Determinism Test Run {run}")
+            fixture = ScenarioTestFixture(async_session)
+            await fixture.create_case(f"Determinism Test Run {run}")
 
             base_time = datetime(2026, 12, 20, 10, 0, 0, tzinfo=UTC)
 
             # Create identical events
             for i in range(2):
-                evidence_id = fixture.create_evidence(
+                evidence_id = await fixture.create_evidence(
                     source_type="cloudtrail",
                     source_id=f"ct-run-{run}-{i}",
                     content={"event": "auth_failure" if i == 0 else "auth_success"},
                 )
-                fixture.create_event(
+                await fixture.create_event(
                     evidence_id=evidence_id,
                     event_type="authentication_failure"
                     if i == 0
@@ -641,8 +643,8 @@ class TestP3_07_Determinism:
                 )
 
             # Detect sequences
-            detector = SequenceDetectorService(db_session)
-            sequences = detector.detect_sequences(fixture.case.id)
+            detector = SequenceDetectorService(async_session)
+            sequences = await detector.detect_sequences(fixture.case.id)
 
             results.append(
                 {
@@ -658,20 +660,20 @@ class TestP3_07_Determinism:
         )
 
     @pytest.mark.asyncio
-    async def test_correlation_run_input_hash(self, db_session):
+    async def test_correlation_run_input_hash(self, async_session):
         """CorrelationRun must record input_hash for reproducibility."""
-        fixture = ScenarioTestFixture(db_session)
-        fixture.create_case("Input Hash Test")
+        fixture = ScenarioTestFixture(async_session)
+        await fixture.create_case("Input Hash Test")
 
         # Create some events
         base_time = datetime(2026, 12, 20, 10, 0, 0, tzinfo=UTC)
         for i in range(3):
-            evidence_id = fixture.create_evidence(
+            evidence_id = await fixture.create_evidence(
                 source_type="cloudtrail",
                 source_id=f"ct-hash-{i}",
                 content={"event": f"event_{i}"},
             )
-            fixture.create_event(
+            await fixture.create_event(
                 evidence_id=evidence_id,
                 event_type="test_event",
                 timestamp=base_time + timedelta(seconds=i),
@@ -693,8 +695,8 @@ class TestP3_07_Determinism:
             input_hash=input_hash,
             status="completed",
         )
-        db_session.add(run)
-        db_session.flush()
+        async_session.add(run)
+        await async_session.flush()
 
         # Verify hash is stored
         assert run.input_hash == input_hash

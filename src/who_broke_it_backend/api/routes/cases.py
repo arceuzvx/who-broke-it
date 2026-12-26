@@ -357,8 +357,9 @@ def upload_evidence(
     raw_evidence = RawEvidence(
         source_id=source_id,
         source_type="file_upload",
-        content=content.decode("utf-8", errors="replace"),
-        sha256=sha256_hash,
+        content_text=content.decode("utf-8", errors="replace"),
+        sha256_hash=sha256_hash,
+        content_size_bytes=len(content),
         case_id=case_id,
     )
 
@@ -369,7 +370,7 @@ def upload_evidence(
     return {
         "id": raw_evidence.id,
         "source_id": raw_evidence.source_id,
-        "sha256": raw_evidence.sha256,
+        "sha256": raw_evidence.sha256_hash,
         "ingested_at": raw_evidence.ingested_at.isoformat()
         if hasattr(raw_evidence, "ingested_at")
         else datetime.now(UTC).isoformat(),

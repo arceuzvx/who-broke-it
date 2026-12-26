@@ -3,8 +3,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, HTTPException, status
 
 from who_broke_it_backend.agents import (
     AttackPathAgent,
@@ -22,7 +21,7 @@ from who_broke_it_backend.api.schemas.evidence import (
     AgentTaskRequest,
     AgentTaskResponse,
 )
-from who_broke_it_backend.database.session import get_db
+from who_broke_it_backend.database.session import AsyncDbSession
 from who_broke_it_backend.models.case import Case
 
 router = APIRouter(prefix="/cases/{case_id}/agents", tags=["Agents"])
@@ -37,7 +36,7 @@ router = APIRouter(prefix="/cases/{case_id}/agents", tags=["Agents"])
 async def run_investigation(
     case_id: int,
     request: AgentInvestigationRequest,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> AgentInvestigationResponse:
     """
     Run coordinated multi-agent investigation.
@@ -93,7 +92,7 @@ async def run_investigation(
 async def assign_agent_task(
     case_id: int,
     request: AgentTaskRequest,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> AgentTaskResponse:
     """
     Assign a task to a specific agent.
@@ -165,7 +164,7 @@ async def assign_agent_task(
 )
 async def get_agent_status(
     case_id: int,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> dict:
     """Get agent system status and capabilities."""
     # Verify case exists

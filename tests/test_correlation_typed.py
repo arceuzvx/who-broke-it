@@ -25,13 +25,13 @@ class TestP3_03_TypedCorrelations:
     """P3-03: Correlations are typed and cite evidence via link rows."""
 
     @pytest.mark.asyncio
-    async def test_correlation_types_enum_exists(self, db_session):
+    async def test_correlation_types_enum_exists(self, async_session):
         """EventCorrelation must support typed correlations."""
         valid_types = ["temporal", "entity", "causal", "sequential", "identity_chain"]
 
         case = Case(name="Typed Correlation Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create test events
         from datetime import datetime
@@ -47,9 +47,9 @@ class TestP3_03_TypedCorrelations:
                 event_type=event_type,
                 summary=f"Event {i}",
             )
-            db_session.add(event)
+            async_session.add(event)
 
-        db_session.flush()
+        await async_session.flush()
 
         # Create correlations with different types
         for corr_type in valid_types:
@@ -61,12 +61,12 @@ class TestP3_03_TypedCorrelations:
                 correlation_strength=0.8,
                 reasoning_text=f"Test {corr_type} correlation",
             )
-            db_session.add(correlation)
+            async_session.add(correlation)
 
-        db_session.flush()
+        await async_session.flush()
 
         # Verify all types were saved
-        result = db_session.execute(
+        result = await async_session.execute(
             select(EventCorrelation).where(EventCorrelation.case_id == case.id)
         )
         correlations = result.scalars().all()
@@ -74,11 +74,11 @@ class TestP3_03_TypedCorrelations:
         assert {c.correlation_type for c in correlations} == set(valid_types)
 
     @pytest.mark.asyncio
-    async def test_correlation_requires_evidence_links(self, db_session):
+    async def test_correlation_requires_evidence_links(self, async_session):
         """P3-03: Correlations must have evidence links, not ID arrays."""
         case = Case(name="Evidence Link Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create raw evidence
         evidence1 = RawEvidence(
@@ -95,8 +95,8 @@ class TestP3_03_TypedCorrelations:
             content_text="Test evidence 2",
             sha256_hash="def456",
         )
-        db_session.add_all([evidence1, evidence2])
-        db_session.flush()
+        async_session.add_all([evidence1, evidence2])
+        await async_session.flush()
 
         # Create events
         from datetime import datetime
@@ -119,8 +119,8 @@ class TestP3_03_TypedCorrelations:
             event_type="login",
             summary="Event 2",
         )
-        db_session.add_all([event1, event2])
-        db_session.flush()
+        async_session.add_all([event1, event2])
+        await async_session.flush()
 
         # Create correlation
         correlation = EventCorrelation(
@@ -131,8 +131,8 @@ class TestP3_03_TypedCorrelations:
             correlation_strength=0.8,
             reasoning_text="Events occurred together",
         )
-        db_session.add(correlation)
-        db_session.flush()
+        async_session.add(correlation)
+        await async_session.flush()
 
         # Create evidence links (P3-03 requirement)
         link1 = CorrelationEvidenceLink(
@@ -145,11 +145,11 @@ class TestP3_03_TypedCorrelations:
             raw_evidence_id=evidence2.id,
             relevance_score=0.8,
         )
-        db_session.add_all([link1, link2])
-        db_session.flush()
+        async_session.add_all([link1, link2])
+        await async_session.flush()
 
         # Verify correlation has evidence links
-        result = db_session.execute(
+        result = await async_session.execute(
             select(CorrelationEvidenceLink).where(
                 CorrelationEvidenceLink.event_correlation_id == correlation.id
             )
@@ -159,17 +159,17 @@ class TestP3_03_TypedCorrelations:
         assert {l.raw_evidence_id for l in links} == {evidence1.id, evidence2.id}
 
     @pytest.mark.asyncio
-    async def test_service_enforces_evidence_links(self, db_session):
+    async def test_service_enforces_evidence_links(self, async_session):
         """EventLinkerService must enforce P3-03: no correlation without evidence."""
         from who_broke_it_backend.services.correlation.event_linker import (
             EventCorrelationResult,
         )
 
         case = Case(name="Service Enforcement Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
 
         # Try to save correlation without evidence - should fail
         correlation_no_evidence = EventCorrelationResult(
@@ -185,15 +185,15 @@ class TestP3_03_TypedCorrelations:
             await linker.save_correlation(case.id, correlation_no_evidence)
 
     @pytest.mark.asyncio
-    async def test_service_creates_evidence_links_automatically(self, db_session):
+    async def test_service_creates_evidence_links_automatically(self, async_session):
         """EventLinkerService automatically creates evidence links when saving."""
         from who_broke_it_backend.services.correlation.event_linker import (
             EventCorrelationResult,
         )
 
         case = Case(name="Auto Link Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create raw evidence
         evidence1 = RawEvidence(
@@ -210,8 +210,8 @@ class TestP3_03_TypedCorrelations:
             content_text="Evidence 2",
             sha256_hash="hash2",
         )
-        db_session.add_all([evidence1, evidence2])
-        db_session.flush()
+        async_session.add_all([evidence1, evidence2])
+        await async_session.flush()
 
         # Create events
         from datetime import datetime
@@ -234,10 +234,10 @@ class TestP3_03_TypedCorrelations:
             event_type="login",
             summary="Event 2",
         )
-        db_session.add_all([event1, event2])
-        db_session.flush()
+        async_session.add_all([event1, event2])
+        await async_session.flush()
 
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
 
         # Save correlation with evidence
         correlation_result = EventCorrelationResult(
@@ -249,10 +249,10 @@ class TestP3_03_TypedCorrelations:
             supporting_evidence_ids=[evidence1.id, evidence2.id],
         )
 
-        saved_correlation = linker.save_correlation(case.id, correlation_result)
+        saved_correlation = await linker.save_correlation(case.id, correlation_result)
 
         # Verify evidence links were created automatically
-        result = db_session.execute(
+        result = await async_session.execute(
             select(CorrelationEvidenceLink).where(
                 CorrelationEvidenceLink.event_correlation_id == saved_correlation.id
             )
@@ -269,11 +269,11 @@ class TestP3_03_IdentityChain:
     """P3-03: Identity chain correlations for AWS identity resolution."""
 
     @pytest.mark.asyncio
-    async def test_identity_chain_correlation_type(self, db_session):
+    async def test_identity_chain_correlation_type(self, async_session):
         """Identity chain is a valid correlation type."""
         case = Case(name="Identity Chain Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create raw evidence
         evidence = RawEvidence(
@@ -283,8 +283,8 @@ class TestP3_03_IdentityChain:
             content_text='{"userIdentity": {"type": "AssumedRole"}}',
             sha256_hash="chain123",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Create events
         from datetime import datetime
@@ -307,8 +307,8 @@ class TestP3_03_IdentityChain:
             event_type="role_assumption",
             summary="Assumed AdminRole",
         )
-        db_session.add_all([event1, event2])
-        db_session.flush()
+        async_session.add_all([event1, event2])
+        await async_session.flush()
 
         # Create identity chain correlation
         correlation = EventCorrelation(
@@ -319,19 +319,19 @@ class TestP3_03_IdentityChain:
             correlation_strength=0.9,
             reasoning_text="IAM user bob → role/AdminRole → access key",
         )
-        db_session.add(correlation)
-        db_session.flush()
+        async_session.add(correlation)
+        await async_session.flush()
 
         # Verify
         assert correlation.correlation_type == "identity_chain"
         assert correlation.correlation_strength == 0.9
 
     @pytest.mark.asyncio
-    async def test_service_creates_identity_chain_correlation(self, db_session):
+    async def test_service_creates_identity_chain_correlation(self, async_session):
         """EventLinkerService can create identity chain correlations."""
         case = Case(name="Service Identity Chain Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create raw evidence
         evidence1 = RawEvidence(
@@ -348,8 +348,8 @@ class TestP3_03_IdentityChain:
             content_text='{"userIdentity": {"type": "AssumedRole"}}',
             sha256_hash="role456",
         )
-        db_session.add_all([evidence1, evidence2])
-        db_session.flush()
+        async_session.add_all([evidence1, evidence2])
+        await async_session.flush()
 
         # Create events
         from datetime import datetime
@@ -380,13 +380,13 @@ class TestP3_03_IdentityChain:
             event_type="api_call",
             summary="API call with assumed role",
         )
-        db_session.add_all([event1, event2, event3])
-        db_session.flush()
+        async_session.add_all([event1, event2, event3])
+        await async_session.flush()
 
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
 
         # Create identity chain correlation
-        chain_correlation = linker.create_identity_chain_correlation(
+        chain_correlation = await linker.create_identity_chain_correlation(
             case_id=case.id,
             event_ids=[event1.id, event2.id, event3.id],
             evidence_ids=[evidence1.id, evidence2.id],
@@ -400,7 +400,7 @@ class TestP3_03_IdentityChain:
         assert "user/bob" in chain_correlation.reasoning_text
 
         # Verify evidence links were created
-        result = db_session.execute(
+        result = await async_session.execute(
             select(CorrelationEvidenceLink).where(
                 CorrelationEvidenceLink.event_correlation_id == chain_correlation.id
             )
@@ -409,13 +409,13 @@ class TestP3_03_IdentityChain:
         assert len(links) == 2
 
     @pytest.mark.asyncio
-    async def test_identity_chain_requires_minimum_events(self, db_session):
+    async def test_identity_chain_requires_minimum_events(self, async_session):
         """Identity chain requires at least 2 events."""
         case = Case(name="Min Events Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
 
         # Try to create chain with only 1 event - should fail
         with pytest.raises(ValueError, match="at least 2 events"):
@@ -427,13 +427,13 @@ class TestP3_03_IdentityChain:
             )
 
     @pytest.mark.asyncio
-    async def test_identity_chain_requires_evidence(self, db_session):
+    async def test_identity_chain_requires_evidence(self, async_session):
         """Identity chain must have evidence links (P3-03)."""
         case = Case(name="Chain Evidence Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
-        linker = EventLinkerService(db_session)
+        linker = EventLinkerService(async_session)
 
         # Try to create chain without evidence - should fail
         with pytest.raises(ValueError, match="P3-03 violation"):

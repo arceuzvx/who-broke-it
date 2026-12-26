@@ -4,8 +4,7 @@ Correlation API routes.
 Provides endpoints for running correlation engine and retrieving results.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, HTTPException, status
 
 from who_broke_it_backend.api.schemas.evidence import (
     CorrelationResultResponse,
@@ -14,7 +13,7 @@ from who_broke_it_backend.api.schemas.evidence import (
     HypothesisResponse,
     TimelineResponse,
 )
-from who_broke_it_backend.database.session import get_db
+from who_broke_it_backend.database.session import AsyncDbSession
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.correlation_run import CorrelationRun
 from who_broke_it_backend.services.correlation.engine import CorrelationEngine
@@ -31,7 +30,7 @@ router = APIRouter(prefix="/cases/{case_id}", tags=["Correlation"])
 )
 async def run_correlation(
     case_id: int,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> CorrelationRunResponse:
     """
     Run correlation engine on a case.
@@ -80,8 +79,8 @@ async def run_correlation(
 )
 async def get_correlations(
     case_id: int,
+    db: AsyncDbSession,
     run_id: int | None = None,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
 ) -> list[CorrelationResultResponse]:
     """
     Get correlation results for a case.
@@ -140,7 +139,7 @@ async def get_correlations(
 )
 async def get_timeline(
     case_id: int,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> TimelineResponse:
     """
     Get reconstructed timeline for a case.
@@ -179,7 +178,7 @@ async def get_timeline(
 )
 async def get_entity_graph(
     case_id: int,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> EntityGraphResponse:
     """
     Get entity relationship graph for a case.
@@ -217,7 +216,7 @@ async def get_entity_graph(
 )
 async def get_hypotheses(
     case_id: int,
-    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI standard pattern
+    db: AsyncDbSession,
 ) -> list[HypothesisResponse]:
     """
     Get generated hypotheses for a case.
