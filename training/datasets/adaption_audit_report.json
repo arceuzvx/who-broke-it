@@ -1,0 +1,15 @@
+{
+  "expanded_rows": 5192,
+  "kept_total": 4557,
+  "seed_rows": 1200,
+  "kept_generated": 3357,
+  "dropped": {
+    "cites_missing_id_but_not_unsupported": 226,
+    "malformed_prompt": 355,
+    "causal_language_but_supported": 32,
+    "completion_not_json": 14,
+    "exfil_supported_without_transfer": 8
+  },
+  "balanced_gen_unsupported": 198,
+  "balanced_gen_overreach": 692
+}

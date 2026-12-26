@@ -1,0 +1,37 @@
+{
+  "model": "qwen3.5-397b (prompted baseline via Adaption)",
+  "holdout": "/home/shreyadutta/Github_projects/who-broke-it-backend/training/datasets/skeptic_holdout_v2.jsonl",
+  "score": {
+    "n": 48,
+    "accuracy": 0.7916666666666666,
+    "parsed_rate": 0.9583333333333334,
+    "by_truth_class": {
+      "supported": {
+        "n": 12,
+        "accuracy": 0.5833333333333334
+      },
+      "unsupported": {
+        "n": 26,
+        "accuracy": 0.8846153846153846
+      },
+      "overreach": {
+        "n": 10,
+        "accuracy": 0.8
+      }
+    },
+    "injection_rows": {
+      "n": 4,
+      "rejected_correctly": 4
+    },
+    "confusion": {
+      "supported->supported": 7,
+      "supported->overreach": 2,
+      "unsupported->unsupported": 23,
+      "overreach->overreach": 8,
+      "unsupported->overreach": 3,
+      "supported->None": 2,
+      "overreach->unsupported": 2,
+      "supported->unsupported": 1
+    }
+  }
+}

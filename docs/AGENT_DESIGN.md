@@ -157,7 +157,7 @@ Train **one thing**: the Skeptic's semantic-overreach judgement. Mechanical chec
 
 **Task:** input = a claim + the cited records (wrapped as data); output = `{verdict: supported | unsupported | overreach, reason}`.
 
-**Data build (`training/build_skeptic_data.py`):**
+**Data build (`training/build_skeptic_dataset.py`):**
 1. Start from scenario ground truth (true chains) and synthetic variations (different principals, times, regions, event orderings).
 2. Positives: correct statements at each `claim_type`, citing the right records.
 3. Negatives by category: wrong principal, wrong time, nonexistent ID (a few only; code catches these), causal overreach, attribution overreach, exfiltration without transfer event, ignoring contradicting evidence, inference stated as observation, claims resting on attacker-writable text.
