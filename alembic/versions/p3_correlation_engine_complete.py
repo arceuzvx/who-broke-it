@@ -189,16 +189,17 @@ def seed_sequence_rules() -> None:
         },
     ]
 
+    bind = op.get_bind()
     for rule in rules:
-        op.execute(
+        bind.execute(
             text("""
                 INSERT INTO sequence_rules (
                     rule_id, version, name, description, pattern,
                     time_window_seconds, min_events, severity, mitre_attack,
                     is_active, config_json
                 ) VALUES (
-                    :rule_id, :version, :name, :description, :pattern,
-                    :time_window_seconds, :min_events, :severity, :mitre_attack,
+                    :rule_id, :version, :name, :description, CAST(:pattern AS jsonb),
+                    :time_window_seconds, :min_events, :severity, CAST(:mitre_attack AS jsonb),
                     true, '{}'
                 )
                 ON CONFLICT (rule_id) DO NOTHING
