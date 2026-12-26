@@ -110,6 +110,27 @@ Identify anomalous patterns.
 
 ---
 
+## Schema-Mapper Flow (2026-12-27)
+
+When evidence has an **unknown data schema**, a new flow exists:
+
+- **What leaves the system:** a *structural sample only* — field names, JSON types, and up to two ≤40-character truncated example values per field. Never full records, never bulk content.
+- **Where it goes:** to the Schema Mapper model (`ADAPTION_MODEL_SCHEMA_MAPPER`) via the Adaption inference API.
+- **What never leaves:** the full evidence content, record values beyond the truncated samples, other cases' data.
+- **Why this is safe:** the returned mapping artifact is a declarative JSON (whitelist-validated against the canonical schema) and requires **human approval** before the deterministic executor uses it. Record-level normalisation never touches the LLM.
+
+---
+
+## Training Data Flows (P5-04)
+
+When the Skeptic fine-tune runs, an additional flow exists **beside** the inference flow:
+
+- **What leaves the system:** the synthetic training dataset `training/datasets/skeptic_challenges_v2.jsonl` (1,200 prompt/completion rows built from synthetic scenarios; no customer evidence, no secrets, no personal data). Secret-scanned (`scripts/scan_secrets.sh`) before upload.- **Where it goes:** Adaption Labs dataset/training API (`datasets.upload_file`, `autoscientist.create`) over HTTPS, authenticated with `ADAPTION_API_KEY` from the environment.
+- **What never leaves:** the hand-built hold-out (`skeptic_holdout_v2.jsonl`), real customer evidence, case data, credentials.
+- **Retention note:** provider-side retention for training artifacts (datasets, checkpoints) is a separate policy from the inference OPT-OUT above; confirm it with Adaption before the first upload.
+
+---
+
 ## Other External Services
 
 ### None (Currently)

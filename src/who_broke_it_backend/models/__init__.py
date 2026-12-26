@@ -15,6 +15,7 @@ from who_broke_it_backend.models.finding_evidence import FindingEvidence
 from who_broke_it_backend.models.job import Job
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.models.review import Review
+from who_broke_it_backend.models.schema_mapping import SchemaMapping
 
 __all__ = [
     "AgentRun",
@@ -32,4 +33,5 @@ __all__ = [
     "Job",
     "RawEvidence",
     "Review",
+    "SchemaMapping",
 ]

@@ -11,10 +11,21 @@ from who_broke_it_backend.models.entity import Entity
 from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.event_entity import EventEntity
 from who_broke_it_backend.models.raw_evidence import RawEvidence
+from who_broke_it_backend.models.schema_mapping import SchemaMapping
 from who_broke_it_backend.services.evidence.normalizers import (
     AWSNormalizer,
     GenericJSONNormalizer,
     GitHubNormalizer,
+)
+from who_broke_it_backend.services.ingestion.schema_mapper import (
+    MappedNormalizer,
+    extract_records,
+)
+from who_broke_it_backend.services.ingestion.schema_mapper import (
+    fingerprint as compute_schema_fingerprint,
+)
+from who_broke_it_backend.services.ingestion.schema_mapper import (
+    propose_mapping as propose_schema_mapping,
 )
 
 
@@ -24,6 +35,7 @@ class NormalisationStatus:
     COMPLETE = "complete"
     PARTIAL = "partial"
     FAILED = "failed"
+    SCHEMA_MAPPING_REQUIRED = "schema_mapping_required"
 
 
 class NormalisationError(Exception):
@@ -109,9 +121,24 @@ class EvidenceNormalisationService:
         # Detect format
         content = evidence.content_text
         detected_format = self._detect_format(content)
+        normalizer_override = None
+
+        # Unknown schema? Consult the schema-mapper layer: reuse an approved
+        # mapping if one exists, otherwise propose one (LLM) and ask for
+        # approval. Known formats (cloudtrail/github/generic) never hit the LLM.
+        if detected_format == "generic_json":
+            try:
+                parsed_probe = json.loads(content)
+            except json.JSONDecodeError:
+                parsed_probe = None
+            if parsed_probe is not None and extract_records(parsed_probe):
+                resolution = self._resolve_schema_mapping(parsed_probe, evidence)
+                if isinstance(resolution, dict):
+                    return resolution
+                normalizer_override = resolution
 
         # Get appropriate normalizer
-        normalizer = self.normalizers.get(
+        normalizer = normalizer_override or self.normalizers.get(
             detected_format, self.normalizers["generic_json"]
         )
 
@@ -125,7 +152,13 @@ class EvidenceNormalisationService:
             ) from e
 
         # Normalise to events
-        events_data = normalizer.normalise_events(parsed_data)
+        try:
+            events_data = normalizer.normalise_events(parsed_data)
+        except Exception as e:
+            raise NormalisationError(
+                f"Mapped normalisation failed: {e!s}",
+                evidence_id=evidence.id,
+            ) from e
 
         # Create events and entities
         event_ids = []
@@ -173,6 +206,82 @@ class EvidenceNormalisationService:
             "event_ids": event_ids,
             "entity_ids": list(entity_map.values()),
             "errors": errors,
+        }
+
+    def _resolve_schema_mapping(
+        self, parsed_data: Any, evidence: RawEvidence
+    ) -> MappedNormalizer | dict[str, Any]:
+        """Resolve the schema-mapping path for an unknown-format evidence.
+
+        Returns a MappedNormalizer when an approved mapping exists, otherwise a
+        ``schema_mapping_required`` response dict (with a fresh proposal when
+        the LLM is configured). Known formats never reach this method.
+        """
+        fp = compute_schema_fingerprint(parsed_data)
+        approved = (
+            self.db.execute(
+                select(SchemaMapping)
+                .where(
+                    SchemaMapping.schema_fingerprint == fp,
+                    SchemaMapping.status == "approved",
+                )
+                .order_by(SchemaMapping.id.desc())
+            )
+            .scalars()
+            .first()
+        )
+        if approved is not None:
+            return MappedNormalizer(approved.mapping_json)
+
+        # Any existing valid proposal for this fingerprint? Reuse it — do not
+        # re-call the LLM for the same schema.
+        existing = (
+            self.db.execute(
+                select(SchemaMapping)
+                .where(
+                    SchemaMapping.schema_fingerprint == fp,
+                    SchemaMapping.status == "proposed",
+                )
+                .order_by(SchemaMapping.id.desc())
+            )
+            .scalars()
+            .first()
+        )
+        if existing is not None and not (existing.validation_errors or []):
+            return self._mapping_required_response(existing, evidence.id)
+
+        proposal = propose_schema_mapping(
+            parsed_data, source_type_hint=evidence.source_type
+        )
+        row = SchemaMapping(
+            schema_fingerprint=proposal["schema_fingerprint"],
+            source_type_hint=proposal.get("source_type_hint"),
+            mapping_json=proposal["mapping"],
+            sample_digest=proposal["sample_digest"],
+            validation_errors=proposal["validation_errors"],
+            model_name=proposal.get("model_name"),
+            status="proposed",
+        )
+        self.db.add(row)
+        self.db.commit()
+        self.db.refresh(row)
+        return self._mapping_required_response(row, evidence.id)
+
+    def _mapping_required_response(
+        self, row: SchemaMapping, evidence_id: int
+    ) -> dict[str, Any]:
+        """Response payload asking the human to approve the proposed mapping."""
+        return {
+            "status": NormalisationStatus.SCHEMA_MAPPING_REQUIRED,
+            "schema_mapping_id": row.id,
+            "schema_fingerprint": row.schema_fingerprint,
+            "evidence_id": evidence_id,
+            "proposal": row.mapping_json,
+            "validation_errors": row.validation_errors or [],
+            "message": (
+                "Unknown data schema. Review the proposed schema mapping and "
+                "POST /schema-mappings/{id}/approve, then re-run normalisation."
+            ),
         }
 
     def _detect_format(self, content: str) -> str:

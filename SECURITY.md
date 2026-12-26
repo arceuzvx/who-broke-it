@@ -14,6 +14,8 @@ Status of each control lives in `planning/security-ledger.md`. This file says wh
 - Compute SHA-256 at ingest. Provide a verify job that recomputes hashes. A hash only protects anything if the app role can't rewrite both the row and its hash.
 - Never silently transform original evidence. Normalised events reference the raw evidence row.
 - Evidence is data, never code. Never execute, `eval`, or render it.
+- **Binary/large-file evidence design (H2-04):** today's pipeline stores text evidence as UTF-8 `content` plus its SHA-256. If binary evidence (archives, packet captures, images) is ever added: store the **original bytes** in object storage or a `bytea` column, keep the SHA-256 over the exact bytes, record `media_type` and byte length, and never decode or transform bytes during normalisation — normalisers read extracted text stored as *separate* raw-evidence rows that cite the binary row. The immutable-row rule and hash verification apply unchanged.
+- **Schema-mapper layer (2026-12-27):** for unknown data schemas, a small LLM proposes a declarative mapping artifact from a **structural sample only** (field names, types, ≤40-char truncated example values — never bulk content). The proposal is whitelist-validated (allowed keys, canonical field/entity vocabulary, no regexes, no code), stored as `proposed`, and requires **human approval** before the deterministic executor may use it. Record values are attacker-writable: the mapper prompt treats content as data, and even a poisoned proposal cannot act without validation + approval. Rejected or invalid proposals are never applied.
 
 ## 2. Log content is hostile (prompt injection)
 

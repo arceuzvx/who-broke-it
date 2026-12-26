@@ -10,6 +10,7 @@ from who_broke_it_backend.api.routes import (
     evidence,
     health,
     reports,
+    schema_mappings,
 )
 from who_broke_it_backend.config import settings
 from who_broke_it_backend.database import get_db  # noqa: F401 - Import for dependency registration
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(auth.router)
     app.include_router(cases.router)
+    app.include_router(schema_mappings.router)
 
     return app
 
