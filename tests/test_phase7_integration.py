@@ -371,6 +371,34 @@ class TestDeletionAuditTrail:
         # Should fail (missing authorized_by parameter)
         assert response.status_code == 422  # Missing required parameter
 
+    def test_list_evidence_returns_sha256(self, client: TestClient, db_session):
+        """Regression: the evidence list must not reference nonexistent fields
+        (was e.sha256 -> 500; the column is sha256_hash)."""
+        register = client.post(
+            "/auth/register",
+            json={"user_id": "evidence_lister", "password": "password"},
+        )
+        token = register.json()["access_token"]
+        case = client.post(
+            "/cases/",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"title": "Evidence list regression", "description": "test"},
+        )
+        case_id = case.json()["id"]
+
+        client.post(
+            f"/cases/{case_id}/evidence",
+            headers={"Authorization": f"Bearer {token}"},
+            files={"file": ("reg.json", b'{"k": "v"}', "application/json")},
+        )
+        response = client.get(
+            f"/cases/{case_id}/evidence",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        items = response.json()
+        assert items and items[0]["sha256"]
+
     def test_deletion_preserves_evidence_note(self, client: TestClient, db_session):
         """Test deletion response notes evidence preservation."""
         # Register and get token

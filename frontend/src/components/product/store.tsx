@@ -1,6 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { createCase, getCases, sendChatMessage, getEvidence, uploadEvidence } from "@/lib/api";
-import type { Case, Finding } from "@/lib/api";
+import {
+  createCase,
+  getCases,
+  sendChatMessage,
+  getEvidence,
+  uploadEvidence,
+  login as apiLogin,
+  register as apiRegister,
+  logout as apiLogout,
+} from "@/lib/api";
+import type { Case, Finding, EvidenceUploadResponse } from "@/lib/api";
 
 export interface AuthProfile {
   id: string;
@@ -12,6 +21,11 @@ export interface Investigation {
   id: string;
   title: string;
   status: string;
+  created: string;
+  updated: string;
+  sources: never[];
+  findings: number;
+  prompt: string;
   created_at: string;
   evidence_count?: number;
 }
@@ -33,7 +47,11 @@ export interface Message {
 
 interface Store {
   ready: boolean;
+  loadError: string | null;
   profile: AuthProfile | null;
+  login: (user_id: string, password: string) => Promise<void>;
+  signup: (user_id: string, password: string) => Promise<void>;
+  logout: () => void;
   investigations: Investigation[];
   create: (title: string) => Promise<Investigation>;
   rename: (id: string, title: string) => void;
@@ -49,7 +67,7 @@ interface Store {
   workspace: string;
   setWorkspace: (value: string) => void;
   refresh: (id?: string) => Promise<void>;
-  uploadFile: (caseId: string, file: File) => Promise<void>;
+  uploadFile: (caseId: string, file: File) => Promise<EvidenceUploadResponse>;
   evidence: Record<string, any[]>;
   findings: Record<string, Finding[]>;
 }
@@ -65,6 +83,8 @@ const DEMO_CONNECTORS: Connector[] = [
 export function ProductProvider({ children }: { children: ReactNode }) {
   // Start ready=true for SSR, then update on client if needed
   const [ready, setReady] = useState(true);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [items, setItems] = useState<Investigation[]>([]);
   const [sources, setSources] = useState<Connector[]>(DEMO_CONNECTORS);
   const [reviews, setReviews] = useState<Record<string, ReviewStatus>>({});
@@ -74,12 +94,27 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const [evidence, setEvidence] = useState<Record<string, any[]>>({});
   const [findings, setFindings] = useState<Record<string, Finding[]>>({});
 
-  // Mock profile (no auth)
-  const profile: AuthProfile = {
-    id: "user:demo",
-    name: "Demo Analyst",
-    email: "",
-  };
+  // Profile from the authenticated user (JWT via lib/api)
+  const profile: AuthProfile | null = authUserId
+    ? { id: authUserId, name: authUserId, email: `${authUserId}@whobrokeit.local` }
+    : null;
+
+  async function login(user_id: string, password: string) {
+    await apiLogin(user_id, password);
+    setAuthUserId(user_id);
+    await loadCases();
+  }
+
+  async function signup(user_id: string, password: string) {
+    await apiRegister(user_id, password);
+    setAuthUserId(user_id);
+    await loadCases();
+  }
+
+  function logout() {
+    apiLogout();
+    setAuthUserId(null);
+  }
 
   // Load cases on mount (no auth required)
   useEffect(() => {
@@ -90,20 +125,34 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   async function loadCases() {
     try {
       const cases = await getCases();
-      setItems(cases.map(c => ({
-        id: String(c.id),
-        title: c.title,
-        status: c.status,
-        created_at: c.created_at,
-        evidence_count: 0,
-      })));
-    } catch (err) {
+      setItems(
+        cases.map(c => ({
+          id: String(c.id),
+          title: c.title,
+          status:
+            c.status === "open"
+              ? ("Queued" as const)
+              : c.status === "complete"
+                ? ("Completed" as const)
+                : ("Running" as const),
+          created: c.created_at,
+          updated: c.created_at,
+          sources: [] as never[],
+          findings: 0,
+          prompt: c.description ?? "",
+          created_at: c.created_at,
+
+        })),
+      );
+    } catch (err: any) {
+      // Never show synthetic data as if it were real cases — surface the error.
       console.error("Failed to load cases:", err);
-      // Use mock data if backend unavailable
-      setItems([
-        { id: "1", title: "Suspicious login activity", status: "open", created_at: new Date().toISOString(), evidence_count: 5 },
-        { id: "2", title: "Data exfiltration attempt", status: "investigating", created_at: new Date().toISOString(), evidence_count: 12 },
-      ]);
+      setItems([]);
+      setLoadError(
+        err?.message
+          ? `Backend unreachable: ${err.message}`
+          : "Backend unreachable — cases could not be loaded.",
+      );
     }
   }
 
@@ -113,24 +162,24 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       const newItem: Investigation = {
         id: String(c.id),
         title: c.title,
-        status: c.status,
+        status: "Queued",
+        created: c.created_at,
+        updated: c.created_at,
+        sources: [],
+        findings: 0,
+        prompt: c.description ?? "",
         created_at: c.created_at,
         evidence_count: 0,
       };
       setItems((prev) => [newItem, ...prev]);
       return newItem;
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to create case:", err);
-      // Mock creation
-      const newItem: Investigation = {
-        id: String(Date.now()),
-        title,
-        status: "open",
-        created_at: new Date().toISOString(),
-        evidence_count: 0,
-      };
-      setItems((prev) => [newItem, ...prev]);
-      return newItem;
+      throw new Error(
+        err?.message
+          ? `Could not create case: ${err.message}`
+          : "Could not create case — is the backend running?",
+      );
     }
   }
 
@@ -153,7 +202,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
           {
             role: "assistant",
             text: response.response,
-            citations: response.citations,
+            ...(response.citations ? { citations: response.citations } : {}),
           },
         ],
       }));
@@ -180,10 +229,11 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     await loadCases();
   }
 
-  async function uploadFile(caseId: string, file: File) {
+  async function uploadFile(caseId: string, file: File): Promise<EvidenceUploadResponse> {
     try {
-      await uploadEvidence(caseId, file);
+      const response = await uploadEvidence(caseId, file);
       await refresh(caseId);
+      return response;
     } catch (err: any) {
       console.error("Failed to upload file:", err);
       throw err;
@@ -194,7 +244,11 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     <StoreContext.Provider
       value={{
         ready,
+        loadError,
         profile,
+        login,
+        signup,
+        logout,
         investigations: items,
         create,
         rename: (id, title) =>

@@ -414,7 +414,7 @@ def list_evidence(
             "id": e.id,
             "source_id": e.source_id,
             "source_type": e.source_type,
-            "sha256": e.sha256,
+            "sha256": e.sha256_hash,
             "ingested_at": e.ingested_at.isoformat()
             if hasattr(e, "ingested_at")
             else None,

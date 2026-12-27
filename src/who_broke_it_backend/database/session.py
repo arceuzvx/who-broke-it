@@ -41,6 +41,13 @@ _async_session_maker = async_sessionmaker(
 )
 
 
+# Public accessor: tools and background flows that must NOT share the
+# request-scoped session (concurrent operations on one AsyncSession raise
+# "provisioning a new connection") open short-lived sessions from this.
+def get_async_session_factory() -> async_sessionmaker:
+    return _async_session_maker
+
+
 async def get_async_db() -> AsyncIterator[AsyncSession]:
     """
     Dependency for async database sessions.

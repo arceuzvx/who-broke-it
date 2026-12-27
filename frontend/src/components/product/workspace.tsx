@@ -1,54 +1,60 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeft,
-  ArrowRight,
-  FileText,
-  Pencil,
-  MoreHorizontal,
-  Clock,
-  FileSearch,
-  Sparkles,
-  Check,
-  X,
-  Copy,
-  ShieldCheck,
-  Send,
-  MessageSquare,
   AlertTriangle,
-  GitMerge,
-  Search,
-  ChevronRight,
+  ArrowLeft,
+  Cable,
+  Check,
+  CircleDot,
+  Cloud,
+  Copy,
+  FileSearch,
+  FileText,
+  FlaskConical,
+  Github,
+  MoreHorizontal,
+  Pencil,
+  PanelRight,
+  PanelRightClose,
+  Send,
+  Sparkles,
+  Upload,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useProduct } from "./store";
-import {
-  PageHeading,
-  Status,
-  SourcePills,
-  SourceIcon,
-  SearchField,
-  Empty,
-  Modal,
-  Confirm,
-} from "./common";
+import { useProduct, type Message } from "./store";
+import { Status, Modal, Confirm } from "./common";
 import {
   evidence as mockEvidence,
   findings as mockFindings,
-  summary,
-  scenarioStats,
-  activities,
-  timeLabel,
   dateLabel,
   type Evidence,
-  type Finding,
 } from "@/data/scenario";
+import { getCaseFindings } from "@/lib/api";
 import { toast } from "sonner";
+
+/**
+ * Minimal shape the evidence inspector renders. Real uploaded evidence records
+ * and the demo fixture both satisfy it, so no casting is required.
+ */
+interface InspectableEvidence {
+  id: string;
+  eventType: string;
+  timestamp: string;
+  source: string;
+  actor: string;
+  entity: string;
+  sourceEventId: string;
+  fields: Record<string, unknown>;
+}
+
 export function EvidenceInspector({
   item,
+  pool,
   onClose,
 }: {
-  item: Evidence | null;
+  item: InspectableEvidence | null;
+  pool?: InspectableEvidence[];
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -60,6 +66,8 @@ export function EvidenceInspector({
     return () => document.removeEventListener("keydown", listener);
   }, [item, onClose]);
   if (!item) return null;
+  const sha256 = typeof item.fields["sha256"] === "string" ? String(item.fields["sha256"]) : undefined;
+  const relatedPool = pool ?? mockEvidence;
   return (
     <>
       <div className="drawer-overlay" onClick={onClose} />
@@ -88,7 +96,7 @@ export function EvidenceInspector({
           {item.id} <span className="text-muted-foreground text-sm">/ {item.eventType}</span>
         </h2>
         <div className="flex items-center gap-3 mt-4">
-          <span className="demo-label">{(item.fields as any)?.sha256 ? "Uploaded file" : "Synthetic evidence"}</span>
+          <span className="demo-label">{sha256 ? "Uploaded file" : "Synthetic evidence"}</span>
           <span className="status">Immutable record</span>
         </div>
         <dl className="evidence-fields">
@@ -105,9 +113,7 @@ export function EvidenceInspector({
           <dt>Relevant entity</dt>
           <dd>{item.entity}</dd>
           <dt>SHA-256 hash</dt>
-          <dd className="font-mono text-[10px]">
-            {(item.fields as any)?.sha256 || "Not available — synthetic record"}
-          </dd>
+          <dd className="font-mono text-[10px]">{sha256 || "Not available — synthetic record"}</dd>
         </dl>
         <Button
           size="sm"
@@ -129,7 +135,7 @@ export function EvidenceInspector({
           {Object.entries(item.fields).map(([key, value]) => (
             <div className="contents" key={key}>
               <dt className="font-mono text-[10px]">{key}</dt>
-              <dd>{value}</dd>
+              <dd>{String(value)}</dd>
             </div>
           ))}
         </dl>
@@ -143,7 +149,7 @@ export function EvidenceInspector({
         </pre>
         <h3 className="panel-heading mt-8">Related events</h3>
         <div className="body-copy">
-          {evidence
+          {relatedPool
             .filter(
               (e) =>
                 e.id !== item.id &&
@@ -161,73 +167,213 @@ export function EvidenceInspector({
           </p>
         </div>
         <h3 className="panel-heading mt-8">Referenced by findings</h3>
-        {findings
+        {mockFindings
           .filter((f) => f.supporting.includes(item.id))
           .map((f) => (
             <p className="body-copy mb-2" key={f.id}>
               {f.id} · {f.title}
             </p>
           ))}
-        {!findings.some((f) => f.supporting.includes(item.id)) && (
+        {!mockFindings.some((f) => f.supporting.includes(item.id)) && (
           <p className="body-copy">No finding directly references this record.</p>
         )}
       </section>
     </>
   );
 }
+
+type UploadUi = {
+  status: "idle" | "busy" | "success" | "error";
+  name?: string;
+  sha256?: string;
+  error?: string;
+};
+
+const IDLE_UPLOAD: UploadUi = { status: "idle" };
+
+function ConnectorIcon({ name }: { name: string }) {
+  const Icon = name.startsWith("AWS") ? Cloud : name.startsWith("GitHub") ? Github : CircleDot;
+  const kind = name.startsWith("AWS") ? "aws" : name.startsWith("GitHub") ? "github" : "okta";
+  return (
+    <span className={`source-icon chat-connector-icon ${kind}`}>
+      <Icon size={15} />
+    </span>
+  );
+}
+
+/**
+ * Builds a small synthetic AWS CloudTrail export: failed console logins, a
+ * successful login from a documentation-prefix IP, a role assumption and reads
+ * from a sensitive S3 bucket. Values are realistic but fake.
+ */
+function buildSyntheticCloudTrail(): string {
+  const accountId = "123456789";
+  const actorIp = "203.0.113.77";
+  const region = "us-east-1";
+  const userAgent =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+  const base = Date.UTC(2026, 11, 27, 2, 4, 0);
+  const at = (offsetSeconds: number) =>
+    new Date(base + offsetSeconds * 1000).toISOString().replace(".000Z", "Z");
+  const eventId = () =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `synthetic-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+
+  const identity = {
+    type: "IAMUser",
+    principalId: "AIDAXK2EXAMPLE7QZ",
+    arn: `arn:aws:iam::${accountId}:user/bob`,
+    accountId,
+    userName: "bob",
+  };
+
+  const event = (
+    eventName: string,
+    eventSource: string,
+    eventType: string,
+    offsetSeconds: number,
+    extra: Record<string, unknown>,
+  ) => ({
+    eventVersion: "1.08",
+    userIdentity: identity,
+    eventTime: at(offsetSeconds),
+    eventSource,
+    eventName,
+    awsRegion: region,
+    sourceIPAddress: actorIp,
+    userAgent,
+    eventID: eventId(),
+    eventType,
+    recipientAccountId: accountId,
+    ...extra,
+  });
+
+  const records = [
+    event("ConsoleLogin", "signin.amazonaws.com", "AwsConsoleSignIn", 251, {
+      responseElements: { ConsoleLogin: "Failure" },
+    }),
+    event("ConsoleLogin", "signin.amazonaws.com", "AwsConsoleSignIn", 407, {
+      responseElements: { ConsoleLogin: "Failure" },
+    }),
+    event("ConsoleLogin", "signin.amazonaws.com", "AwsConsoleSignIn", 823, {
+      responseElements: { ConsoleLogin: "Success" },
+      additionalEventData: { MFAUsed: "No", MobileVersion: "No" },
+    }),
+    event("AssumeRole", "sts.amazonaws.com", "AwsApiCall", 1046, {
+      requestParameters: {
+        roleArn: `arn:aws:iam::${accountId}:role/FinanceReportingAdmin`,
+        roleSessionName: "bob-console-20261227",
+      },
+    }),
+    event("ListBuckets", "s3.amazonaws.com", "AwsApiCall", 1327, {}),
+    event("GetObject", "s3.amazonaws.com", "AwsApiCall", 1548, {
+      requestParameters: {
+        bucketName: "acme-financials-2026",
+        key: "board/Q4-2026-revenue.pdf",
+      },
+      resources: [
+        {
+          type: "AWS::S3::Object",
+          ARN: "arn:aws:s3:::acme-financials-2026/board/Q4-2026-revenue.pdf",
+        },
+      ],
+    }),
+    event("GetObject", "s3.amazonaws.com", "AwsApiCall", 2201, {
+      requestParameters: {
+        bucketName: "acme-financials-2026",
+        key: "board/payroll-2026-export.csv",
+      },
+      resources: [
+        {
+          type: "AWS::S3::Object",
+          ARN: "arn:aws:s3:::acme-financials-2026/board/payroll-2026-export.csv",
+        },
+      ],
+    }),
+  ];
+
+  return JSON.stringify({ Records: records }, null, 2);
+}
+
 export function WorkspacePage({ id }: { id: string }) {
   const p = useProduct();
   const navigate = useNavigate();
   const item = p.investigations.find((i) => i.id === id);
-  const [tab, setTab] = useState("Overview");
-  const [selected, setSelected] = useState<Evidence | null>(null);
-  const [query, setQuery] = useState("");
-  const [source, setSource] = useState("All sources");
-  const [severity, setSeverity] = useState("All severities");
-  const [actor, setActor] = useState("All actors");
-  const [eventType, setEventType] = useState("All event types");
-  const [range, setRange] = useState("Full incident");
+
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [railOpen, setRailOpen] = useState(true);
   const [rename, setRename] = useState(false);
   const [title, setTitle] = useState("");
   const [more, setMore] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [conversation, setConversation] = useState(true);
-  const [followup, setFollowup] = useState("");
-  const [sending, setSending] = useState(false);
-  const [detail, setDetail] = useState<Finding | null>(null);
-  const [comment, setComment] = useState("");
-  const [uploading, setUploading] = useState(false);
-  
-  // Use real evidence from store, fallback to mock
-  const realEvidence = p.evidence[id] || [];
-  const displayEvidence = realEvidence.length > 0 ? realEvidence.map((e: any) => ({
-    id: e.source_id,
-    eventType: e.source_type,
-    timestamp: e.ingested_at,
-    actor: "system",
-    entity: "unknown",
-    source: "File upload",
-    severity: "info" as const,
-    sourceEventId: e.source_id,
-    fields: { sha256: e.sha256 },
-  })) : mockEvidence;
-  
-  const filtered = displayEvidence.filter(
-    (e) =>
-      `${e.id} ${e.actor} ${e.eventType} ${e.entity}`.toLowerCase().includes(query.toLowerCase()) &&
-      (source === "All sources" || source === e.source) &&
-      (severity === "All severities" || severity === e.severity) &&
-      (actor === "All actors" || actor === e.actor) &&
-      (eventType === "All event types" || eventType === e.eventType) &&
-      (range === "Full incident" || e.timestamp >= "2026-11-18T22:17:00Z"),
-  );
+  const [selected, setSelected] = useState<InspectableEvidence | null>(null);
+  const [uploadState, setUploadState] = useState<UploadUi>(IDLE_UPLOAD);
+  const [syntheticState, setSyntheticState] = useState<UploadUi>(IDLE_UPLOAD);
+  const [findingsNote, setFindingsNote] = useState<string | null>(null);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const composeRef = useRef<HTMLTextAreaElement>(null);
+
+  const messages: Message[] = p.conversations[id] ?? [];
+
+  // Real uploaded evidence mapped into the inspector shape; demo fixture appended
+  // so citation chips from the demo scenario still open.
+  const realEvidence = p.evidence[id] ?? [];
+  const allEvidence: InspectableEvidence[] = [
+    ...realEvidence.map((e): InspectableEvidence => {
+      const record = e as Record<string, unknown>;
+      return {
+        id: String(record["source_id"] ?? record["id"] ?? "unknown"),
+        eventType: String(record["source_type"] ?? "Uploaded file"),
+        timestamp: String(record["ingested_at"] ?? ""),
+        source: "File upload",
+        actor: "uploaded file",
+        entity: "—",
+        sourceEventId: String(record["source_id"] ?? record["id"] ?? "unknown"),
+        fields: { sha256: String(record["sha256"] ?? "") },
+      };
+    }),
+    ...mockEvidence,
+  ];
+
+  // Verifier findings summary, shown as a quiet line in the empty chat state.
+  useEffect(() => {
+    let cancelled = false;
+    setFindingsNote(null);
+    getCaseFindings(id)
+      .then((res) => {
+        if (cancelled || !res.findings.length) return;
+        const verified = res.findings.filter(
+          (f) => (f.status ?? f.verdict ?? "") === "verified",
+        ).length;
+        setFindingsNote(
+          `${res.findings.length} verifier finding${res.findings.length === 1 ? "" : "s"} · ${verified} verified`,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setFindingsNote(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, sending, id]);
+
   if (!item)
     return (
       <>
-        <PageHeading
-          title="Investigation unavailable"
-          description="This record may have been removed from the demonstration session."
-        />
+        <div className="empty-state">
+          <FileSearch size={27} />
+          <h3>Investigation unavailable</h3>
+          <p>This record may have been removed from the session.</p>
+        </div>
         <Button asChild variant="outline">
           <Link to="/app/investigations">
             <ArrowLeft />
@@ -236,492 +382,362 @@ export function WorkspacePage({ id }: { id: string }) {
         </Button>
       </>
     );
-  const messages = p.conversations[id] ?? [];
+
+  function autoGrow() {
+    const el = composeRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 170)}px`;
+  }
+
   async function send() {
-    if (!followup.trim()) return;
-    const text = followup.trim();
-    setFollowup("");
+    const text = draft.trim();
+    if (!text || sending) return;
+    setDraft("");
+    if (composeRef.current) composeRef.current.style.height = "";
     setSending(true);
     try {
       await p.message(id, text);
-    } catch {
-      toast.error("Demonstration reply unavailable");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send the message");
     } finally {
       setSending(false);
+      composeRef.current?.focus();
     }
   }
-  const cite = (eid: string) => (
-    <Button
-      key={eid}
-      className="citation h-6 px-2"
-      size="sm"
-      variant="ghost"
-      onClick={() => setSelected(evidence.find((e) => e.id === eid) ?? null)}
-    >
-      {eid}
-    </Button>
-  );
-  function review(f: Finding, status: "Accepted" | "Rejected" | "Further investigation requested") {
-    p.review(id, f.id, status);
-    toast.success(`Human review: ${status.toLowerCase()}`);
+
+  async function runUpload(file: File, setState: Dispatch<SetStateAction<UploadUi>>) {
+    setState({ status: "busy", name: file.name });
+    try {
+      const result = await p.uploadFile(id, file);
+      setState({ status: "success", name: file.name, sha256: result?.sha256 });
+      toast.success("Evidence uploaded and normalised");
+    } catch (err) {
+      const messageText = err instanceof Error ? err.message : "Upload failed";
+      setState({ status: "error", name: file.name, error: messageText });
+      toast.error(`Upload failed: ${messageText}`);
+    }
   }
+
+  function generateSynthetic() {
+    const json = buildSyntheticCloudTrail();
+    const file = new File([json], "synthetic_cloudtrail.json", { type: "application/json" });
+    void runUpload(file, setSyntheticState);
+  }
+
+  const initials = (p.profile?.name ?? "You")
+    .split(" ")
+    .map((s) => s[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const openCitation = (eid: string) => {
+    const match = allEvidence.find((e) => e.id === eid);
+    if (match) setSelected(match);
+  };
+
+  const citationChip = (eid: string) => {
+    const known = allEvidence.some((e) => e.id === eid);
+    return known ? (
+      <Button
+        key={eid}
+        className="citation h-6 px-2"
+        size="sm"
+        variant="ghost"
+        onClick={() => openCitation(eid)}
+      >
+        {eid}
+      </Button>
+    ) : (
+      <span key={eid} className="citation chat-citation-plain">
+        {eid}
+      </span>
+    );
+  };
+
+  const suggestions = [
+    "What happened in this case?",
+    "What evidence is still missing?",
+    "Are there alternative explanations?",
+  ];
+
   return (
     <>
-      <Link
-        to="/app/investigations"
-        className="inline-flex items-center gap-2 text-subtle text-[10px] mb-5"
-      >
-        <ArrowLeft size={12} />
-        All investigations
-      </Link>
-      <PageHeading title={item.title}>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setTitle(item.title);
-            setRename(true);
-          }}
-        >
-          <Pencil />
-          Rename
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate({ to: "/app/reports", search: { id: item.id } })}
-        >
-          <FileText />
-          Export report
-        </Button>
-        <label>
-          <input
-            type="file"
-            accept=".json,.log,.txt"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                setUploading(true);
-                try {
-                  await p.uploadFile(id, file);
-                  toast.success("Evidence uploaded");
-                  await p.refresh(id);
-                } catch (err: any) {
-                  toast.error(`Upload failed: ${err.message}`);
-                } finally {
-                  setUploading(false);
-                }
-              }
-              e.target.value = "";
-            }}
-          />
-          <Button variant="outline" size="sm" disabled={uploading}>
-            <FileSearch />
-            {uploading ? "Uploading..." : "Upload evidence"}
-          </Button>
-        </label>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="More investigation options"
-          onClick={() => setMore(true)}
-        >
-          <MoreHorizontal />
-        </Button>
-      </PageHeading>
-      <div className="investigation-meta -mt-4">
-        <span className="font-mono">{item.id}</span>
-        <span>
-          {dateLabel(item.created)}, 2026 · {item.created.slice(11, 16)} UTC
-        </span>
-        <Status value={item.status} />
-        <SourcePills sources={item.sources} />
-        <span className="demo-label">Synthetic scenario</span>
-      </div>
-      <div className="flex justify-between items-center gap-3">
-        <div className="tab-bar flex-1">
-          {[
-            { name: "Overview", Icon: ScanSearchPlaceholder },
-            { name: "Timeline", Icon: Clock },
-            { name: "Evidence", Icon: FileSearch },
-            { name: "Findings", Icon: Sparkles },
-          ].map(({ name, Icon }) => (
-            <Button
-              variant="ghost"
-              role="tab"
-              aria-selected={tab === name}
-              key={name}
-              onClick={() => {
-                setTab(name);
-                setQuery("");
-              }}
-            >
-              <Icon size={14} />
-              {name}
-              {name === "Evidence" && (
-                <span className="tab-count">{realEvidence.length || 5}</span>
-              )}
-            </Button>
-          ))}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          title={conversation ? "Hide conversation" : "Show conversation"}
-          onClick={() => setConversation(!conversation)}
-        >
-          <MessageSquare />
-        </Button>
-      </div>
-      <div className={conversation ? "workspace-columns" : ""}>
-        <div className="min-w-0">
-          {tab === "Overview" ? (
-            <>
-              <div className="summary-panel">
-                <div className="panel-heading">
-                  <FileSearch size={15} className="text-primary" />
-                  Incident summary
+      <div className="chat-workspace">
+        <section className="chat-main" aria-label="Investigation conversation">
+          <header className="chat-header">
+            <Link to="/app/investigations" className="chat-back">
+              <ArrowLeft size={13} />
+              <span>All investigations</span>
+            </Link>
+            <div className="chat-title">
+              <h1>{item.title}</h1>
+              <p className="chat-meta">
+                <span className="font-mono">Case #{item.id}</span>
+                <span>Created {dateLabel(item.created)}</span>
+                <Status value={item.status} />
+                <span className="demo-label">Synthetic scenario</span>
+              </p>
+            </div>
+            <div className="chat-header-actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setTitle(item.title);
+                  setRename(true);
+                }}
+              >
+                <Pencil />
+                Rename
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate({ to: "/app/reports", search: { id: item.id } })}
+              >
+                <FileText />
+                Export report
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="More investigation options"
+                onClick={() => setMore(true)}
+              >
+                <MoreHorizontal />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={railOpen ? "Hide chat options" : "Show chat options"}
+                title={railOpen ? "Hide chat options" : "Show chat options"}
+                onClick={() => setRailOpen(!railOpen)}
+              >
+                {railOpen ? <PanelRightClose /> : <PanelRight />}
+              </Button>
+            </div>
+          </header>
+
+          <div className="chat-scroll" ref={scrollRef} role="log" aria-live="polite">
+            {messages.length === 0 && !sending && (
+              <div className="chat-empty">
+                <span className="chat-empty-icon">
+                  <Sparkles size={18} />
+                </span>
+                <h2>Investigate this case</h2>
+                <p>
+                  Ask about the uploaded evidence. Answers cite recorded events — claims are
+                  marked verified or unsupported by the verifier, never assumed.
+                </p>
+                {findingsNote && <p className="chat-empty-note">{findingsNote}</p>}
+                <div className="chat-suggestions">
+                  {suggestions.map((text) => (
+                    <Button
+                      key={text}
+                      variant="outline"
+                      size="sm"
+                      className="h-auto justify-start whitespace-normal py-2 text-left text-[11px] text-muted-foreground"
+                      onClick={() => {
+                        setDraft(text);
+                        composeRef.current?.focus();
+                      }}
+                    >
+                      {text}
+                    </Button>
+                  ))}
                 </div>
-                <p className="body-copy">{summary}</p>
-                <div className="flex gap-2 mt-4">{["E-001", "E-003", "E-004"].map(cite)}</div>
               </div>
-              <div className="stats-row">
-                {[
-                  { value: scenarioStats.events.toLocaleString(), label: "Events analysed" },
-                  { value: 5, label: "Evidence records" },
-                  { value: 8, label: "Entities identified" },
-                  { value: 3, label: "Findings generated" },
-                  { value: 2, label: "Evidence gaps" },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <p className="stat-value">{s.value}</p>
-                    <p className="stat-label">{s.label}</p>
+            )}
+            {messages.map((m, i) => (
+              <div className={`chat-row ${m.role}`} key={i}>
+                {m.role === "assistant" ? (
+                  <span className="chat-avatar" aria-hidden="true">
+                    <Sparkles size={13} />
+                  </span>
+                ) : null}
+                <div className={`chat-bubble ${m.role}`}>
+                  {m.text}
+                  {m.role === "assistant" && m.citations && m.citations.length > 0 && (
+                    <div className="chat-citations">{m.citations.map(citationChip)}</div>
+                  )}
+                </div>
+                {m.role === "user" ? (
+                  <span className="chat-avatar user" aria-hidden="true">
+                    {initials}
+                  </span>
+                ) : null}
+              </div>
+            ))}
+            {sending && (
+              <div className="chat-row assistant">
+                <span className="chat-avatar" aria-hidden="true">
+                  <Sparkles size={13} />
+                </span>
+                <div className="chat-bubble assistant chat-thinking" aria-label="Assistant is thinking">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <form
+            className="chat-compose"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <div className="chat-compose-row">
+              <textarea
+                ref={composeRef}
+                rows={1}
+                aria-label="Message the investigation assistant"
+                placeholder={sending ? "Waiting for the reply…" : "Ask about this investigation…"}
+                value={draft}
+                disabled={sending}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  autoGrow();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+              />
+              <Button
+                type="submit"
+                size="icon"
+                aria-label="Send message"
+                disabled={!draft.trim() || sending}
+              >
+                <Send size={15} />
+              </Button>
+            </div>
+            <div className="chat-compose-foot">
+              <span>Enter to send · Shift+Enter for a new line</span>
+              <span>Citations, not assumptions</span>
+            </div>
+          </form>
+        </section>
+
+        {railOpen && (
+          <aside className="chat-rail" aria-label="Chat options">
+            <div className="chat-rail-heading">
+              <Cable size={14} />
+              Chat options
+            </div>
+
+            <div className="chat-card">
+              <div className="chat-card-head">
+                <Upload size={14} />
+                Upload evidence
+              </div>
+              <p className="chat-card-copy">
+                JSON, log, CSV or text. Files are hashed (SHA-256), stored immutably, then
+                normalised into events.
+              </p>
+              <label>
+                <input
+                  type="file"
+                  accept=".json,.log,.csv,.txt"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void runUpload(file, setUploadState);
+                  }}
+                />
+                <Button variant="outline" size="sm" disabled={uploadState.status === "busy"}>
+                  {uploadState.status === "busy" ? "Uploading…" : "Choose file"}
+                </Button>
+              </label>
+              {uploadState.status === "success" && (
+                <div className="chat-upload-result success">
+                  <Check size={12} />
+                  <span>
+                    {uploadState.name ?? "File"} uploaded · normalised into events
+                    <code className="chat-sha">{uploadState.sha256 ?? "SHA-256 unavailable"}</code>
+                  </span>
+                </div>
+              )}
+              {uploadState.status === "error" && (
+                <div className="chat-upload-result error">
+                  <AlertTriangle size={12} />
+                  <span className="chat-upload-error">
+                    {uploadState.name ?? "File"} failed: {uploadState.error ?? "Upload failed"}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="chat-card">
+              <div className="chat-card-head">
+                <Cable size={14} />
+                Connectors
+              </div>
+              <div>
+                {p.connectors.map((c) => (
+                  <div className="chat-connector" key={c.id}>
+                    <div className="flex items-center gap-8">
+                      <ConnectorIcon name={c.name} />
+                      <div>
+                        <p>{c.name}</p>
+                        <small>{c.lastSync}</small>
+                      </div>
+                    </div>
+                    <Status value={c.status} />
                   </div>
                 ))}
               </div>
-              <div className="section-bar mt-6">
-                <h2>Investigation sources</h2>
-                <span className="text-subtle text-[9px]">Supplied demonstration dataset</span>
+              <p className="chat-card-copy">Display only. Connections are managed in Connectors.</p>
+            </div>
+
+            <div className="chat-card">
+              <div className="chat-card-head">
+                <FlaskConical size={14} />
+                Synthetic data for testing
               </div>
-              {(["AWS CloudTrail", "GitHub", "Okta"] as const).map((s) => (
-                <div key={s} className="setting-row">
-                  <div className="flex items-center gap-12">
-                    <SourceIcon source={s} />
-                    <div>
-                      <p className="text-xs">{s}</p>
-                      <small>
-                        {s === "Okta"
-                          ? "Synthetic fixture · not a live connection"
-                          : "Demo retrieval complete"}
-                      </small>
-                    </div>
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {s === "AWS CloudTrail" ? "1,040" : s === "GitHub" ? "96" : "148"} events
-                  </span>
-                </div>
-              ))}
-              <div className="section-bar">
-                <h2>Investigation activity</h2>
-                <span className="text-subtle text-[9px]">Demonstration sequence</span>
-              </div>
-              {activities.map((a, i) => (
-                <div className="activity-item" key={a}>
-                  <Check size={13} />
-                  {a}
-                  <time>10:{String(12 + i).padStart(2, "0")} UTC</time>
-                </div>
-              ))}
-            </>
-          ) : tab === "Timeline" || tab === "Evidence" ? (
-            <>
-              <div className="filters">
-                <SearchField
-                  value={query}
-                  onChange={setQuery}
-                  placeholder={tab === "Timeline" ? "Search events…" : "Search evidence…"}
-                />
-                <select
-                  aria-label="Source filter"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                >
-                  {["All sources", "AWS CloudTrail", "GitHub", "Okta"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Severity filter"
-                  value={severity}
-                  onChange={(e) => setSeverity(e.target.value)}
-                >
-                  {["All severities", "High", "Medium", "Low"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </div>
-              {tab === "Timeline" && (
-                <>
-                  <div className="filters">
-                    <select
-                      aria-label="Time range"
-                      value={range}
-                      onChange={(e) => setRange(e.target.value)}
-                    >
-                      <option>Full incident</option>
-                      <option>After 22:17 UTC</option>
-                    </select>
-                    <select
-                      aria-label="Actor filter"
-                      value={actor}
-                      onChange={(e) => setActor(e.target.value)}
-                    >
-                      {["All actors", ...new Set(evidence.map((e) => e.actor))].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Event type filter"
-                      value={eventType}
-                      onChange={(e) => setEventType(e.target.value)}
-                    >
-                      {["All event types", ...new Set(evidence.map((e) => e.eventType))].map(
-                        (v) => (
-                          <option key={v}>{v}</option>
-                        ),
-                      )}
-                    </select>
-                  </div>
-                  <div className="notice flex gap-2 items-center mb-3">
-                    <GitMerge size={14} className="shrink-0" />
-                    Observed events · 18 Nov 2026, UTC. Temporal sequence does not establish
-                    causation.
-                  </div>
-                </>
-              )}
-              {tab === "Timeline" ? (
-                filtered.map((e) => (
-                  <div className="timeline-item" key={e.id}>
-                    <time className="timeline-time">{timeLabel(e.timestamp)}</time>
-                    <div className="timeline-marker">
-                      <Clock size={16} />
-                    </div>
-                    <div className="timeline-details">
-                      <h3>
-                        <Button
-                          variant="link"
-                          className="p-0 h-auto text-foreground text-xs"
-                          onClick={() => setSelected(e)}
-                        >
-                          {e.eventType}
-                        </Button>
-                      </h3>
-                      <p>{e.description}</p>
-                      <small>
-                        {e.actor} · {e.source} · {e.severity} relevance
-                      </small>
-                    </div>
-                    <div>{cite(e.id)}</div>
-                  </div>
-                ))
-              ) : (
-                <div className="table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        {[
-                          "Evidence ID",
-                          "Source",
-                          "Timestamp UTC",
-                          "Event type",
-                          "Actor",
-                          "Related entity",
-                          "Status",
-                        ].map((s) => (
-                          <th key={s}>{s}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filtered.map((e) => (
-                        <tr key={e.id}>
-                          <td>{cite(e.id)}</td>
-                          <td>{e.source}</td>
-                          <td className="font-mono text-[10px]">{timeLabel(e.timestamp)}</td>
-                          <td>
-                            <Button
-                              variant="link"
-                              className="h-auto p-0 text-foreground text-[11px]"
-                              onClick={() => setSelected(e)}
-                            >
-                              {e.eventType}
-                            </Button>
-                          </td>
-                          <td>{e.actor}</td>
-                          <td>{e.entity}</td>
-                          <td>
-                            <Status value="Supplied fixture" />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              {!filtered.length && <Empty />}
-              <p className="text-[10px] text-subtle mt-5">
-                {filtered.length} of 5 records · Immutable synthetic evidence
+              <p className="chat-card-copy">
+                Builds a small AWS CloudTrail fixture client-side — failed logins, a successful
+                login from a new IP, a role assumption, then reads from a sensitive S3 bucket —
+                and uploads it to this case.
               </p>
-            </>
-          ) : (
-            <>
-              {findings.map((f) => (
-                <div className="finding" key={f.id}>
-                  <div className="finding-top">
-                    <span className={`classification ${f.classification.toLowerCase()}`}>
-                      {f.classification} <span className="text-subtle ml-2 font-mono">{f.id}</span>
-                    </span>
-                    <Status value={p.reviews[`${id}:${f.id}`] ?? "Needs review"} />
-                  </div>
-                  <h3>
-                    <Button
-                      variant="ghost"
-                      className="p-0 h-auto text-sm whitespace-normal text-left"
-                      onClick={() => setDetail(f)}
-                    >
-                      {f.title}
-                    </Button>
-                  </h3>
-                  <p className="body-copy">{f.description}</p>
-                  <div className="finding-meta">
-                    <span>
-                      Confidence:{" "}
-                      <strong className="font-medium text-foreground">{f.confidence}</strong>
-                    </span>
-                    <span>Supporting evidence</span>
-                    <div className="flex gap-1 -mt-1">{f.supporting.map(cite)}</div>
-                  </div>
-                  <p className="text-[10px] text-subtle mt-4">
-                    Contradictory evidence: None identified in supplied records
-                  </p>
-                  {f.missing.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground mt-3 leading-relaxed">
-                      Missing: {f.missing.join(" ")}
-                    </p>
-                  )}
-                  <div className="finding-actions">
-                    <Button size="sm" variant="outline" onClick={() => review(f, "Accepted")}>
-                      <Check />
-                      Accept
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => review(f, "Rejected")}>
-                      <X />
-                      Reject
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => review(f, "Further investigation requested")}
-                    >
-                      <Search />
-                      Investigate further
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDetail(f)}>
-                      <MessageSquare />
-                      Comment
-                    </Button>
-                  </div>
-                  {p.reviews[`${id}:${f.id}`] && (
-                    <p className="text-subtle text-[10px] mt-3">
-                      Human reviewer decision · AI classification and source evidence unchanged
-                    </p>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-        {conversation && (
-          <aside className="workspace-conversation">
-            <div className="conversation-heading">
-              <Sparkles size={14} className="text-primary" />
-              Investigation conversation<span className="demo-label ml-auto">Demo</span>
-            </div>
-            <div className="conversation-messages">
-              <div className="conversation-message">
-                <div className="message-author">
-                  <span className="brand-symbol size-5">
-                    <Sparkles size={13} />
+              <Button size="sm" onClick={generateSynthetic} disabled={syntheticState.status === "busy"}>
+                {syntheticState.status === "busy" ? "Generating…" : "Generate synthetic test data"}
+              </Button>
+              <p className="chat-card-note">
+                <AlertTriangle size={11} />
+                Synthetic test data only — clearly labelled, never real customer evidence.
+              </p>
+              {syntheticState.status === "success" && (
+                <div className="chat-upload-result success">
+                  <Check size={12} />
+                  <span>
+                    {syntheticState.name ?? "File"} uploaded · normalised into events
+                    <code className="chat-sha">{syntheticState.sha256 ?? "SHA-256 unavailable"}</code>
                   </span>
-                  Who Broke It
                 </div>
-                I reconstructed the supplied incident timeline and identified three findings. The
-                original human identity and administrative approval context remain unresolved.
-                <div className="flex gap-1 mt-3">{["E-001", "E-003"].map(cite)}</div>
-                <div className="text-[9px] text-subtle mt-4 flex items-center gap-1">
-                  <Check size={10} />
-                  Synthetic record correlation complete
-                </div>
-              </div>
-              {messages.map((m, i) => (
-                <div className="conversation-message" key={i}>
-                  <div className="message-author">
-                    {m.role === "user" ? p.profile?.name : "Who Broke It"}
-                  </div>
-                  {m.text}
-                  {m.citations && <div className="flex gap-1 mt-3">{m.citations.map(cite)}</div>}
-                </div>
-              ))}
-              {sending && <p className="text-subtle text-[10px]">Reviewing supplied evidence…</p>}
-              {messages.length === 0 && (
-                <div className="space-y-2">
-                  {["Are there alternative explanations?", "What evidence is still missing?"].map(
-                    (text) => (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full h-auto py-2 whitespace-normal text-left justify-start text-[10px] text-muted-foreground"
-                        onClick={() => setFollowup(text)}
-                        key={text}
-                      >
-                        {text}
-                        <ChevronRight size={11} />
-                      </Button>
-                    ),
-                  )}
+              )}
+              {syntheticState.status === "error" && (
+                <div className="chat-upload-result error">
+                  <AlertTriangle size={12} />
+                  <span className="chat-upload-error">
+                    Upload failed: {syntheticState.error ?? "unknown error"}
+                  </span>
                 </div>
               )}
             </div>
-            <form
-              className="conversation-compose"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send();
-              }}
-            >
-              <textarea
-                aria-label="Ask a follow-up question"
-                placeholder="Ask about this investigation…"
-                value={followup}
-                onChange={(e) => setFollowup(e.target.value)}
-              />
-              <div className="flex justify-between items-center mt-2">
-                <span className="text-[9px] text-subtle">Citations, not assumptions</span>
-                <Button
-                  size="icon"
-                  type="submit"
-                  aria-label="Send follow-up"
-                  disabled={!followup.trim() || sending}
-                >
-                  <Send size={14} />
-                </Button>
-              </div>
-            </form>
           </aside>
         )}
       </div>
-      <EvidenceInspector item={selected} onClose={() => setSelected(null)} />
+
+      <EvidenceInspector item={selected} pool={allEvidence} onClose={() => setSelected(null)} />
       <Modal open={rename} onClose={() => setRename(false)} title="Rename investigation">
         <input
           aria-label="Investigation title"
@@ -740,15 +756,9 @@ export function WorkspacePage({ id }: { id: string }) {
         </Button>
       </Modal>
       <Modal open={more} onClose={() => setMore(false)} title="Investigation options">
-        <Button
-          variant="outline"
-          onClick={() => {
-            setConversation(!conversation);
-            setMore(false);
-          }}
-        >
-          <MessageSquare />
-          Toggle conversation
+        <Button variant="ghost" onClick={() => setRailOpen(!railOpen)}>
+          <PanelRight />
+          {railOpen ? "Hide chat options" : "Show chat options"}
         </Button>
         <Button
           variant="destructive"
@@ -765,61 +775,13 @@ export function WorkspacePage({ id }: { id: string }) {
         open={deleting}
         onClose={() => setDeleting(false)}
         title="Delete investigation?"
-        description="Remove this investigation from the demonstration session? Source evidence remains immutable."
+        description="Remove this investigation from the session? Source evidence remains immutable."
         onConfirm={() => {
           p.remove(id);
           navigate({ to: "/app/investigations" });
           toast.success("Investigation deleted");
         }}
       />
-      <Modal
-        open={detail !== null}
-        onClose={() => setDetail(null)}
-        title={detail?.title ?? "Finding details"}
-        description={
-          detail
-            ? `${detail.id} · ${detail.classification} · ${detail.confidence} confidence`
-            : "Review supporting evidence and add a human reviewer comment."
-        }
-      >
-        {detail && (
-          <>
-            <p className="body-copy">{detail.description}</p>
-            <div className="flex gap-2">{detail.supporting.map(cite)}</div>
-            <p className="body-copy">
-              Missing evidence:{" "}
-              {detail.missing.join(" ") || "None required to establish this observation."}
-            </p>
-            <div className="space-y-2">
-              {(p.comments[`${id}:${detail.id}`] ?? []).map((c, i) => (
-                <div className="notice" key={i}>
-                  <span className="text-foreground">Human reviewer:</span> {c}
-                </div>
-              ))}
-            </div>
-            <textarea
-              aria-label="Reviewer comment"
-              placeholder="Add a reviewer comment…"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-            />
-            <Button
-              disabled={!comment.trim()}
-              onClick={() => {
-                p.comment(`${id}:${detail.id}`, comment.trim());
-                setComment("");
-                toast.success("Reviewer comment added");
-              }}
-            >
-              <MessageSquare />
-              Add comment
-            </Button>
-          </>
-        )}
-      </Modal>
     </>
   );
-}
-function ScanSearchPlaceholder({ size = 14 }: { size?: number }) {
-  return <ShieldCheck size={size} />;
 }

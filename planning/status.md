@@ -7,8 +7,8 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 - **Phase:** 0, 3, 4, 5, 6, 7 COMPLETE; Phase A (LLM agent wiring) COMPLETE; Schema Mapper layer COMPLETE. Next: findings end-to-end (#3), chat agent (#2)
 - **Known gaps:** findings are emitted as strings and NOT persisted as `Finding` rows (reports show none from investigations — findings end-to-end is the next work item); attack-path `path_events` empty despite correlations existing (deterministic-layer question); Skeptic `validation_type` string fixed
-- **Last verified run:** 2026-12-27 | ruff PASS | format PASS | pytest 324 passed, 16 skipped | alembic head `p8_schema_mappings` (verified on real Postgres) | gitleaks: no leaks | CI run 8 (8eee94b): all jobs success
-- **Alembic head:** `p3_correlation_engine_complete` (migration now verified on real Postgres via Docker)
+- **Last verified run:** 2026-12-27 | ruff PASS | format PASS | pytest 332 passed, 16 skipped | alembic head `p8_schema_mappings` (verified on real Postgres) | gitleaks: no leaks | CI run 8 (8eee94b): all jobs success
+- **Alembic head:** `p8_schema_mappings` (per verify.sh runs; the older `p3_correlation_engine_complete` note was stale)
 
 ## Deployment (added 2026-12-27, approved by user in-session)
 
@@ -45,6 +45,7 @@ Criteria IDs defined in `planning/phases.md` §Phase A.
 | PB-03 | VERIFIED | `/chat/investigate` + `/chat/case/{id}/message` run the agent when inference is configured and fall back to the deterministic keyword router otherwise; case-scoped ownership enforced (403 on other users' cases) |
 | PB-04 | VERIFIED | Live: chat called list_my_cases + get_case_findings and summarised case 1's findings with verdicts and evidence IDs verbatim; bounded (240s); graceful fallback on failure |
 | PB-05 | VERIFIED | tests/test_chat_api.py ported to the async fixture with dependency overrides + offline gate; tests/test_llm_agents.py offline; full suite 326 passed |
+| PB-06 | VERIFIED | Conversation memory: module-level LRU registry in `agents/chat_agent.py` keyed `(user_id, case_id or "general")` → `(InMemorySessionService, session_id)`; reused across runner calls so ADK replays prior turns into each LLM request (verified with a recording fake `BaseLlm`: turn 2's request contains turn 1). Bounded: LRU cap 200 sessions; fresh session past 40 session events (ADK 2.15 compaction needs an LLM summariser, so the cap is deterministic code); per-conversation turn lock. `runner_fn` test seam + `reset_chat_sessions()`. HTTP contract untouched. tests/test_chat_conversation.py: 6 tests pass; full suite 332 passed, 16 skipped; verify.sh PASS 2026-12-27 |
 
 Criteria IDs defined in `planning/phases.md` §Phase B.
 
@@ -85,6 +86,11 @@ them with verdicts. The remaining heuristic-only component is Forensic
 
 
 `/cases/{id}/agents/investigate` (OrchestratorAgent) and the Phase-4 `InvestigationPipeline` agents are **statistical/heuristic implementations** (SQL + frequency analysis + verifier gate) — no LLM calls. The ADK/LLM integration (LlmAgent + LiteLlm→Adaption + tool scoping) is proven in the P0 spike and its tests but is **not wired into any production agent or route**. Chat endpoints are keyword routers, not conversations. Wiring LLM agents into the pipeline (per `docs/AGENT_DESIGN.md` §agent table) requires approval per AGENTS.md ask-first rules (agent tool/model wiring).
+
+**Update (2026-12-27):** the chat sentence above predates Phase B — the chat
+endpoints DO run the LLM root agent when inference is configured (PB-01..PB-06),
+with conversation memory as of PB-06. The pipeline-agents sentence was already
+resolved by Phase A. Kept for history.
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)
 
 ## Criteria status

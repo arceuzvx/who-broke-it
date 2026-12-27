@@ -6,7 +6,8 @@ P6-03: Chat interface for starting investigations and viewing reports.
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from who_broke_it_backend.agents.chat_agent import chat_llm_enabled
@@ -26,10 +27,17 @@ class ChatMessage:
     timestamp: str
 
 
+class ChatMessageBody(BaseModel):
+    """Optional JSON body: {"message": "..."} — query param also accepted."""
+
+    message: str
+
+
 @router.post("/chat/investigate")
 async def chat_start_investigation(
-    message: str,
     db: AsyncDbSession,
+    message: str | None = Query(default=None),
+    body: ChatMessageBody | None = Body(default=None),  # noqa: B008 - FastAPI DI pattern
     user_identity: str = Depends(get_current_user_optional),
 ):
     """P6-03 + Phase B: conversational entry point.
@@ -40,6 +48,12 @@ async def chat_start_investigation(
     degrades to the deterministic keyword router below.
     """
     user_id = user_identity or "anonymous"
+    text = message or (body.message if body else None)
+    if not text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail='Provide a message (JSON body {"message": ...} or ?message=)',
+        )
 
     if chat_llm_enabled():
         from who_broke_it_backend.agents.chat_agent import (
@@ -48,11 +62,11 @@ async def chat_start_investigation(
         )
 
         runner = ChatAgentRunner(db, user_id)
-        reply = await run_chat_bounded(runner, message)
+        reply = await run_chat_bounded(runner, text)
         if reply is not None:
             return {"response": reply, "action": "chat", "llm": True}
 
-    return await _keyword_router(message, user_id, db)
+    return await _keyword_router(text, user_id, db)
 
 
 async def _keyword_router(
@@ -256,8 +270,9 @@ async def get_chat_history(
 @router.post("/chat/case/{case_id}/message")
 async def chat_case_message(
     case_id: int,
-    message: str,
     db: AsyncDbSession,
+    message: str | None = Query(default=None),
+    body: ChatMessageBody | None = Body(default=None),  # noqa: B008 - FastAPI DI pattern
     user_identity: str = Depends(get_current_user_optional),
 ):
     """Phase B: conversational chat scoped to one of the user's cases.
@@ -267,6 +282,7 @@ async def chat_case_message(
     keyword router below.
     """
     user_id = user_identity or "anonymous"
+    text = message or (body.message if body else None)
 
     if chat_llm_enabled():
         from who_broke_it_backend.agents.chat_agent import (
@@ -275,7 +291,7 @@ async def chat_case_message(
         )
 
         runner = ChatAgentRunner(db, user_id, case_id=case_id)
-        reply = await run_chat_bounded(runner, f"[Case #{case_id}] {message}")
+        reply = await run_chat_bounded(runner, f"[Case #{case_id}] {text}")
         if reply is not None:
             return {
                 "response": reply,
@@ -297,4 +313,4 @@ async def chat_case_message(
             detail=f"User {user_id} does not own case {case_id}",
         )
 
-    return await _keyword_router(message, user_id, db, case=case)
+    return await _keyword_router(text or message, user_id, db, case=case)

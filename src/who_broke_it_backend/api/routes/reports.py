@@ -8,7 +8,10 @@ from fastapi import APIRouter, HTTPException, status
 
 from who_broke_it_backend.database.session import DbSession
 from who_broke_it_backend.models.review import Review
-from who_broke_it_backend.services.report_service import generate_investigation_report
+from who_broke_it_backend.services.report_service import (
+    ReportService,
+    generate_investigation_report,
+)
 
 router = APIRouter()
 
@@ -36,6 +39,24 @@ def get_investigation_report(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
+
+
+@router.get("/cases/{case_id}/findings")
+def get_case_findings(case_id: int, db: DbSession):
+    """Findings for a case: verifier verdicts, claim types, evidence citations.
+
+    Reads the persisted Finding rows (written by the investigation pipeline).
+    """
+    try:
+        service = ReportService(db)
+        report = service.generate_report(case_id)
+        return {
+            "case_id": case_id,
+            "findings": report.findings,
+            "total": len(report.findings),
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.get("/cases/{case_id}/report/download")

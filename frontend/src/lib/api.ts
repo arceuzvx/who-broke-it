@@ -248,6 +248,37 @@ export async function getFindings(caseId: string): Promise<Finding[]> {
   return handleResponse<Finding[]>(response);
 }
 
+// Verifier findings for a case (GET /cases/{id}/findings returns {case_id, findings, total})
+export interface CaseFinding {
+  finding_id?: number | string;
+  claim_type?: string;
+  status?: string;
+  verdict?: string;
+  finding_text?: string;
+  statement?: string;
+  support_score?: number;
+  evidence_citations?: Array<number | string>;
+  evidence_ids?: Array<number | string>;
+  alternatives?: string[];
+  verifier_reason?: string;
+}
+
+export interface CaseFindingsResponse {
+  case_id: number | string;
+  findings: CaseFinding[];
+  total?: number;
+}
+
+/**
+ * Get verifier findings for a case
+ */
+export async function getCaseFindings(caseId: string): Promise<CaseFindingsResponse> {
+  const response = await fetch(`${API_BASE_URL}/cases/${caseId}/findings`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<CaseFindingsResponse>(response);
+}
+
 /**
  * Send chat message for a case
  */

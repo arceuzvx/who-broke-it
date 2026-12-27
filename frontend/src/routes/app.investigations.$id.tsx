@@ -5,7 +5,7 @@ export const Route = createFileRoute("/app/investigations/$id")({
   head: ({ params }) =>
     pageHead(
       `Investigation ${params.id}`,
-      "Inspect the timeline, underlying evidence and reviewable findings in Who Broke It.",
+      "Chat through the evidence, upload files and generate synthetic test fixtures in Who Broke It.",
     ),
   component: Page,
 });

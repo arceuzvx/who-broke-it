@@ -125,7 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="px-1 w-full justify-start h-auto"
             >
               <span className="avatar">
-                {product.profile.name
+                {(product.profile?.name ?? "Guest")
                   .split(" ")
                   .map((s) => s[0])
                   .join("")
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {!collapsed && (
                 <>
                   <span className="text-left flex-1">
-                    <span className="block text-[11px]">{product.profile.name}</span>
+                    <span className="block text-[11px]">{(product.profile?.name ?? "Guest")}</span>
                     <span className="block text-[9px] text-subtle mt-1">Security analyst</span>
                   </span>
                   <ChevronsUpDown size={12} />
@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label="Account menu"
               onClick={() => setAccount(true)}
             >
-              <span className="avatar">{product.profile.name.slice(0, 2).toUpperCase()}</span>
+              <span className="avatar">{(product.profile?.name ?? "Guest").slice(0, 2).toUpperCase()}</span>
             </Button>
           </div>
         </header>
@@ -198,7 +198,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <Modal open={account} onClose={() => setAccount(false)} title="Your account">
         <p className="body-copy">
-          {product.profile.name}
+          {(product.profile?.name ?? "Guest")}
           <br />
           <span className="text-sm text-muted-foreground">Demo mode — no authentication required</span>
         </p>
