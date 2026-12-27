@@ -68,7 +68,9 @@ def make_task(case_id: int, params: dict) -> AgentTask:
     )
 
 
-def seeded_behavioural_agent(db_session, case_id: int, evidence_id: int) -> BehaviouralAgent:
+def seeded_behavioural_agent(
+    db_session, case_id: int, evidence_id: int
+) -> BehaviouralAgent:
     """Agent pre-seeded with a deterministic heuristic response to interpret."""
     agent = BehaviouralAgent(db_session)
     canned = {
@@ -103,14 +105,14 @@ def test_serialise_facts_truncates_large_blocks():
 
 
 def test_parse_llm_json_tolerates_fences_and_think():
-    text = "<think\nhidden reasoning\n/think\n```json\n{\"a\": 1}\n```"
+    text = '<think\nhidden reasoning\n/think\n```json\n{"a": 1}\n```'
     assert parse_llm_json(text) == {"a": 1}
 
 
 def test_parse_llm_json_prefers_last_balanced_object():
     """Reasoning models emit thinking-with-braces before the final answer."""
     text = (
-        'Thinking Process:\n'
+        "Thinking Process:\n"
         '1. Analyse the request: {"constraint": "exact"}\n'
         '2. The counts are {"count": 1, "nested": {"x": 2}}\n'
         'Final answer: {"behavioural_patterns": ["final"], "confidence_score": 0.7}\n'
@@ -145,9 +147,7 @@ async def test_behavioural_llm_interprets_and_clamps(db_session, case_with_evide
     )
     assert response.llm_interpreted is True
     assert response.model_name == "test-model"
-    assert response.behavioural_patterns == [
-        "LLM-authored pattern citing evt evidence"
-    ]
+    assert response.behavioural_patterns == ["LLM-authored pattern citing evt evidence"]
     assert response.confidence_score == 0.9
     assert response.evidence_ids == [evidence.id]
 
@@ -167,7 +167,9 @@ def BehaviouralAnalysisResponseStub(agent, case, evidence):
 
 
 @pytest.mark.asyncio
-async def test_behavioural_falls_back_on_garbage_llm_output(db_session, case_with_evidence):
+async def test_behavioural_falls_back_on_garbage_llm_output(
+    db_session, case_with_evidence
+):
     _, evidence = case_with_evidence
     agent = BehaviouralAgent(db_session)
     agent.llm_runner = fake_runner("this is not json at all")
@@ -197,7 +199,9 @@ async def test_behavioural_falls_back_on_runner_failure(db_session, case_with_ev
 
 
 @pytest.mark.asyncio
-async def test_behavioural_without_runner_stays_heuristic(db_session, case_with_evidence):
+async def test_behavioural_without_runner_stays_heuristic(
+    db_session, case_with_evidence
+):
     _, evidence = case_with_evidence
     agent = BehaviouralAgent(db_session)  # no llm_runner
 
@@ -218,8 +222,10 @@ async def test_skeptic_llm_challenges_claim(db_session, case_with_evidence):
         {
             "is_valid": False,
             "contradictions": [
-                ("Claim asserts compromise but the evidence shows a single "
-                 "failed login; overreach.")
+                (
+                    "Claim asserts compromise but the evidence shows a single "
+                    "failed login; overreach."
+                )
             ],
             "alternative_explanations": ["Benign retry after typo"],
             "confidence_score": 0.7,
@@ -256,13 +262,19 @@ def SkepticValidationResponseStub(request):
 
 
 @pytest.mark.asyncio
-async def test_attack_path_llm_filters_invalid_techniques(db_session, case_with_evidence):
+async def test_attack_path_llm_filters_invalid_techniques(
+    db_session, case_with_evidence
+):
     _case, evidence = case_with_evidence
     agent = AttackPathAgent(db_session)
     agent.llm_runner = fake_runner(
         {
             "mitre_techniques": [
-                {"technique_id": "T1078", "name": "Valid Accounts", "rationale": "login events"},
+                {
+                    "technique_id": "T1078",
+                    "name": "Valid Accounts",
+                    "rationale": "login events",
+                },
                 {"technique_id": "NOT-MITRE", "name": "bad", "rationale": "drop me"},
             ],
             "narrative": "Chain: failed logins then privileged access.",
@@ -270,9 +282,7 @@ async def test_attack_path_llm_filters_invalid_techniques(db_session, case_with_
             "evidence_ids": [evidence.id],
         }
     )
-    response = await agent._maybe_llm_interpret(
-        AttackPathResponseStub(evidence)
-    )
+    response = await agent._maybe_llm_interpret(AttackPathResponseStub(evidence))
     assert response.llm_interpreted is True
     assert [t["technique_id"] for t in response.mitre_techniques] == ["T1078"]
     assert response.rationale.startswith("Chain:")

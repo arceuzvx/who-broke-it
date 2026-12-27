@@ -292,7 +292,9 @@ class InvestigationPipeline:
         # evidence the agents cited. Findings are plain strings from the
         # heuristic/LLM stages; evidence IDs come from the agent runs.
         findings_so_far = self._stage_findings
-        evidence_so_far = sorted({eid for ids in self._stage_evidence_ids for eid in ids})
+        evidence_so_far = sorted(
+            {eid for ids in self._stage_evidence_ids for eid in ids}
+        )
         claim_text = "; ".join(findings_so_far)[:2000] or "No findings to challenge"
 
         while iteration < self.max_skeptic_iterations:
