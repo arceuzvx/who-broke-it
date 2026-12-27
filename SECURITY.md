@@ -29,6 +29,15 @@ Attackers control strings that end up in logs: user agents, commit messages, use
 
 ## 3. Agent permissions and ADK guardrails
 
+> **Phase A addition (2026-12-27):** LLM-backed agents (Behavioural, Attack
+> Path, Skeptic) inherit the same guardrails with concrete enforcement:
+> read-only SELECT tools allowlisted per role; `case_id` from session state via
+> `before_tool_callback` (model-controlled case IDs are overridden); one
+> bounded call per stage (240s); LLM output clamped (evidence IDs restricted to
+> the deterministic set, confidence ≤ 0.9); on any failure the heuristic result
+> stands. The verifier gate is untouched — an LLM still cannot mark anything
+> `verified`.
+
 - Each agent has an explicit tool allowlist in code. Adding a tool needs approval (see `AGENTS.md`).
 - Tools are read-only and case-scoped. A `before_tool_callback` MUST overwrite or reject `case_id` using the session state value; the model's arguments are never trusted for scoping.
 - Every `LlmAgent` MUST set `model` explicitly through the model factory. A test fails the build if any agent lacks one (ADK would otherwise fall back to a Gemini default).

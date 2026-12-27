@@ -110,6 +110,26 @@ Timeline assumption: about four weeks remain in the fellowship (confirm the real
 
 ---
 
+## Phase A — LLM agent wiring (owner-approved addition, 2026-12-27)
+
+**Objective:** the served agents interpret deterministic facts with Adaption
+LLMs while every gate stays code. Forensic remains deterministic (owner
+decision — the facts layer).
+
+| ID | Acceptance criterion |
+|---|---|
+| PA-01 | Behavioural, Attack Path and Skeptic have an LLM interpretation layer over their deterministic facts; Forensic stays heuristic; findings carry `llm_interpreted` + `model_name` |
+| PA-02 | LLM runners are per-role models via the factory; tools are read-only, allowlisted per role, case-scoped via `before_tool_callback` (`case_id` from session state, never model output) |
+| PA-03 | Bounded: one call per stage with a hard timeout; graceful degradation on missing key/failure — the heuristic result stands; no silent model substitution |
+| PA-04 | The verifier gate is unchanged: only code sets `verified`; LLM output is clamped (evidence IDs ⊆ deterministic set, confidence ≤ 0.9) |
+| PA-05 | `POST /cases/{id}/investigate` runs the real pipeline and surfaces per-agent `error`, `llm_interpreted`, `model_name` in the trail |
+| PA-06 | Unit tests inject fakes (no network); suite + CI green |
+
+**Cut line:** if the LLM path misbehaves, the heuristic path ships — it is the
+default whenever no API key is configured.
+
+---
+
 ## Stretch (only if Phases 0–7 are done)
 
 CloudTrail S3 import and GitHub audit API connector (read-only, per `SECURITY.md`); entity relationship graph (P3-X1); recommendation-only remediation agent (propose, never execute).
@@ -119,3 +139,5 @@ CloudTrail S3 import and GitHub audit API connector (read-only, per `SECURITY.md
 | Date | Change | Approved by |
 |---|---|---|
 | 2026-12-05 | Re-cut from 8 horizontal phases into vertical slices; status marks removed (moved to `status.md`); Phase 3 reduced to 3 tables; Attribution agent renamed Attack Path; auth and DB immutability pulled forward | pending |
+| 2026-12-27 | Added Phase A (LLM agent wiring): Behavioural/Attack-Path/Skeptic interpret deterministic facts via Adaption LLMs; Forensic stays deterministic (owner decision); verifier gate unchanged; heuristic path is the fallback | project owner (in session) |
+| 2026-12-27 | Added schema-mapper layer (see SECURITY.md §1 + AGENTS.md rule 2 amendment): LLM proposes declarative normalisation mappings for unknown schemas; human approval gate; deterministic executor applies | project owner (in session) |

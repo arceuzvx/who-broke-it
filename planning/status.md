@@ -5,9 +5,9 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0 (COMPLETE), Phase 3 (COMPLETE), Phase 4 (COMPLETE), Phase 5 (COMPLETE — P5-04 closed as a documented finding: baseline stays), Phase 6 (COMPLETE), Phase 7 (COMPLETE), Deployment (NEW, see below)
-- **Task in progress:** Docker + CI + secret scanning COMPLETE and smoke-tested; all carried-over verification debt cleared. Next: staging deployment or stretch features
-- **Last verified run:** 2026-12-27 | git SHA: 7536789 | dirty files: 30+ (training pipeline, deployment, docs — uncommitted per user instruction) | ruff: PASS | format: PASS (135 files) | pytest: 286 passed, 16 skipped | alembic: migrations verified end-to-end in Docker compose smoke test (local alembic step still skips: no local Postgres) | secret scan: **gitleaks 8.28.0 — no leaks found** | RESULT: PASS
+- **Phase:** 0, 3, 4, 5, 6, 7 COMPLETE; Phase A (LLM agent wiring) COMPLETE; Schema Mapper layer COMPLETE. Next: findings end-to-end (#3), chat agent (#2)
+- **Known gaps:** findings are emitted as strings and NOT persisted as `Finding` rows (reports show none from investigations — findings end-to-end is the next work item); attack-path `path_events` empty despite correlations existing (deterministic-layer question); Skeptic `validation_type` string fixed
+- **Last verified run:** 2026-12-27 | ruff PASS | format PASS | pytest 324 passed, 16 skipped | alembic head `p8_schema_mappings` (verified on real Postgres) | gitleaks: no leaks | CI run 8 (8eee94b): all jobs success
 - **Alembic head:** `p3_correlation_engine_complete` (migration now verified on real Postgres via Docker)
 
 ## Deployment (added 2026-12-27, approved by user in-session)
@@ -22,6 +22,19 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 | Secret scanning real | gitleaks 8.28.0 local + `.gitleaks.toml` (doc placeholders allowlisted); `no leaks found` across 26 commits |
 | Live end-to-end smoke test (2026-12-27) | register → case → file upload (multipart) → normalise (7 events, 4 entities) → correlate (20 correlations, 3 relationships) → report (timeline verified, SHA-256 evidence inventory) → stack healthy |
 | Integration bugs found and fixed by the live test | (1) evidence file-upload endpoint used nonexistent model fields (`content`/`sha256` → `content_text`/`sha256_hash`) — never run against a real DB before; (2) correlation/agent routes injected a sync Session where the engine is async-session-native — added `get_async_db`/`AsyncDbSession`, ported correlation services (`event_linker`, `sequence_detector`, engine internals) to consistent async-session usage with the full suite green; (3) engine read `.get()` off the `EntityGraphResult` dataclass; (4) report routes took `case_id: str` (VARCHAR cast failed vs integer column) → `int`; (5) `pyjwt` undeclared (fixed earlier same day) |
+
+## Phase A — LLM agent wiring (COMPLETE 2026-12-27, owner-approved addition)
+
+| ID | Status | Evidence |
+|---|---|---|
+| PA-01 | VERIFIED | `agents/llm_support.py` + `_maybe_llm_interpret` in behavioural/attack_path/skeptic agents; `llm_interpreted` + `model_name` on all three response schemas and on `AgentTaskResult`; forensic untouched. Live run 2026-12-27: behavioural/attack-path/skeptic `llm: True` via `qwen3.5-397b` |
+| PA-02 | VERIFIED | Runners built per run via `model_factory.get_model(role)`; tools `get_case_events` / `get_case_correlations` / `get_evidence_excerpt` (SELECT-only); `scope_tool_args` enforces case scoping from session state (pattern from the P0 spike); per-agent tool allowlists in `InvestigationPipeline._wire_llm_runners` |
+| PA-03 | VERIFIED | `run_bounded` hard timeout 240s; `llm_enabled()` gates on API key; graceful fallback proven live (timeout → heuristic result, `llm_interpreted=False`, pipeline still completed); `model_name` recorded per result |
+| PA-04 | VERIFIED | Verifier gate untouched (code-only `verified`); `clamp_evidence_ids` (hallucinated IDs dropped — tested), `clamp_confidence` (≤ 0.9 — tested); prompt-injection corpus still passing |
+| PA-05 | VERIFIED | `/cases/{id}/investigate` replaced the placeholder with `InvestigationPipeline.run_investigation()`; agent trail includes `error`, `llm_interpreted`, `model_name` per agent (3 live runs used to prove it) |
+| PA-06 | VERIFIED | tests/test_llm_agents.py: 12 tests (fakes injected, zero network — clamping, garbage output, runner failure, no-runner heuristic path, injection survival); full suite 324 passed; CI run 8 (8eee94b): test/security/docker all success |
+
+Criteria IDs defined in `planning/phases.md` §Phase A.
 
 ## Schema Mapper layer (COMPLETE 2026-12-27, design approved by project owner)
 
@@ -134,11 +147,12 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 ## Next recommended task
 
-1. **Wire LLM agents into the investigation pipeline** (needs approval per ask-first): Behavioural/Forensic/Attack-Path/Skeptic agents get an `LlmAgent` via the existing model factory (`ADAPTION_MODEL_*` roles, allowlisted tools, case-scoped callbacks) alongside their statistical tools; expose the pipeline on `/cases/{id}/investigate` with `agent_runs` in the response
-2. **Real chat agent** on top of the wired pipeline (root chat agent per AGENT_DESIGN, replacing the keyword router)
-3. **Deploy to a real staging host** — image and stack are build-tested; wire a registry, deploy, run eval scenarios against it
-4. **Monitoring baseline** — structured logs + health/metrics scrape for the deployed app
-5. **Stretch features** (all phases complete): CloudTrail S3 import, GitHub audit connector, entity relationship graph (P3-X1), recommendation-only remediation agent
+1. **Findings end-to-end (#3)** — agents emit structured findings (claim_type, statement, evidence_ids, alternatives); verifier gates them; pipeline persists `Finding` rows; reports show verified/unsupported/contradicted with citations (currently reports show none from investigations)
+2. **Chat agent (#2)** — root chat agent over the wired pipeline (owner priority)
+3. **Behavioural motive layer** — UBA-style baseline facts via the schema mapper; hedged motive hypotheses in the LLM layer
+4. **Deploy to staging** — parked until the owner plans it
+5. **Stretch** — CloudTrail S3 import, GitHub audit connector, entity graph (P3-X1), remediation agent
+6. **Process note (owner instruction, 2026-12-27):** never commit or push without asking the owner first — this rule is now part of the workflow below
 
 ## v1 fine-tune finding (2026-12-27)
 

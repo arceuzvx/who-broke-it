@@ -83,6 +83,7 @@ scripts/verify.sh
 3. Run `scripts/verify.sh` and paste its output summary. Never type test counts by hand.
 4. Update `planning/status.md`: acceptance-criteria rows touched (with evidence), discrepancies, next task. Update `planning/phases.md` only for an approved scope change.
 5. Anything uncertain about security goes in `SECURITY_NOTES.md` with the question.
+6. **Never `git commit` or `git push` without the owner's explicit approval for that specific change** (owner instruction, 2026-12-27). Updates and evidence live in the working tree until the owner says commit.
 
 ## Ask first
 
