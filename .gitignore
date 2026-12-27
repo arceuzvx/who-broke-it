@@ -66,12 +66,17 @@ training/models/*.safetensors
 
 # =============================================================================
 # Models, datasets, and runtime state (SECURITY: not for publication)
-# Training/eval data and model artifacts are intentionally untracked so they
-# cannot be stolen and re-used. Provenance lives in models/REGISTRY.md.
+# Generated training/eval data and model artifacts are intentionally untracked
+# so they cannot be stolen and re-used. Provenance lives in models/REGISTRY.md.
+# EXCEPTION: the hand-authored hold-out SOURCE (skeptic_holdout_v2_source.json)
+# MUST be tracked - it is the eval-integrity artifact (SECURITY.md: "built by
+# hand, never passes through a generation tool") and is what makes the
+# train/hold-out split auditable. Its generated .jsonl stays untracked.
 # =============================================================================
 who_broke_it.db
 *.tgz
 training/pipeline_state.json
 training/datasets/*.jsonl
 training/datasets/skeptic_holdout_v2_source.json
+!training/datasets/skeptic_holdout_v2_source.json
 training/eval/*.jsonl

@@ -44,9 +44,12 @@ actors; exfiltration claims require a recorded transfer event).
 - **Split by scenario family, never by row:** the hold-out is a separate,
   hand-authored set; the generated training rows never mix with it.
 - **Hand-built hold-out, untouched by generation tools:** the hold-out content is
-  written by hand in `skeptic_holdout_v2_source.json`. The build script only
-  formats those rows with the same prompt builder used for training rows; it
-  generates no hold-out content.
+  written by hand in `skeptic_holdout_v2_source.json`, which is **tracked in the
+  repository** (an exception to the data-artifact ignore policy — it is the
+  auditable eval-integrity artifact). The build script only formats those rows
+  with the same prompt builder used for training rows; it generates no hold-out
+  content. The *generated* `.jsonl` files (training sets, formatted hold-out)
+  remain untracked by policy.
 - **Disjoint instances:** hold-out rows use principals (`user:zoe`, `user:kate`,
   `svc:indexer`, `role:NetOps`, ...), IPs (`192.0.2.0/24`, `198.51.100.200+`) and
   dates (2025-02-10) disjoint from the training pools.
