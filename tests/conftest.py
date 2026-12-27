@@ -78,3 +78,25 @@ def client(db_session):
     app.dependency_overrides = {get_db: override_get_db}
     yield TestClient(app)
     app.dependency_overrides = {}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _app_async_db_schema():
+    """Create the schema on the app's default async engine too.
+
+    Async routes (chat, correlation, agents) use get_async_db, whose engine
+    points at settings.database_url - separate from the sync test engine.
+    Without this, async routes see a database without tables.
+    """
+    import asyncio
+
+    from who_broke_it_backend.database import session as db_session_mod
+    from who_broke_it_backend.database.connection import Base
+
+    engine = db_session_mod._async_engine
+
+    async def _create():
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+    asyncio.run(_create())

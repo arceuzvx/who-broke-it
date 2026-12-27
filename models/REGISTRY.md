@@ -27,6 +27,7 @@ Models are configured per-agent role via environment variables:
 | `ADAPTION_MODEL_SKEPTIC` | Skeptic | `qwen3.5-397b` | Challenges inferences |
 | `ADAPTION_MODEL_TEST` | Test | `qwen3.5-397b` | Integration tests |
 | `ADAPTION_MODEL_SCHEMA_MAPPER` | Schema Mapper | `qwen3.5-397b` | Proposes normalisation mappings for unknown data schemas (one call per schema; human-approved; never in the per-record path) |
+| `ADAPTION_MODEL_CHAT` | Chat (root agent) | `qwen3.5-397b` | Conversational entry point with ownership-scoped tools (create/list cases, run investigations, read findings) |
 
 ## Configuration Location
 

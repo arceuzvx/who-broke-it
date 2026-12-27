@@ -16,6 +16,30 @@ The judge-facing line: *the model narrates and proposes; it doesn't invent the p
 
 ## 2.1 LLM interpretation layer (Phase A, 2026-12-27)
 
+> **Phase B note (2026-12-27):** the root chat agent is implemented
+> (`agents/chat_agent.py`, role `chat`) with ownership-scoped tools:
+> `create_case` (owner = session user), `list_my_cases`, `get_case_findings`
+> (verifier verdicts + evidence links, ownership-checked), `run_investigation`
+> (ownership-checked, runs the full pipeline). The `/chat/*` endpoints use it
+> when inference is configured and fall back to the deterministic keyword
+> router otherwise.
+>
+> **ADK tool lesson:** a `BaseTool` subclass without an overridden
+> `_get_declaration()` is invisible to the model (the base returns `None`) —
+> the P0 spike's tool had the same latent issue. Chat tools therefore use
+> `FunctionTool(func=...)` wrappers, which generate declarations from the
+> function signatures. Chat tools do not use `before_tool_callback` case
+> injection: ownership is enforced inside each tool's DB query, so a
+> model-supplied `case_id` is filtered by the owner check.
+
+> **Phase B note (2026-12-27):** the root chat agent is implemented
+> (`agents/chat_agent.py`, role `chat`) with ownership-scoped tools:
+> `create_case` (owner = session user), `list_my_cases`, `get_case_findings`
+> (persists-verifier-verdicts + evidence links, ownership-checked),
+> `run_investigation` (ownership-checked, runs the full pipeline). The
+> `/chat/*` endpoints use it when inference is configured and fall back to the
+> deterministic keyword router otherwise.
+
 **Owner-approved design:** facts from deterministic code, interpretation by the
 model, gates stay code-only.
 

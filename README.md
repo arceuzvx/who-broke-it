@@ -2,19 +2,57 @@
 
 An evidence-first incident investigation platform. **Deterministic code computes facts** (events, timelines, correlations). **LLM agents interpret those facts.** **A verifier gate checks every claim against raw evidence** before it can appear in a report as supported.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Evidence upload<br/>(SHA-256, immutable)"] --> B["Normalisation<br/>(known formats + LLM schema-mapper<br/>for unknown schemas, human-approved)"]
+    B --> C["Deterministic correlation<br/>(timeline · typed correlations ·<br/>entity graph · sequence rules)"]
+    C --> D["Agent pipeline<br/>Behavioural (LLM) ⟂ Forensic (deterministic)<br/>→ Attack Path (LLM) → Skeptic ×2 (LLM)"]
+    D --> E["🛡️ Verifier gate (code)<br/>verified / unsupported / contradicted"]
+    E --> F["Report + persisted findings<br/>(evidence citations, review workflow)"]
+    G["💬 Chat agent"] --> D
+    G --> F
+```
+
+Full diagrams (as-built vs planned, incl. the future visual attack-path
+layer): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+**Principles:** deterministic code computes facts · LLM agents interpret
+them · a code-only verifier gate decides what is `verified` · every finding
+cites evidence IDs · no person/threat-actor attribution · no exfiltration
+claims without a recorded transfer event · the LLM never self-approves.
+
+## Status
+
+- **Working end-to-end** (verified live): upload → normalise (incl. LLM
+  schema-mapper for unknown schemas) → correlate → multi-agent
+  investigation with LLM interpretation → verifier gate → persisted,
+  evidence-cited findings → report; conversational chat entry point with
+  ownership-scoped tools.
+- **In progress / planned:** behavioural motive layer (UBA baselines via
+  the schema mapper), visual attack-path layer, staging deploy + monitoring,
+  read-only connectors (CloudTrail S3, GitHub audit).
+
 ## Monorepo Structure
 
 ```
 who-broke-it/
 ├── frontend/          # React + TypeScript UI (Vite, Bun)
-│   ├── src/
-│   ├── package.json
-│   └── ...
-├── backend/           # Python FastAPI backend (UV, PostgreSQL)
-│   ├── src/
-│   ├── pyproject.toml
-│   └── ...
-└── ...
+├── src/               # Backend: FastAPI + agents (this package)
+│   └── who_broke_it_backend/
+│       ├── agents/        # chat agent, pipeline, verifier gate, LLM support
+│       ├── api/routes/    # auth, cases, evidence, reports, chat, schema-mappings
+│       ├── services/      # evidence, correlation, ingestion (schema mapper), report
+│       └── ...
+├── alembic/           # migrations (head: p8_schema_mappings)
+├── docs/              # ARCHITECTURE.md, AGENT_DESIGN.md, DATA_FLOWS.md
+├── training/          # skeptic dataset builder + fine-tune pipeline + eval harness
+├── planning/          # phases.md (scope), status.md (evidence), security-ledger.md
+├── tests/             # 325+ tests
+├── Dockerfile         # runtime image (non-root, migrations on boot)
+├── docker-compose.yml # app + Postgres 16
+└── .github/workflows/ # CI: ruff, pytest (Postgres), gitleaks, pip-audit, build
 ```
 
 ## Quick Start

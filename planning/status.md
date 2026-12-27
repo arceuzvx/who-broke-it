@@ -36,6 +36,18 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 Criteria IDs defined in `planning/phases.md` §Phase A.
 
+## Phase B — chat agent (COMPLETE 2026-12-27, owner-approved addition)
+
+| ID | Status | Evidence |
+|---|---|---|
+| PB-01 | VERIFIED | `agents/chat_agent.py`: root chat agent (role `chat`, `ADAPTION_MODEL_CHAT`) with ownership-scoped tools: create_case (owner = session user), list_my_cases, get_case_findings (verifier verdicts + evidence links), run_investigation (full pipeline) |
+| PB-02 | VERIFIED | Tools are `FunctionTool` wrappers (ADK declarations auto-generated; a BaseTool subclass without `_get_declaration` is invisible to the model — the P0 spike had the same latent issue, noted in AGENT_DESIGN §2.1) |
+| PB-03 | VERIFIED | `/chat/investigate` + `/chat/case/{id}/message` run the agent when inference is configured and fall back to the deterministic keyword router otherwise; case-scoped ownership enforced (403 on other users' cases) |
+| PB-04 | VERIFIED | Live: chat called list_my_cases + get_case_findings and summarised case 1's findings with verdicts and evidence IDs verbatim; bounded (240s); graceful fallback on failure |
+| PB-05 | VERIFIED | tests/test_chat_api.py ported to the async fixture with dependency overrides + offline gate; tests/test_llm_agents.py offline; full suite 326 passed |
+
+Criteria IDs defined in `planning/phases.md` §Phase B.
+
 ## Schema Mapper layer (COMPLETE 2026-12-27, design approved by project owner)
 
 LLM writes the mapping, deterministic code applies it — enabling arbitrary future
@@ -167,12 +179,10 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 
 ## Next recommended task
 
-1. **Findings end-to-end (#3)** — agents emit structured findings (claim_type, statement, evidence_ids, alternatives); verifier gates them; pipeline persists `Finding` rows; reports show verified/unsupported/contradicted with citations (currently reports show none from investigations)
-2. **Chat agent (#2)** — root chat agent over the wired pipeline (owner priority)
-3. **Behavioural motive layer** — UBA-style baseline facts via the schema mapper; hedged motive hypotheses in the LLM layer
-4. **Deploy to staging** — parked until the owner plans it
-5. **Stretch** — CloudTrail S3 import, GitHub audit connector, entity graph (P3-X1), remediation agent
-6. **Process note (owner instruction, 2026-12-27):** never commit or push without asking the owner first — this rule is now part of the workflow below
+1. **Behavioural motive layer** — UBA-style baseline facts via the schema mapper; hedged motive hypotheses in the LLM layer
+2. **Deploy to staging** — parked until the owner plans it
+3. **Stretch** — CloudTrail S3 import, GitHub audit connector, entity graph (P3-X1), remediation agent
+4. **Process note (owner instruction, 2026-12-27):** never commit or push without asking the owner first — this rule is now part of the workflow below
 
 ## v1 fine-tune finding (2026-12-27)
 

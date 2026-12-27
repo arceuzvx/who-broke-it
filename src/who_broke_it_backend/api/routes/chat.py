@@ -4,11 +4,13 @@ P6-03: Chat interface for starting investigations and viewing reports.
 """
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
-from who_broke_it_backend.database.session import DbSession
+from who_broke_it_backend.agents.chat_agent import chat_llm_enabled
+from who_broke_it_backend.database.session import AsyncDbSession
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.services.auth import get_current_user_optional
 
@@ -25,24 +27,85 @@ class ChatMessage:
 
 
 @router.post("/chat/investigate")
-def chat_start_investigation(
+async def chat_start_investigation(
     message: str,
-    user_identity: str = "anonymous",  # Placeholder until auth
-    db: DbSession = Depends,
+    db: AsyncDbSession,
+    user_identity: str = Depends(get_current_user_optional),
 ):
-    """P6-03: Chat entry point for starting investigations.
+    """P6-03 + Phase B: conversational entry point.
 
-    Accepts natural language queries and:
-    - Creates new investigation cases
-    - Returns case ID for follow-up
-    - Provides initial guidance
-
-    Example messages:
-    - "Investigate suspicious login activity for user bob"
-    - "Start investigation for case #123"
-    - "Show me the report for case #456"
+    With Adaption inference configured, this runs the root chat agent — an
+    LLM with narrow, ownership-scoped tools (create cases, list cases, run
+    investigations, read evidence-cited findings). Without an API key it
+    degrades to the deterministic keyword router below.
     """
+    user_id = user_identity or "anonymous"
+
+    if chat_llm_enabled():
+        from who_broke_it_backend.agents.chat_agent import (
+            ChatAgentRunner,
+            run_chat_bounded,
+        )
+
+        runner = ChatAgentRunner(db, user_id)
+        reply = await run_chat_bounded(runner, message)
+        if reply is not None:
+            return {"response": reply, "action": "chat", "llm": True}
+
+    return await _keyword_router(message, user_id, db)
+
+
+async def _keyword_router(
+    message: str,
+    user_identity: str,
+    db: AsyncDbSession,
+    case: Case | None = None,
+) -> dict[str, Any]:
+    """Deterministic fallback router (no LLM configured)."""
     message_lower = message.lower()
+
+    # Case-scoped branches (when the message belongs to a case)
+    if case is not None:
+        if "summary" in message_lower or "what happened" in message_lower:
+            return {
+                "response": (
+                    f"Case #{case.id}: {case.name}. Status: {case.status}. "
+                    "Use GET /cases/{id}/report for the full evidence-backed report."
+                ),
+                "action": "case_summary",
+                "case_id": case.id,
+                "suggested_actions": ["view_report", "view_findings", "view_timeline"],
+            }
+        if "finding" in message_lower or "conclusion" in message_lower:
+            return {
+                "response": (
+                    f"Findings for case #{case.id} are available via "
+                    "GET /cases/{id}/report (verifier verdicts and evidence "
+                    "citations included)."
+                ),
+                "action": "view_findings",
+                "case_id": case.id,
+            }
+        if "evidence" in message_lower or "upload" in message_lower:
+            return {
+                "response": (
+                    "Upload evidence with POST /cases/{id}/evidence (multipart "
+                    "file). It is hashed, stored immutably, and normalised — "
+                    "unknown schemas go through the schema-mapper approval flow."
+                ),
+                "action": "upload_evidence",
+                "case_id": case.id,
+            }
+        if "investigat" in message_lower:
+            return {
+                "response": (
+                    f"Run POST /cases/{case.id}/investigate to execute the "
+                    "pipeline (behavioural, forensic, attack path, skeptic, "
+                    "verifier). Findings are persisted and appear in the report."
+                ),
+                "action": "run_investigation",
+                "case_id": case.id,
+            }
 
     # Check if user wants to see a report
     if "report" in message_lower and "case" in message_lower:
@@ -70,9 +133,7 @@ def chat_start_investigation(
         if case_match:
             case_id = case_match.group(1)
             # Check if case exists
-            case = db.execute(
-                select(Case).where(Case.id == int(case_id))
-            ).scalar_one_or_none()
+            case = await db.get(Case, int(case_id))
 
             if case:
                 return {
@@ -107,8 +168,8 @@ def chat_start_investigation(
         status="open",
     )
     db.add(case)
-    db.commit()
-    db.refresh(case)
+    await db.commit()
+    await db.refresh(case)
 
     return {
         "response": f"Investigation started! Case #{case.id} created. You can now upload evidence and run the investigation pipeline.",
@@ -125,17 +186,19 @@ def chat_start_investigation(
 
 
 @router.get("/chat/cases")
-def chat_list_cases(
-    user_identity: str = "anonymous",
+async def chat_list_cases(
+    db: AsyncDbSession,
+    user_identity: str = Depends(get_current_user_optional),
     limit: int = 10,
-    db: DbSession = Depends,
 ):
     """P6-03: List cases accessible to the user.
 
     Returns cases scoped to user's identity.
     Currently returns all cases (auth deferred to Phase 7).
     """
-    result = db.execute(select(Case).order_by(Case.created_at.desc()).limit(limit))
+    result = await db.execute(
+        select(Case).order_by(Case.created_at.desc()).limit(limit)
+    )
     cases = result.scalars().all()
 
     return {
@@ -155,10 +218,10 @@ def chat_list_cases(
 
 
 @router.get("/chat/case/{case_id}")
-def get_chat_history(
+async def get_chat_history(
     case_id: int,
+    db: AsyncDbSession,
     user_identity: str = Depends(get_current_user_optional),
-    db: DbSession = Depends,
 ):
     """Get chat history for a case.
 
@@ -171,7 +234,7 @@ def get_chat_history(
         Chat messages (placeholder - in production would load from DB)
     """
     # Verify case exists and user owns it
-    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+    case = await db.get(Case, case_id)
 
     if not case:
         raise HTTPException(
@@ -191,71 +254,47 @@ def get_chat_history(
 
 
 @router.post("/chat/case/{case_id}/message")
-def chat_case_message(
+async def chat_case_message(
     case_id: int,
     message: str,
+    db: AsyncDbSession,
     user_identity: str = Depends(get_current_user_optional),
-    db: DbSession = Depends,
 ):
-    """P6-03: Send a message about a specific case.
+    """Phase B: conversational chat scoped to one of the user's cases.
 
-    Provides contextual chat about an investigation.
+    With Adaption inference configured, this runs the root chat agent with
+    case context. Without an API key it degrades to the deterministic
+    keyword router below.
     """
-    # Verify case exists
-    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+    user_id = user_identity or "anonymous"
 
+    if chat_llm_enabled():
+        from who_broke_it_backend.agents.chat_agent import (
+            ChatAgentRunner,
+            run_chat_bounded,
+        )
+
+        runner = ChatAgentRunner(db, user_id, case_id=case_id)
+        reply = await run_chat_bounded(runner, f"[Case #{case_id}] {message}")
+        if reply is not None:
+            return {
+                "response": reply,
+                "action": "chat",
+                "case_id": case_id,
+                "llm": True,
+            }
+
+    # Keyword router fallback
+    case = await db.get(Case, case_id)
     if not case:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Case {case_id} not found",
         )
-
-    # Check ownership
-    if case.owner_id != user_identity:
+    if case.owner_id != user_id and case.owner_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"User {user_identity} does not own case {case_id}",
+            detail=f"User {user_id} does not own case {case_id}",
         )
 
-    message_lower = message.lower()
-
-    # Handle different query types
-    if "summary" in message_lower or "what happened" in message_lower:
-        return {
-            "response": f"Case #{case_id}: {case.name}. Status: {case.status}. Use /cases/{case_id}/report for full details.",
-            "case_id": case_id,
-            "suggested_actions": ["view_report", "view_findings", "view_timeline"],
-        }
-
-    elif "finding" in message_lower or "conclusion" in message_lower:
-        return {
-            "response": f"To view findings for case #{case_id}, use GET /cases/{case_id}/findings or GET /cases/{case_id}/report",
-            "case_id": case_id,
-            "suggested_actions": ["view_findings", "view_report"],
-        }
-
-    elif "evidence" in message_lower or "upload" in message_lower:
-        return {
-            "response": f"To upload evidence for case #{case_id}, use POST /cases/{case_id}/evidence with your evidence data.",
-            "case_id": case_id,
-            "suggested_actions": ["upload_evidence"],
-        }
-
-    elif "investigate" in message_lower or "run" in message_lower:
-        return {
-            "response": f"To run the investigation pipeline for case #{case_id}, use POST /cases/{case_id}/investigate. This will analyze all evidence and generate findings.",
-            "case_id": case_id,
-            "suggested_actions": ["run_investigation"],
-        }
-
-    else:
-        return {
-            "response": f"I can help you with case #{case_id}. Try asking about: summary, findings, evidence, or running the investigation.",
-            "case_id": case_id,
-            "suggested_actions": [
-                "view_summary",
-                "view_findings",
-                "upload_evidence",
-                "run_investigation",
-            ],
-        }
+    return await _keyword_router(message, user_id, db, case=case)

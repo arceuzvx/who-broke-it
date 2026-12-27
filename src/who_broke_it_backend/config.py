@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     adaption_model_skeptic: str = "qwen3.5-397b"
     adaption_model_test: str = "qwen3.5-397b"
     adaption_model_schema_mapper: str = "qwen3.5-397b"
+    adaption_model_chat: str = "qwen3.5-397b"
 
     # Job processing
     job_poll_interval_seconds: int = 5

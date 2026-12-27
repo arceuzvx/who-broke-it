@@ -6,6 +6,14 @@ from fastapi.testclient import TestClient
 from who_broke_it_backend.models.case import Case
 
 
+@pytest.fixture(autouse=True)
+def _offline_chat(monkeypatch):
+    """Force deterministic chat behaviour: no real LLM calls in these tests."""
+    from who_broke_it_backend.config import settings
+
+    monkeypatch.setattr(settings, "adaption_api_key", "", raising=False)
+
+
 class TestAuthEndpoints:
     """Test authentication endpoints."""
 

@@ -130,6 +130,24 @@ default whenever no API key is configured.
 
 ---
 
+## Phase B — chat agent (owner-approved addition, 2026-12-27)
+
+**Objective:** a conversational entry point that can create cases, run
+investigations, and answer with evidence-cited findings — grounded in tool
+output, never inventing cases or claims.
+
+| ID | Acceptance criterion |
+|---|---|
+| PB-01 | Root chat agent (`ADAPTION_MODEL_CHAT` role) with narrow, ownership-scoped tools: create_case, list_my_cases, get_case_findings, run_investigation |
+| PB-02 | Tools are visible to the model (ADK `FunctionTool` declarations) and enforce ownership in their DB queries |
+| PB-03 | `/chat/*` endpoints use the agent when inference is configured; deterministic keyword-router fallback otherwise; ownership enforced (403 on other users' cases) |
+| PB-04 | Bounded (240s); graceful fallback; live-verified tool-grounded answers |
+| PB-05 | Tests offline (fakes/overrides); suite + CI green |
+
+**Cut line:** without an API key the keyword router ships — it is the default.
+
+---
+
 ## Stretch (only if Phases 0–7 are done)
 
 CloudTrail S3 import and GitHub audit API connector (read-only, per `SECURITY.md`); entity relationship graph (P3-X1); recommendation-only remediation agent (propose, never execute).
@@ -141,3 +159,4 @@ CloudTrail S3 import and GitHub audit API connector (read-only, per `SECURITY.md
 | 2026-12-05 | Re-cut from 8 horizontal phases into vertical slices; status marks removed (moved to `status.md`); Phase 3 reduced to 3 tables; Attribution agent renamed Attack Path; auth and DB immutability pulled forward | pending |
 | 2026-12-27 | Added Phase A (LLM agent wiring): Behavioural/Attack-Path/Skeptic interpret deterministic facts via Adaption LLMs; Forensic stays deterministic (owner decision); verifier gate unchanged; heuristic path is the fallback | project owner (in session) |
 | 2026-12-27 | Added schema-mapper layer (see SECURITY.md §1 + AGENTS.md rule 2 amendment): LLM proposes declarative normalisation mappings for unknown schemas; human approval gate; deterministic executor applies | project owner (in session) |
+| 2026-12-27 | Added Phase B (chat agent): root chat agent with ownership-scoped FunctionTool tools; /chat/* endpoints use it when inference is configured, keyword-router fallback otherwise | project owner (in session) |

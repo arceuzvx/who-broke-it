@@ -1,0 +1,165 @@
+# Architecture
+
+> **Living document.** Updated whenever the system or the plan changes —
+> "Architecture right now" vs "Architecture we're building toward". Last
+> updated: **2026-12-27**.
+
+---
+
+## 1. Architecture right now (as-built, verified live)
+
+```mermaid
+flowchart TB
+    subgraph Entry["Entry points"]
+        CHAT["💬 Chat /chat/*<br/>(root chat agent, LLM)<br/>fallback: keyword router"]
+        REST["🔌 REST API<br/>(auth, cases, evidence,<br/>reports, schema-mappings)"]
+        SWAGGER["/docs (OpenAPI)"]
+    end
+
+    subgraph Evidence["Evidence layer (deterministic)"]
+        UPLOAD["POST /cases/{id}/evidence<br/>(multipart file)"] --> SHA["SHA-256 at ingest"]
+        SHA --> IMMUTABLE[("RawEvidence<br/>immutable: DB triggers")]
+        IMMUTABLE --> NORM["Normalisation<br/>known: CloudTrail / GitHub / generic"]
+        NORM -->|"unknown schema"| SM["🧩 Schema Mapper<br/>LLM proposes mapping artifact<br/>(structural sample only)"]
+        SM --> APPROVE["human approval<br/>/schema-mappings/{id}/approve"]
+        APPROVE --> EXEC["deterministic executor<br/>(MappedNormalizer)"]
+        NORM --> EVENTS["Events + Entities"]
+        EXEC --> EVENTS
+    end
+
+    subgraph Correlation["Correlation engine (deterministic, versioned)"]
+        EVENTS --> CORR["/cases/{id}/correlate<br/>timeline · typed correlations<br/>entity graph · sequence rules<br/>hypotheses · input hash"]
+    end
+
+    subgraph Investigation["Agent pipeline (code-controlled)"]
+        CORR --> INV["POST /cases/{id}/investigate<br/>InvestigationPipeline"]
+        INV --> PAR["Parallel: Behavioural (stats+LLM) ⟂ Forensic (deterministic facts layer)"]
+        PAR --> AP["Attack Path (stats+LLM)<br/>chain narrative + MITRE T####"]
+        AP --> SKEP["Skeptic loop ×2 (LLM)<br/>challenges claims, alternatives"]
+        SKEP --> VER["🛡️ Verifier gate (CODE only)<br/>verified / unsupported / contradicted"]
+    end
+
+    subgraph Persistence["Persistence + reporting"]
+        VER --> FINDING[("Finding + FindingEvidence<br/>verdict in structured_data")]
+        FINDING --> REPORT["GET /cases/{id}/report<br/>timeline · findings w/ citations<br/>evidence inventory w/ integrity"]
+        CHAT --> TOOLS["ownership-scoped tools:<br/>create_case · list_my_cases<br/>get_case_findings · run_investigation"]
+        TOOLS --> FINDING
+    end
+
+    subgraph Inference["Inference: Adaption Labs (LiteLLM)"]
+        ROLES["per-role models:<br/>behavioural · attack_path · skeptic<br/>chat · schema_mapper<br/>(forensic: deterministic, no LLM)"]
+    end
+
+    LLM1["LLM interpretation<br/>facts → findings<br/>evidence-ID clamps"] -.-> PAR
+    LLM1 -.-> AP
+    LLM1 -.-> SKEP
+    ROLES -.-> LLM1
+    ROLES -.-> SM
+    ROLES -.-> CHAT
+
+    subgraph Platform["Platform"]
+        PG[("Postgres 16")]
+        AUTH["JWT auth + owner scoping"]
+        MW["security headers · rate limiting<br/>generic errors · CORS"]
+        DC["Docker compose (app + db)"]
+        CI2["CI: ruff · pytest (Postgres)<br/>gitleaks · pip-audit · image build"]
+    end
+```
+
+### Guarantees that hold today
+
+| Guarantee | Enforced by |
+|---|---|
+| Evidence is immutable | DB triggers on `raw_evidence`; SHA-256 at ingest |
+| Same input → same events/correlations | deterministic normalisers + versioned correlation rules (input hash) |
+| LLM never self-approves | verifier gate is code; `verified` unreachable from any model output |
+| Findings cite evidence | evidence-ID clamps in the LLM layer; `FindingEvidence` links persisted |
+| No person/threat-actor attribution | verifier rules + prompt instructions in every role |
+| No exfiltration claim without a transfer event | verifier rule + prompt instructions |
+| Attackers inside logs can't steer agents | prompt-injection corpus tests; schema-mapper approval gate |
+| Failures degrade, never hallucinate | heuristic fallback on any LLM failure (`llm_interpreted=False`) |
+
+---
+
+## 2. Architecture we're building toward (planned)
+
+```mermaid
+flowchart TB
+    subgraph New["Planned additions"]
+        UBA["📊 Behavioural motive layer<br/>UBA-style baseline facts via the<br/>schema mapper → hedged motive<br/>hypotheses (inference, never verdict)"]
+        VIZ["🗺️ Visual attack-path layer<br/>graph visualisation: sources →<br/>steps → target, built from the<br/>entity graph + correlations<br/>(owner idea, future implementation)"]
+        STAGE["🚀 Staging deploy + monitoring<br/>registry · uptime · metrics"]
+        CONN["🔌 Connectors (read-only)<br/>CloudTrail S3 import · GitHub audit API"]
+        GRAPH["🕸️ Entity relationship graph API (P3-X1)"]
+        REM["🛠️ Remediation agent (recommendation-only,<br/>never executes)"]
+        FE["🖥️ Frontend consumes chat + reports"]
+    end
+
+    UBA -. feeds .-> BEH["Behavioural agent"]
+    AP2["Attack Path agent"] -. renders .-> VIZ
+    GRAPH -. grounds .-> AP2
+    CONN -. evidence .-> NORM2["Normalisation"]
+    REM -. suggests .-> HUMAN["human approves"]
+```
+
+Notes on the future items:
+
+- **Visual attack path**: the data layer already exists (entity graph,
+  typed correlations, path events). The layer to build is a rendering
+  contract — nodes = principals/assets, edges = evidenced steps — plus a
+  graph API endpoint (P3-X1) to serve it. Recommendations only; the visual
+  shows what the evidence supports.
+- **UBA motive layer**: UBA exports flow through the schema mapper
+  (unknown schemas are exactly what it was built for); the behavioural LLM
+  layer gains a baseline-vs-observed facts block and produces hedged motive
+  hypotheses (`claim_type=hypothesis`), which the skeptic then challenges.
+- **Connectors** remain read-only per SECURITY.md.
+
+---
+
+## 3. Flow: one investigation, end to end (as-built)
+
+```mermaid
+sequenceDiagram
+    participant U as Analyst
+    participant API as FastAPI
+    participant SM as Schema Mapper (LLM)
+    participant CE as Correlation engine
+    participant AG as Agent pipeline
+    participant V as Verifier (code)
+    participant DB as Postgres
+
+    U->>API: POST /cases (JWT)
+    U->>API: POST /cases/{id}/evidence (file)
+    API->>DB: SHA-256 + immutable RawEvidence
+    U->>API: POST /evidence/case/{id}/evidence/{eid}/normalise
+    alt known schema
+        API->>DB: Events + Entities
+    else unknown schema
+        API->>SM: structural sample (no bulk content)
+        SM-->>API: mapping artifact proposal
+        API-->>U: schema_mapping_required
+        U->>API: POST /schema-mappings/{id}/approve
+        API->>DB: deterministic normalisation
+    end
+    U->>API: POST /cases/{id}/correlate
+    API->>CE: timeline · correlations · graph · sequences
+    CE->>DB: CorrelationRun (input hash, versioned)
+    U->>API: POST /cases/{id}/investigate
+    API->>AG: pipeline (behavioural ⟂ forensic → attack path → skeptic ×2)
+    AG->>V: structured findings (claim_type, statement, evidence_ids, alternatives)
+    V-->>AG: verified / unsupported / contradicted
+    AG->>DB: Finding + FindingEvidence rows
+    U->>API: GET /cases/{id}/report
+    API-->>U: timeline · findings with verdicts + citations · evidence inventory
+```
+
+---
+
+## 4. Maintenance
+
+- Update `docs/ARCHITECTURE.md` **in the same change** that adds/removes a
+  component, a gate, or a data flow (same rule as the security ledger).
+- Keep "right now" strictly limited to things verified live or covered by
+  tests; everything else belongs in the "building toward" section.
+- Any scope addition goes through `planning/phases.md` (owner approval).
