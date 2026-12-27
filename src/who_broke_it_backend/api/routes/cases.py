@@ -13,7 +13,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from who_broke_it_backend.database.session import DbSession
+from who_broke_it_backend.agents.investigation_pipeline import InvestigationPipeline
+from who_broke_it_backend.database.session import AsyncDbSession, DbSession
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.services.auth import get_current_user_optional
@@ -252,30 +253,31 @@ def get_deletion_status(
 
 
 @router.post("/cases/{case_id}/investigate")
-def investigate_case(
+async def investigate_case(
     case_id: int,
-    db: DbSession,
+    db: AsyncDbSession,
     user_identity: str = Depends(get_current_user_optional),
 ):
-    """Start investigation on a case (placeholder for ADK pipeline).
+    """Run the full investigation pipeline on a case.
 
-    This endpoint triggers the investigation pipeline:
-    1. Load evidence for the case
-    2. Run deterministic correlation
-    3. Run ADK agent pipeline (Behavioural + Forensic + Attack Path)
-    4. Run Skeptic verifier
-    5. Generate findings
+    Flow (P4-01): deterministic correlation must already exist for the case
+    (POST /cases/{id}/correlate). This endpoint then runs the agent pipeline:
+    parallel behavioural + forensic analysis, attack-path reconstruction, the
+    skeptic loop (max 2 iterations), and the code verifier gate. Behavioural,
+    attack-path, and skeptic stages add LLM interpretation of the deterministic
+    facts when Adaption inference is configured (llm_interpreted / model_name
+    on each agent result); forensic stays deterministic.
 
     Args:
         case_id: Case to investigate
-        db: Database session
+        db: Async database session
         user_identity: Current user from JWT token
 
     Returns:
-        Investigation status and findings
+        Pipeline results: findings, verified/unsupported/contradicted
+        findings, and the per-agent run trail.
     """
-    # Get case
-    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+    case = await db.get(Case, case_id)
 
     if not case:
         raise HTTPException(
@@ -284,26 +286,15 @@ def investigate_case(
         )
 
     # Check ownership
-    if case.owner_id != user_identity:
+    if case.owner_id != user_identity and case.owner_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"User {user_identity} does not own case {case_id}",
         )
 
-    # Placeholder: In production, this would:
-    # 1. Load evidence from database
-    # 2. Run correlation engine
-    # 3. Run ADK pipeline
-    # 4. Generate findings
-    # For demo, return mock findings
-
-    return {
-        "case_id": case_id,
-        "status": "investigating",
-        "message": "Investigation started. This is a placeholder for the ADK pipeline.",
-        "evidence_count": 0,
-        "findings": [],
-    }
+    pipeline = InvestigationPipeline(db, case_id)
+    results = await pipeline.run_investigation()
+    return results
 
 
 @router.post("/cases/{case_id}/evidence")

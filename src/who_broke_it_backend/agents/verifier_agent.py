@@ -227,7 +227,7 @@ class VerifierAgent(BaseAgent[Any, Verdict]):
         self, case_id: int, evidence_ids: list[int]
     ) -> list[RawEvidence]:
         """Validate evidence IDs exist and are in case scope."""
-        result = self.db.execute(
+        result = await self.db.execute(
             select(RawEvidence).where(
                 RawEvidence.id.in_(evidence_ids), RawEvidence.case_id == case_id
             )
@@ -256,7 +256,7 @@ class VerifierAgent(BaseAgent[Any, Verdict]):
     async def _has_transfer_event(self, case_id: int, evidence_ids: list[int]) -> bool:
         """Check if there's a data transfer event in the evidence."""
         # Look for outbound connection or large data transfer events
-        result = self.db.execute(
+        result = await self.db.execute(
             select(Event).where(
                 Event.case_id == case_id,
                 Event.raw_evidence_id.in_(evidence_ids),

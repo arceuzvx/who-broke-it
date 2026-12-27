@@ -63,6 +63,12 @@ class AgentTaskResult(BaseModel):
     )
     rationale: str = Field(default="", description="Concise decision rationale")
     error_message: str | None = Field(None, description="Error message if failed")
+    llm_interpreted: bool = Field(
+        default=False, description="Whether an LLM interpreted the deterministic facts"
+    )
+    model_name: str | None = Field(
+        default=None, description="Model that produced the interpretation"
+    )
     execution_time_ms: float = Field(
         default=0.0, description="Execution time in milliseconds"
     )
@@ -133,6 +139,14 @@ class BehaviouralAnalysisResponse(BaseModel):
         ge=0.0,
         le=0.9,
         description="Confidence score",
+    )
+    # LLM interpretation metadata (False = heuristic result only)
+    llm_interpreted: bool = Field(
+        default=False,
+        description="Whether an LLM interpreted the deterministic facts",
+    )
+    model_name: str | None = Field(
+        default=None, description="Model that produced the interpretation"
     )
 
 
@@ -216,6 +230,14 @@ class AttackPathAnalysisResponse(BaseModel):
         description="Confidence score",
     )
     rationale: str = Field(default="", description="Analysis rationale")
+    # LLM interpretation metadata (False = heuristic result only)
+    llm_interpreted: bool = Field(
+        default=False,
+        description="Whether an LLM interpreted the deterministic facts",
+    )
+    model_name: str | None = Field(
+        default=None, description="Model that produced the interpretation"
+    )
 
 
 class SkepticValidationRequest(BaseModel):
@@ -262,3 +284,11 @@ class SkepticValidationResponse(BaseModel):
         description="Confidence in validation result",
     )
     rationale: str = Field(default="", description="Validation rationale")
+    # LLM interpretation metadata (False = heuristic result only)
+    llm_interpreted: bool = Field(
+        default=False,
+        description="Whether an LLM interpreted the deterministic facts",
+    )
+    model_name: str | None = Field(
+        default=None, description="Model that produced the interpretation"
+    )

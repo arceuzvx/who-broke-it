@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.165.0",
-    "google-adk>=2.15.0",
+    "google-adk[extensions]>=2.15.0",
     "greenlet>=3.0.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",

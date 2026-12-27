@@ -28,9 +28,9 @@ from who_broke_it_backend.models.raw_evidence import RawEvidence
 class TestPipelineConstruction:
     """Test pipeline construction and composition."""
 
-    def test_build_investigation_pipeline(self, db_session):
+    async def test_build_investigation_pipeline(self, async_session):
         """Pipeline builds with correct structure."""
-        pipeline = build_investigation_pipeline(db_session, case_id=1)
+        pipeline = build_investigation_pipeline(async_session, case_id=1)
 
         assert pipeline is not None
         assert pipeline.case_id == 1
@@ -41,19 +41,19 @@ class TestPipelineConstruction:
         assert hasattr(pipeline, "skeptic")
         assert hasattr(pipeline, "verifier")
 
-    def test_verifier_is_separate(self, db_session):
+    async def test_verifier_is_separate(self, async_session):
         """Verifier is separate from other agents."""
-        build_investigation_pipeline(db_session, case_id=1)
-        verifier = get_verifier(db_session)
+        build_investigation_pipeline(async_session, case_id=1)
+        verifier = get_verifier(async_session)
 
         # Verifier is separate from pipeline
         assert verifier is not None
         assert verifier.agent_type == "verifier"
 
-    def test_skeptic_loop_max_iterations(self, db_session):
+    async def test_skeptic_loop_max_iterations(self, async_session):
         """Skeptic loop respects max iterations."""
         pipeline = build_investigation_pipeline(
-            db_session, case_id=1, max_skeptic_iterations=2
+            async_session, case_id=1, max_skeptic_iterations=2
         )
 
         assert pipeline.max_skeptic_iterations == 2
@@ -63,12 +63,12 @@ class TestEndToEndPipeline:
     """End-to-end pipeline tests."""
 
     @pytest.mark.asyncio
-    async def test_full_pipeline_execution(self, db_session):
+    async def test_full_pipeline_execution(self, async_session):
         """Full pipeline executes end-to-end."""
         # Create test case
         case = Case(name="E2E Test Case")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create evidence
         evidence = RawEvidence(
@@ -78,11 +78,11 @@ class TestEndToEndPipeline:
             content_text="Test evidence for pipeline execution",
             sha256_hash="e2e1",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Create orchestrator
-        orchestrator = PipelineOrchestrator(db_session, case_id=case.id)
+        orchestrator = PipelineOrchestrator(async_session, case_id=case.id)
 
         # Run investigation
         results = await orchestrator.run_investigation()
@@ -97,12 +97,12 @@ class TestEndToEndPipeline:
         assert "agent_runs" in results
 
     @pytest.mark.asyncio
-    async def test_pipeline_with_verifier(self, db_session):
+    async def test_pipeline_with_verifier(self, async_session):
         """Pipeline findings pass through verifier gate."""
         # Create test case
         case = Case(name="Verifier Integration Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create evidence
         evidence = RawEvidence(
@@ -112,11 +112,11 @@ class TestEndToEndPipeline:
             content_text="Test evidence content",
             sha256_hash="ver1",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Get verifier
-        verifier = get_verifier(db_session)
+        verifier = get_verifier(async_session)
 
         # Test verifier directly (simulating post-pipeline validation)
         verdict = await verifier.verify_finding_direct(
@@ -137,12 +137,12 @@ class TestScenarioBasedE2E:
     """Scenario-based end-to-end tests."""
 
     @pytest.mark.asyncio
-    async def test_bob_credentials_scenario(self, db_session):
+    async def test_bob_credentials_scenario(self, async_session):
         """E2E test: Bob credentials incident (from correlation scenarios)."""
         # Create case
         case = Case(name="Bob Credentials Incident")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create evidence chain
         evidence1 = RawEvidence(
@@ -166,8 +166,8 @@ class TestScenarioBasedE2E:
             content_text="User bob accessed sensitive resource",
             sha256_hash="bob3",
         )
-        db_session.add_all([evidence1, evidence2, evidence3])
-        db_session.flush()
+        async_session.add_all([evidence1, evidence2, evidence3])
+        await async_session.flush()
 
         # Create events
         from datetime import UTC, datetime
@@ -186,11 +186,11 @@ class TestScenarioBasedE2E:
             timestamp=datetime.now(UTC),
             summary="Auth success for bob",
         )
-        db_session.add_all([event1, event2])
-        db_session.flush()
+        async_session.add_all([event1, event2])
+        await async_session.flush()
 
         # Run pipeline
-        orchestrator = PipelineOrchestrator(db_session, case_id=case.id)
+        orchestrator = PipelineOrchestrator(async_session, case_id=case.id)
         results = await orchestrator.run_investigation()
 
         # Verify pipeline ran
@@ -198,12 +198,12 @@ class TestScenarioBasedE2E:
         assert "agent_runs" in results
 
     @pytest.mark.asyncio
-    async def test_exfiltration_scenario(self, db_session):
+    async def test_exfiltration_scenario(self, async_session):
         """E2E test: Exfiltration incident with transfer event."""
         # Create case
         case = Case(name="Exfiltration Incident")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         # Create evidence
         evidence = RawEvidence(
@@ -213,8 +213,8 @@ class TestScenarioBasedE2E:
             content_text="Large outbound data transfer detected",
             sha256_hash="exfil1",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Create transfer event
         from datetime import UTC, datetime
@@ -226,18 +226,18 @@ class TestScenarioBasedE2E:
             timestamp=datetime.now(UTC),
             summary="Outbound connection to external IP",
         )
-        db_session.add(event)
-        db_session.flush()
+        async_session.add(event)
+        await async_session.flush()
 
         # Run pipeline
-        orchestrator = PipelineOrchestrator(db_session, case_id=case.id)
+        orchestrator = PipelineOrchestrator(async_session, case_id=case.id)
         results = await orchestrator.run_investigation()
 
         # Verify pipeline ran
         assert results["case_id"] == case.id
 
         # Test verifier with exfiltration claim
-        verifier = get_verifier(db_session)
+        verifier = get_verifier(async_session)
 
         verdict = await verifier.verify_finding_direct(
             case_id=case.id,
@@ -256,11 +256,11 @@ class TestPipelineDeterminism:
     """Test pipeline determinism with FakeLlm."""
 
     @pytest.mark.asyncio
-    async def test_fake_llm_determinism(self, db_session):
+    async def test_fake_llm_determinism(self, async_session):
         """FakeLlm produces deterministic output."""
         case = Case(name="Determinism Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -269,8 +269,8 @@ class TestPipelineDeterminism:
             content_text="Test",
             sha256_hash="det1",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Create fake model
         fake_model = FakeLlm(model="fake-test")
@@ -292,11 +292,11 @@ class TestPipelineDeterminism:
         assert text1 == text2
 
     @pytest.mark.asyncio
-    async def test_verifier_determinism(self, db_session):
+    async def test_verifier_determinism(self, async_session):
         """Verifier produces deterministic verdicts."""
         case = Case(name="Verifier Determinism Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -305,10 +305,10 @@ class TestPipelineDeterminism:
             content_text="Test content",
             sha256_hash="detv1",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         # Run twice
         verdict1 = await verifier.verify_finding_direct(
@@ -333,3 +333,11 @@ class TestPipelineDeterminism:
         assert verdict1.status == verdict2.status
         assert verdict1.reason == verdict2.reason
         assert verdict1.evidence_checked == verdict2.evidence_checked
+
+
+@pytest.fixture(autouse=True)
+def _offline_llm(monkeypatch):
+    """Force the heuristic path: unit tests must never make real LLM calls."""
+    from who_broke_it_backend.config import settings
+
+    monkeypatch.setattr(settings, "adaption_api_key", "", raising=False)

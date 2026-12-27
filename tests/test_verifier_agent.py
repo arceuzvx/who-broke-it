@@ -23,9 +23,9 @@ class TestVerifierEvidenceValidation:
     """Test evidence citation validation."""
 
     @pytest.mark.asyncio
-    async def test_no_evidence_unsupported(self, db_session):
+    async def test_no_evidence_unsupported(self, async_session):
         """Claims without evidence are unsupported."""
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=1,
@@ -40,9 +40,9 @@ class TestVerifierEvidenceValidation:
         assert "No evidence" in verdict.reason
 
     @pytest.mark.asyncio
-    async def test_invalid_evidence_ids_unsupported(self, db_session):
+    async def test_invalid_evidence_ids_unsupported(self, async_session):
         """Non-existent evidence IDs are unsupported."""
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=1,
@@ -57,12 +57,12 @@ class TestVerifierEvidenceValidation:
         assert "does not exist" in verdict.reason
 
     @pytest.mark.asyncio
-    async def test_valid_evidence_passes(self, db_session):
+    async def test_valid_evidence_passes(self, async_session):
         """Valid evidence passes initial check."""
         # Create test case and evidence
         case = Case(name="Verifier Test Case")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -71,10 +71,10 @@ class TestVerifierEvidenceValidation:
             content_text="Test evidence content",
             sha256_hash="abc123",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -93,9 +93,9 @@ class TestVerifierAttribution:
     """Test banned attribution patterns."""
 
     @pytest.mark.asyncio
-    async def test_attacker_attribution_banned(self, db_session):
+    async def test_attacker_attribution_banned(self, async_session):
         """Attribution to 'attacker' is banned."""
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=1,
@@ -108,8 +108,8 @@ class TestVerifierAttribution:
 
         # Create evidence to pass that check
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -118,8 +118,8 @@ class TestVerifierAttribution:
             content_text="test",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -134,11 +134,11 @@ class TestVerifierAttribution:
         assert "attribution" in verdict.reason.lower()
 
     @pytest.mark.asyncio
-    async def test_threat_actor_attribution_banned(self, db_session):
+    async def test_threat_actor_attribution_banned(self, async_session):
         """Attribution to 'threat actor' is banned."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -147,10 +147,10 @@ class TestVerifierAttribution:
             content_text="test",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -165,11 +165,11 @@ class TestVerifierAttribution:
         assert "attribution" in verdict.reason.lower()
 
     @pytest.mark.asyncio
-    async def test_principal_language_allowed(self, db_session):
+    async def test_principal_language_allowed(self, async_session):
         """Principal-based language is allowed (not attribution)."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -178,10 +178,10 @@ class TestVerifierAttribution:
             content_text="Principal assumed role and performed action",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -200,11 +200,11 @@ class TestVerifierExfiltration:
     """Test exfiltration claim validation."""
 
     @pytest.mark.asyncio
-    async def test_exfil_without_transfer_contradicted(self, db_session):
+    async def test_exfil_without_transfer_contradicted(self, async_session):
         """Exfiltration claims without transfer events are contradicted."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -213,10 +213,10 @@ class TestVerifierExfiltration:
             content_text="Data was exfiltrated",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -231,11 +231,11 @@ class TestVerifierExfiltration:
         assert "transfer" in verdict.reason.lower()
 
     @pytest.mark.asyncio
-    async def test_exfil_with_transfer_allowed(self, db_session):
+    async def test_exfil_with_transfer_allowed(self, async_session):
         """Exfiltration claims with transfer events can pass."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -244,8 +244,8 @@ class TestVerifierExfiltration:
             content_text="Large outbound transfer",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
         # Create transfer event
         from datetime import UTC, datetime
@@ -257,10 +257,10 @@ class TestVerifierExfiltration:
             timestamp=datetime.now(UTC),
             summary="Outbound connection detected",
         )
-        db_session.add(event)
-        db_session.flush()
+        async_session.add(event)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -279,11 +279,11 @@ class TestVerifierAlternatives:
     """Test inference/hypothesis alternatives requirement."""
 
     @pytest.mark.asyncio
-    async def test_inference_without_alternatives_unsupported(self, db_session):
+    async def test_inference_without_alternatives_unsupported(self, async_session):
         """Inference claims require alternatives."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -292,10 +292,10 @@ class TestVerifierAlternatives:
             content_text="test",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -310,11 +310,11 @@ class TestVerifierAlternatives:
         assert "alternative" in verdict.reason.lower()
 
     @pytest.mark.asyncio
-    async def test_hypothesis_without_alternatives_unsupported(self, db_session):
+    async def test_hypothesis_without_alternatives_unsupported(self, async_session):
         """Hypothesis claims require alternatives."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -323,10 +323,10 @@ class TestVerifierAlternatives:
             content_text="test",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -341,11 +341,11 @@ class TestVerifierAlternatives:
         assert "alternative" in verdict.reason.lower()
 
     @pytest.mark.asyncio
-    async def test_observation_no_alternatives_needed(self, db_session):
+    async def test_observation_no_alternatives_needed(self, async_session):
         """Observation claims don't require alternatives."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -354,10 +354,10 @@ class TestVerifierAlternatives:
             content_text="Test observation content",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -376,9 +376,9 @@ class TestVerifierSupportScore:
     """Test support score cap enforcement."""
 
     @pytest.mark.asyncio
-    async def test_support_score_capped_at_0_9(self, db_session):
+    async def test_support_score_capped_at_0_9(self, async_session):
         """Support scores > 0.9 are rejected."""
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=1,
@@ -394,11 +394,11 @@ class TestVerifierSupportScore:
         assert "0.9" in verdict.reason
 
     @pytest.mark.asyncio
-    async def test_support_score_0_9_allowed(self, db_session):
+    async def test_support_score_0_9_allowed(self, async_session):
         """Support score of exactly 0.9 is allowed."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -407,10 +407,10 @@ class TestVerifierSupportScore:
             content_text="test",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier._verify_finding(
             case_id=case.id,
@@ -429,11 +429,11 @@ class TestVerifierDirectAPI:
     """Test direct verification API."""
 
     @pytest.mark.asyncio
-    async def test_verify_finding_direct(self, db_session):
+    async def test_verify_finding_direct(self, async_session):
         """Direct verification API works."""
         case = Case(name="Test")
-        db_session.add(case)
-        db_session.flush()
+        async_session.add(case)
+        await async_session.flush()
 
         evidence = RawEvidence(
             case_id=case.id,
@@ -442,10 +442,10 @@ class TestVerifierDirectAPI:
             content_text="Test content for matching",
             sha256_hash="abc",
         )
-        db_session.add(evidence)
-        db_session.flush()
+        async_session.add(evidence)
+        await async_session.flush()
 
-        verifier = VerifierAgent(db_session)
+        verifier = VerifierAgent(async_session)
 
         verdict = await verifier.verify_finding_direct(
             case_id=case.id,
@@ -458,3 +458,11 @@ class TestVerifierDirectAPI:
 
         assert isinstance(verdict, Verdict)
         assert verdict.evidence_checked == 1
+
+
+@pytest.fixture(autouse=True)
+def _offline_llm(monkeypatch):
+    """Force the heuristic path: unit tests must never make real LLM calls."""
+    from who_broke_it_backend.config import settings
+
+    monkeypatch.setattr(settings, "adaption_api_key", "", raising=False)
