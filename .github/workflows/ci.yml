@@ -38,7 +38,7 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check .
       - name: Run test suite (Postgres-backed; real-inference tests skip without API key)
-        run: uv run pytest -v --tb=short
+        run: uv run pytest -v --tb=short -rA
 
   security:
     runs-on: ubuntu-latest
