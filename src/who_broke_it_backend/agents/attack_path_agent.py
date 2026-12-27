@@ -151,9 +151,19 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
 
             # Convert response to task result
             findings = []
+            structured = []
             if response.path_events:
                 findings.append(
                     f"Reconstructed path with {len(response.path_events)} events"
+                )
+                structured.append(
+                    {
+                        "claim_type": "correlation",
+                        "statement": f"Attack path spans {len(response.path_events)} events",
+                        "evidence_ids": list(response.evidence_ids),
+                        "alternatives": [],
+                        "confidence": response.confidence_score,
+                    }
                 )
             if response.mitre_techniques:
                 findings.append(
@@ -165,6 +175,17 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                 )
             if response.llm_interpreted and response.rationale:
                 findings.append(f"Attack path analysis: {response.rationale[:400]}")
+                structured.append(
+                    {
+                        "claim_type": "inference",
+                        "statement": response.rationale[:2000],
+                        "evidence_ids": list(response.evidence_ids),
+                        "alternatives": [
+                            "The events may be unrelated; the chain is one interpretation"
+                        ],
+                        "confidence": response.confidence_score,
+                    }
+                )
 
             return AgentTaskResult(
                 task_id=task.task_id,
@@ -179,6 +200,7 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                 rationale=response.rationale,
                 llm_interpreted=response.llm_interpreted,
                 model_name=response.model_name,
+                structured_findings=structured,
             )
 
         except (ValueError, KeyError, TypeError) as e:

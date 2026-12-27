@@ -15,6 +15,7 @@ Pipeline flow:
 
 from typing import ClassVar
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from who_broke_it_backend.agents.attack_path_agent import AttackPathAgent
@@ -23,6 +24,8 @@ from who_broke_it_backend.agents.forensic_agent import ForensicAgent
 from who_broke_it_backend.agents.schemas import AgentTask, AgentType
 from who_broke_it_backend.agents.skeptic_agent import SkepticAgent
 from who_broke_it_backend.agents.verifier_agent import VerifierAgent
+from who_broke_it_backend.models.finding import Finding
+from who_broke_it_backend.models.finding_evidence import FindingEvidence
 
 # Tool allowlists per agent (P4-05)
 # Each agent can only call tools from its allowlist
@@ -206,11 +209,20 @@ class InvestigationPipeline:
         skeptic_results = await self._run_skeptic_loop()
         results["agent_runs"].extend(skeptic_results)
 
-        # Stage 4: Verifier gate (validates ALL findings)
-        verification_results = await self._run_verifier(results["findings"])
+        # Stage 4: Verifier gate (validates ALL structured findings, persists them)
+        structured = []
+        for run in results["agent_runs"]:
+            for item in run.get("structured_findings", []):
+                entry = dict(item)
+                entry["agent"] = run.get("agent")
+                entry["model_name"] = run.get("model_name")
+                entry["llm_interpreted"] = run.get("llm_interpreted", False)
+                structured.append(entry)
+        verification_results = await self._run_verifier(structured)
         results["verified_findings"] = verification_results["verified"]
         results["unsupported_findings"] = verification_results["unsupported"]
         results["contradicted_findings"] = verification_results["contradicted"]
+        results["persisted_finding_ids"] = verification_results["persisted_finding_ids"]
 
         return results
 
@@ -235,10 +247,20 @@ class InvestigationPipeline:
             "error": result.error_message,
             "llm_interpreted": getattr(result, "llm_interpreted", None),
             "model_name": getattr(result, "model_name", None),
+            "structured_findings": result.structured_findings,
         }
 
     async def _run_forensic(self) -> dict:
         """Run forensic analysis."""
+        # Point the forensic agent at the case's first evidence item so the
+        # integrity observation cites real evidence.
+        from who_broke_it_backend.models.raw_evidence import RawEvidence
+
+        evidence_query = await self.db_session.execute(
+            select(RawEvidence.id).where(RawEvidence.case_id == self.case_id).limit(1)
+        )
+        first_evidence_id = evidence_query.scalars().first()
+
         task = AgentTask(
             task_id="forensic-1",
             agent_type=AgentType.FORENSIC,
@@ -247,6 +269,7 @@ class InvestigationPipeline:
             parameters={
                 "case_id": self.case_id,
                 "analysis_type": "integrity_verification",
+                "evidence_id": first_evidence_id,
             },
         )
         result = await self.forensic.execute_task(task)
@@ -258,6 +281,7 @@ class InvestigationPipeline:
             "error": result.error_message,
             "llm_interpreted": getattr(result, "llm_interpreted", None),
             "model_name": getattr(result, "model_name", None),
+            "structured_findings": result.structured_findings,
         }
 
     async def _run_attack_path(self) -> dict:
@@ -281,6 +305,7 @@ class InvestigationPipeline:
             "error": result.error_message,
             "llm_interpreted": getattr(result, "llm_interpreted", None),
             "model_name": getattr(result, "model_name", None),
+            "structured_findings": result.structured_findings,
         }
 
     async def _run_skeptic_loop(self) -> list[dict]:
@@ -332,48 +357,81 @@ class InvestigationPipeline:
 
         return results
 
-    async def _run_verifier(self, findings: list[str]) -> dict:
-        """Run verifier gate on all findings.
+    async def _run_verifier(self, structured_findings: list[dict]) -> dict:
+        """Run the verifier gate on structured findings and persist them.
 
-        Args:
-            findings: List of finding statements to verify
-
-        Returns:
-            Dict with verified/unsupported/contradicted lists
+        Each structured finding is
+        ``{claim_type, statement, evidence_ids, alternatives, confidence,
+        agent, model_name, llm_interpreted}``. The verifier (code) decides
+        verified / unsupported / contradicted; persisted ``Finding`` rows carry
+        the verdict in structured_data so reports and reviews show them.
         """
         verified = []
         unsupported = []
         contradicted = []
+        persisted_ids = []
 
-        for i, finding in enumerate(findings):
-            # Simplified verification - in production, each finding would have
-            # structured data (claim_type, evidence_ids, alternatives, etc.)
+        for finding in structured_findings:
             verdict = await self.verifier.verify_finding_direct(
                 case_id=self.case_id,
-                claim_type="observation",
-                statement=finding,
-                evidence_ids=[1],  # Placeholder - would come from finding
-                alternatives=[],
-                support_score=0.5,
+                claim_type=finding.get("claim_type", "observation"),
+                statement=finding.get("statement", ""),
+                evidence_ids=finding.get("evidence_ids", []),
+                alternatives=finding.get("alternatives") or [],
+                support_score=finding.get("confidence", 0.5),
             )
 
-            result = {
-                "finding": finding,
+            entry = {
+                **finding,
                 "verdict": verdict.status,
-                "reason": verdict.reason,
+                "verdict_reason": verdict.reason,
+                "evidence_checked": verdict.evidence_checked,
             }
 
+            # Persist: Finding + evidence citation links.
+            finding_row = Finding(
+                case_id=self.case_id,
+                finding_type="auto_analysis",
+                claim_type=finding.get("claim_type"),
+                description=finding.get("statement", ""),
+                confidence=finding.get("confidence"),
+                alternatives=finding.get("alternatives") or [],
+                structured_data={
+                    "verdict": verdict.status,
+                    "verdict_reason": verdict.reason,
+                    "agent": finding.get("agent"),
+                    "model_name": finding.get("model_name"),
+                    "llm_interpreted": finding.get("llm_interpreted", False),
+                },
+            )
+            self.db_session.add(finding_row)
+            await self.db_session.flush()
+            persisted_ids.append(finding_row.id)
+            entry["finding_id"] = finding_row.id
+
+            for evidence_id in finding.get("evidence_ids", []):
+                link = FindingEvidence(
+                    finding_id=finding_row.id,
+                    raw_evidence_id=evidence_id,
+                    evidence_type="raw_evidence",
+                )
+                self.db_session.add(link)
+            await self.db_session.flush()
+
             if verdict.status == "verified":
-                verified.append(result)
+                verified.append(entry)
             elif verdict.status == "unsupported":
-                unsupported.append(result)
-            else:  # contradicted
-                contradicted.append(result)
+                unsupported.append(entry)
+            else:
+                contradicted.append(entry)
+
+        await self.db_session.commit()
 
         return {
             "verified": verified,
             "unsupported": unsupported,
             "contradicted": contradicted,
+            "persisted_finding_ids": persisted_ids,
         }
 
 

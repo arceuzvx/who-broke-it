@@ -59,11 +59,29 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
                 [f"Indicator: {i['type']}" for i in response.technical_indicators[:5]]
             )
 
+            # Structured finding: integrity verification is a direct observation
+            structured = []
+            if response.evidence_ids:
+                structured.append(
+                    {
+                        "claim_type": "observation",
+                        "statement": (
+                            "Evidence integrity verified"
+                            if response.integrity_verified
+                            else "Evidence integrity issues detected"
+                        ),
+                        "evidence_ids": list(response.evidence_ids),
+                        "alternatives": [],
+                        "confidence": response.confidence_score,
+                    }
+                )
+
             return AgentTaskResult(
                 task_id=task.task_id,
                 agent_type=task.agent_type,
                 status=TaskStatus.COMPLETED,
                 findings=findings,
+                structured_findings=structured,
                 evidence_ids=response.evidence_ids,
                 event_ids=[request.event_id] if request.event_id else [],
                 confidence_score=response.confidence_score,
@@ -111,8 +129,14 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
         # Verify case scope
         self._validate_case_scope(request.case_id, evidence.case_id)
 
-        # Check integrity flag
-        integrity_verified = evidence.integrity_verified
+        # Real integrity check: recompute the SHA-256 over the stored content
+        # and compare it with the hash recorded at ingest.
+        import hashlib
+
+        recomputed = hashlib.sha256((evidence.content_text or "").encode()).hexdigest()
+        integrity_verified = bool(
+            evidence.sha256_hash and recomputed == evidence.sha256_hash
+        )
 
         # Build evidence chain
         evidence_chain = [
@@ -125,7 +149,7 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
                 "sha256_hash": evidence.sha256_hash[:16] + "..."
                 if evidence.sha256_hash
                 else None,
-                "integrity_verified": evidence.integrity_verified,
+                "integrity_verified": integrity_verified,
             },
         ]
 

@@ -50,7 +50,27 @@ data sources without breaking reproducibility:
 | Rule-2 amendment | AGENTS.md hard rule 2 amended with owner approval (2026-12-27); SECURITY.md §1 + DATA_FLOWS.md document the structural-sample-only flow |
 | Tests | tests/test_schema_mapper.py: 26 tests — injection resistance (poisoned proposals fail validation), determinism (same mapping + same records = identical events), proposal reuse, fast-path guarantee, approval flow. Full suite: 312 passed |
 
+## Findings end-to-end (COMPLETE 2026-12-27, owner-approved)
+
+| Piece | Evidence |
+|---|---|
+| Structured findings through the pipeline | Agents emit `{claim_type, statement, evidence_ids, alternatives, confidence}`; `AgentTaskResult.structured_findings` carried through the run trail |
+| Verifier gate on real findings | `_run_verifier` verifies each structured finding via `verify_finding_direct` (no placeholder evidence IDs, no hardcoded claim_type) |
+| Persistence | `Finding` + `FindingEvidence` rows written with verdict in `structured_data`; live run persisted ids 1–4 |
+| Report surfacing | Report status: verifier verdict by default, human review overrides (P6-02 preserved); verifier_reason surfaced; metadata case_id normalised to int |
+| Model/DB mismatch fixed | `findings.alternatives` is `text[]` in Postgres — model aligned via `ARRAY(String).with_variant(JSON, "sqlite")` (only visible on real Postgres) |
+| Forensic integrity check | Recomputes SHA-256 over stored content vs the ingest hash (was reading a nonexistent `integrity_verified` field) |
+| Tests | tests/test_findings_e2e.py: pipeline → persist → report on a shared file DB; full suite 325 passed |
+| Live | investigation persisted 4 findings: 3 verified (evidence cited), 1 unsupported (attack-path honest refusal, no evidence cited); report shows them with verifier reasons |
+
+**Resolution note (2026-12-27):** the heuristic-agents finding above is now
+partially resolved — Behavioural/Attack-Path/Skeptic interpret facts with LLMs
+(Phase A), structured findings persist to `Finding` rows, and reports surface
+them with verdicts. The remaining heuristic-only component is Forensic
+(owner decision).
+
 ## Known architecture finding (2026-12-27): served agents are heuristic
+
 
 `/cases/{id}/agents/investigate` (OrchestratorAgent) and the Phase-4 `InvestigationPipeline` agents are **statistical/heuristic implementations** (SQL + frequency analysis + verifier gate) — no LLM calls. The ADK/LLM integration (LlmAgent + LiteLlm→Adaption + tool scoping) is proven in the P0 spike and its tests but is **not wired into any production agent or route**. Chat endpoints are keyword routers, not conversations. Wiring LLM agents into the pipeline (per `docs/AGENT_DESIGN.md` §agent table) requires approval per AGENTS.md ask-first rules (agent tool/model wiring).
 - **Alembic head:** `p3_correlation_engine_complete` (Phase 3 migration complete)

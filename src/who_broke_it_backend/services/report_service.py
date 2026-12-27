@@ -188,27 +188,34 @@ class ReportService:
         Returns:
             InvestigationReport with all sections
         """
-        # Get case
-        case_result = self.db_session.execute(select(Case).where(Case.id == case_id))
+        # Get case (normalise to int: route params are integer paths). A
+        # non-numeric id cannot exist — same graceful failure as a missing case.
+        try:
+            case_id_int = int(case_id)
+        except (TypeError, ValueError):
+            raise ValueError(f"Case {case_id} not found")
+        case_result = self.db_session.execute(
+            select(Case).where(Case.id == case_id_int)
+        )
         case = case_result.scalar_one_or_none()
         if not case:
             raise ValueError(f"Case {case_id} not found")
 
         # Get events
         events_result = self.db_session.execute(
-            select(Event).where(Event.case_id == case_id).order_by(Event.timestamp)
+            select(Event).where(Event.case_id == case_id_int).order_by(Event.timestamp)
         )
         events = events_result.scalars().all()
 
         # Get findings
         findings_result = self.db_session.execute(
-            select(Finding).where(Finding.case_id == case_id)
+            select(Finding).where(Finding.case_id == case_id_int)
         )
         findings = findings_result.scalars().all()
 
         # Get evidence
         evidence_result = self.db_session.execute(
-            select(RawEvidence).where(RawEvidence.case_id == case_id)
+            select(RawEvidence).where(RawEvidence.case_id == case_id_int)
         )
         evidence_items = evidence_result.scalars().all()
 
@@ -232,8 +239,8 @@ class ReportService:
 
         # Create report
         report = InvestigationReport(
-            report_id=f"report-{case_id}-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}",
-            case_id=case_id,
+            report_id=f"report-{case_id_int}-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}",
+            case_id=case_id_int,
             case_name=case.name,
             generated_at=datetime.now(UTC).isoformat(),
             investigation_duration_seconds=(
@@ -322,10 +329,11 @@ class ReportService:
                 except (json.JSONDecodeError, TypeError):
                     alternatives = []
 
-            # Determine status from reviews (if any)
-            status = "unsupported"  # Default
+            # Determine status: the verifier's gate verdict (stored on the
+            # finding) is the system's answer; a human review overrides it.
+            status = (finding.structured_data or {}).get("verdict", "unsupported")
             if reviews:
-                # Use most recent review status
+                # Human review is authoritative when present
                 latest_review = reviews[0]
                 status_map = {
                     "approved": "verified",
@@ -333,6 +341,10 @@ class ReportService:
                     "needs_revision": "unsupported",
                 }
                 status = status_map.get(latest_review.status, "unsupported")
+
+            verifier_reason = (finding.structured_data or {}).get(
+                "verdict_reason", finding.uncertainty
+            )
 
             report = FindingReport(
                 finding_id=finding.id,
@@ -342,7 +354,7 @@ class ReportService:
                 support_score=finding.confidence or 0.0,
                 evidence_citations=evidence_citations,
                 alternatives=alternatives,
-                verifier_reason=finding.uncertainty,
+                verifier_reason=verifier_reason,
             )
             reports.append(report)
 

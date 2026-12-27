@@ -69,6 +69,14 @@ class AgentTaskResult(BaseModel):
     model_name: str | None = Field(
         default=None, description="Model that produced the interpretation"
     )
+    structured_findings: list[dict] = Field(
+        default_factory=list,
+        description=(
+            "Structured findings: {claim_type, statement, evidence_ids, "
+            "alternatives, confidence}. The verifier gates these and the "
+            "pipeline persists them."
+        ),
+    )
     execution_time_ms: float = Field(
         default=0.0, description="Execution time in milliseconds"
     )

@@ -78,6 +78,20 @@ class BehaviouralAgent(
             # Optional LLM interpretation of the deterministic facts.
             response = await self._maybe_llm_interpret(response)
 
+            # Structured findings: each pattern/deviation becomes a hedged
+            # inference citing the deterministic evidence set.
+            structured = [
+                {
+                    "claim_type": "inference",
+                    "statement": pattern,
+                    "evidence_ids": list(response.evidence_ids),
+                    "alternatives": ["Benign explanation consistent with baseline"],
+                    "confidence": response.confidence_score,
+                }
+                for pattern in response.behavioural_patterns
+                if pattern.strip()
+            ]
+
             # Convert response to task result
             return AgentTaskResult(
                 task_id=task.task_id,
@@ -85,6 +99,18 @@ class BehaviouralAgent(
                 status=TaskStatus.COMPLETED,
                 findings=response.behavioural_patterns
                 + response.deviations_from_baseline,
+                structured_findings=structured
+                + [
+                    {
+                        "claim_type": "inference",
+                        "statement": deviation,
+                        "evidence_ids": list(response.evidence_ids),
+                        "alternatives": ["Benign explanation consistent with baseline"],
+                        "confidence": response.confidence_score,
+                    }
+                    for deviation in response.deviations_from_baseline
+                    if deviation.strip()
+                ],
                 evidence_ids=response.evidence_ids,
                 entity_ids=[request.entity_id] if request.entity_id else [],
                 confidence_score=response.confidence_score,

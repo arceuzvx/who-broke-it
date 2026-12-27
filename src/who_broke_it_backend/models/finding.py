@@ -67,9 +67,10 @@ class Finding(Base):
         nullable=True,
         comment="Type of claim: observation, correlation, inference, hypothesis",
     )
-    # P3-06: Required alternatives for inference/hypothesis claims
+    # P3-06: Required alternatives for inference/hypothesis claims.
+    # Postgres column is text[] (added by p3 migration); JSON variant for tests.
     alternatives: Mapped[list[str] | None] = mapped_column(
-        sa.JSON,
+        sa.ARRAY(sa.String).with_variant(sa.JSON, "sqlite"),
         nullable=True,
         comment="Alternative explanations (required for inference/hypothesis)",
     )
