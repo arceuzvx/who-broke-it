@@ -20,10 +20,7 @@ from who_broke_it_backend.agents.llm_support import (
 )
 from who_broke_it_backend.agents.schemas import (
     AgentTask,
-    AttackPathAnalysisRequest,
-    BehaviouralAnalysisRequest,
     SkepticValidationRequest,
-    TaskStatus,
 )
 from who_broke_it_backend.agents.skeptic_agent import SkepticAgent
 from who_broke_it_backend.models.case import Case
@@ -221,8 +218,8 @@ async def test_skeptic_llm_challenges_claim(db_session, case_with_evidence):
         {
             "is_valid": False,
             "contradictions": [
-                "Claim asserts compromise but the evidence shows a single "
-                "failed login; overreach."
+                ("Claim asserts compromise but the evidence shows a single "
+                 "failed login; overreach.")
             ],
             "alternative_explanations": ["Benign retry after typo"],
             "confidence_score": 0.7,
@@ -260,7 +257,7 @@ def SkepticValidationResponseStub(request):
 
 @pytest.mark.asyncio
 async def test_attack_path_llm_filters_invalid_techniques(db_session, case_with_evidence):
-    case, evidence = case_with_evidence
+    _case, evidence = case_with_evidence
     agent = AttackPathAgent(db_session)
     agent.llm_runner = fake_runner(
         {
