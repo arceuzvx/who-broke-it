@@ -205,6 +205,14 @@ class AttackPathAnalysisRequest(BaseModel):
     start_event_id: int | None = Field(None, description="Starting event ID")
     end_event_id: int | None = Field(None, description="Ending event ID")
     entity_id: int | None = Field(None, description="Entity to trace")
+    chain_event_ids: list[int] | None = Field(
+        None,
+        description=(
+            "Ordered event IDs forming the chain to reconstruct (from "
+            "deterministic sequence correlations). Takes precedence over "
+            "start/end/entity when present."
+        ),
+    )
     analysis_type: str = Field(
         default="path_reconstruction",
         description="Type: path_reconstruction, technique_mapping, correlation_analysis",
@@ -292,6 +300,13 @@ class SkepticValidationResponse(BaseModel):
         description="Confidence in validation result",
     )
     rationale: str = Field(default="", description="Validation rationale")
+    caveats: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Caveats from the LLM interpretation (e.g. truncated evidence). "
+            "Not contradictions — the verifier treats them as context only."
+        ),
+    )
     # LLM interpretation metadata (False = heuristic result only)
     llm_interpreted: bool = Field(
         default=False,

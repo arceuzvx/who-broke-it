@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-27T16:35:44.530475+00:00",
+  "n_pairs": 30,
+  "claim_only": {
+    "pair_accuracy": 0.45,
+    "a_side_accuracy": 0.9,
+    "b_side_accuracy": 0.0,
+    "holdout_accuracy": 0.8958333333333334
+  }
+}
