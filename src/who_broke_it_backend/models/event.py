@@ -21,6 +21,27 @@ if TYPE_CHECKING:
     from who_broke_it_backend.models.raw_evidence import RawEvidence
 
 
+class SourceCategory:
+    """Source category enum for events.
+
+    Determines routing to analysis agents and provides filtering capabilities.
+    """
+
+    EMAIL = "email"
+    ENDPOINT = "endpoint"
+    FIREWALL = "firewall"
+    IDS = "ids"
+    AUTH = "auth"
+    CLOUD = "cloud"
+    APPLICATION = "application"
+    UNKNOWN = "unknown"
+
+    # Set of all valid categories for validation
+    VALID_CATEGORIES = frozenset({
+        EMAIL, ENDPOINT, FIREWALL, IDS, AUTH, CLOUD, APPLICATION, UNKNOWN
+    })
+
+
 class Event(Base):
     """
     Normalised event extracted from raw evidence.
@@ -51,6 +72,13 @@ class Event(Base):
         nullable=False,
         index=True,
         comment="Reference to the originating raw evidence (immutable)",
+    )
+    source_category: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default=SourceCategory.UNKNOWN,
+        index=True,
+        comment="Source category: email, endpoint, firewall, ids, auth, cloud, application, unknown",
     )
     # Timestamps for timeline reconstruction (P3-01)
     timestamp: Mapped[datetime] = mapped_column(

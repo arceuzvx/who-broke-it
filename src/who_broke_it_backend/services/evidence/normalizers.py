@@ -1,4 +1,8 @@
-"""Source-specific normalizers for different evidence formats."""
+"""Source-specific normalizers for different evidence formats.
+
+Deterministic normalisers (hard rule 2): no LLM calls, no network.
+Each normaliser extracts structured events and entities from its source format.
+"""
 
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
@@ -6,31 +10,17 @@ from typing import Any
 
 
 class BaseNormalizer(ABC):
-    """Abstract base class for evidence normalizers."""
+    """Base class for source-specific normalizers."""
 
     @abstractmethod
     def normalise_events(self, data: Any) -> list[dict[str, Any]]:
-        """
-        Normalise source-specific data into generic events.
-
-        Args:
-            data: Parsed source data (dict or list)
-
-        Returns:
-            List of normalised event dictionaries
-        """
+        """Normalise source data into canonical events."""
+        pass
 
     @abstractmethod
     def extract_entities(self, data: Any) -> list[dict[str, Any]]:
-        """
-        Extract entities from source-specific data.
-
-        Args:
-            data: Parsed source data (dict or list)
-
-        Returns:
-            List of entity dictionaries
-        """
+        """Extract entities from source data."""
+        pass
 
 
 class GenericJSONNormalizer(BaseNormalizer):
@@ -393,6 +383,1023 @@ class GitHubNormalizer(BaseNormalizer):
                 {
                     "entity_type": "github_workflow",
                     "name": str(workflow),
+                    "relationship": "related",
+                }
+            )
+
+        return entities
+
+
+class EmailGatewayNormalizer(BaseNormalizer):
+    """Normalizer for email gateway/security appliance logs (JSON format).
+
+    Handles formats from: Proofpoint, Mimecast, Cisco ESA, Microsoft Defender for Office 365.
+    """
+
+    def normalise_events(self, data: Any) -> list[dict[str, Any]]:
+        """Normalise email gateway events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        events = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+
+            timestamp = self._extract_timestamp(record)
+            event_type = self._determine_event_type(record)
+            summary = self._build_summary(record)
+            entities = self._extract_email_entities(record)
+
+            events.append(
+                {
+                    "timestamp": timestamp,
+                    "event_type": event_type,
+                    "summary": summary,
+                    "structured_data": record,
+                    "confidence": 1.0,
+                    "entities": entities,
+                    "source_category": "email",
+                }
+            )
+
+        return events
+
+    def extract_entities(self, data: Any) -> list[dict[str, Any]]:
+        """Extract entities from email gateway events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        entities = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+            entities.extend(self._extract_email_entities(record))
+        return entities
+
+    def _extract_timestamp(self, item: dict) -> str:
+        """Extract timestamp from email event."""
+        for field in ["timestamp", "time", "received_time", "created_at", "date"]:
+            if field in item:
+                return str(item[field])
+        return datetime.now(UTC).isoformat()
+
+    def _determine_event_type(self, record: dict) -> str:
+        """Determine canonical event type from email record."""
+        action = str(record.get("action", "")).lower()
+        verdict = str(record.get("verdict", "")).lower()
+        event_type_field = str(record.get("event_type", "")).lower()
+
+        # Check for phishing/malware
+        if any(
+            kw in event_type_field for kw in ["phish", "malware", "virus", "threat"]
+        ):
+            return "phishing_detected"
+        if verdict in ["malicious", "threat", "phishing", "malware"]:
+            return "phishing_detected"
+
+        # Check for spam
+        if verdict in ["spam", "bulk", "high_spam"]:
+            return "spam_detected"
+
+        # Check for attachment events - check event_type field first
+        if event_type_field == "attachment_opened":
+            return "attachment_opened"
+        if "attachment" in event_type_field or "attach" in action:
+            if any(kw in action for kw in ["open", "download", "access"]):
+                return "attachment_opened"
+            return "email_received"
+
+        # Check for link clicks
+        if any(kw in event_type_field for kw in ["click", "url", "rewrite"]):
+            return "link_clicked"
+
+        # Default to email_received for delivered messages
+        if action in ["delivered", "received", "allow"]:
+            return "email_received"
+
+        return "email_received"
+
+    def _build_summary(self, record: dict) -> str:
+        """Build human-readable summary."""
+        sender = record.get("sender", record.get("from", "unknown"))
+        recipient = record.get("recipient", record.get("to", "unknown"))
+        subject = record.get("subject", "")
+        action = record.get("action", "processed")
+        verdict = record.get("verdict", "")
+
+        summary = f"Email from {sender} to {recipient}"
+        if subject:
+            summary += f' subject="{subject[:50]}"'
+        summary += f" - {action}"
+        if verdict:
+            summary += f" (verdict: {verdict})"
+        return summary
+
+    def _extract_email_entities(self, record: dict) -> list[dict[str, Any]]:
+        """Extract entities from email record."""
+        entities = []
+
+        # Sender
+        sender = record.get("sender") or record.get("from")
+        if sender:
+            entities.append(
+                {
+                    "entity_type": "email_address",
+                    "name": str(sender),
+                    "relationship": "actor",
+                }
+            )
+
+        # Recipient
+        recipient = record.get("recipient") or record.get("to")
+        if recipient:
+            entities.append(
+                {
+                    "entity_type": "email_address",
+                    "name": str(recipient),
+                    "relationship": "target",
+                }
+            )
+
+        # Source IP
+        source_ip = record.get("source_ip") or record.get("connecting_ip")
+        if source_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(source_ip),
+                    "relationship": "related",
+                }
+            )
+
+        # Attachment info
+        attachment = record.get("attachment")
+        if isinstance(attachment, dict):
+            filename = attachment.get("filename")
+            if filename:
+                entities.append(
+                    {
+                        "entity_type": "file",
+                        "name": str(filename),
+                        "relationship": "related",
+                    }
+                )
+            sha256 = attachment.get("sha256")
+            if sha256:
+                entities.append(
+                    {
+                        "entity_type": "file_hash",
+                        "name": str(sha256),
+                        "relationship": "related",
+                    }
+                )
+
+        # URL info
+        url = record.get("url") or record.get("link")
+        if url:
+            entities.append(
+                {"entity_type": "url", "name": str(url), "relationship": "related"}
+            )
+
+        return entities
+
+
+class EndpointEDRNormalizer(BaseNormalizer):
+    """Normalizer for Endpoint Detection and Response (EDR) logs (JSON format).
+
+    Handles formats from: CrowdStrike Falcon, Microsoft Defender for Endpoint, SentinelOne, Carbon Black.
+    """
+
+    def normalise_events(self, data: Any) -> list[dict[str, Any]]:
+        """Normalise EDR events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        events = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+
+            timestamp = self._extract_timestamp(record)
+            event_type = self._determine_event_type(record)
+            summary = self._build_summary(record)
+            entities = self._extract_endpoint_entities(record)
+
+            events.append(
+                {
+                    "timestamp": timestamp,
+                    "event_type": event_type,
+                    "summary": summary,
+                    "structured_data": record,
+                    "confidence": 1.0,
+                    "entities": entities,
+                    "source_category": "endpoint",
+                }
+            )
+
+        return events
+
+    def extract_entities(self, data: Any) -> list[dict[str, Any]]:
+        """Extract entities from EDR events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        entities = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+            entities.extend(self._extract_endpoint_entities(record))
+        return entities
+
+    def _extract_timestamp(self, item: dict) -> str:
+        """Extract timestamp from EDR event."""
+        for field in ["timestamp", "time", "event_time", "created_at", "@timestamp"]:
+            if field in item:
+                return str(item[field])
+        return datetime.now(UTC).isoformat()
+
+    def _determine_event_type(self, record: dict) -> str:
+        """Determine canonical event type from EDR record."""
+        event_type = str(record.get("event_type", "")).lower()
+        event_subtype = str(record.get("event_subtype", "")).lower()
+        action = str(record.get("action", "")).lower()
+        severity = str(record.get("severity", "")).lower()
+
+        # Process events
+        if any(kw in event_type for kw in ["process", "exec"]):
+            if any(kw in action for kw in ["start", "create", "launch", "exec"]):
+                return "process_start"
+            if any(kw in action for kw in ["end", "stop", "terminat"]):
+                return "process_termination"
+            if "inject" in action or "inject" in event_subtype:
+                return "process_injection"
+
+        # File events
+        if any(kw in event_type for kw in ["file", "document"]):
+            if any(kw in action for kw in ["create", "write", "new"]):
+                return "file_created"
+            if any(kw in action for kw in ["modif", "update", "change"]):
+                return "file_modified"
+            if any(kw in action for kw in ["delet", "remov"]):
+                return "file_deleted"
+            return "file_accessed"
+
+        # Registry events (Windows)
+        if any(kw in event_type for kw in ["registry", "reg"]):
+            return "registry_change"
+
+        # Service events
+        if any(kw in event_type for kw in ["service", "daemon"]):
+            if any(kw in action for kw in ["start", "begin"]):
+                return "service_started"
+            if any(kw in action for kw in ["stop", "end"]):
+                return "service_stopped"
+            return "service_started"
+
+        # Scheduled task events
+        if any(kw in event_type for kw in ["scheduled", "task", "cron"]):
+            if any(kw in action for kw in ["create", "new"]):
+                return "scheduled_task_created"
+            return "scheduled_task_executed"
+
+        # Malware/threat detection
+        if any(kw in event_type for kw in ["malware", "threat", "detection", "virus"]):
+            return "malware_detected"
+
+        # Default based on severity
+        if severity in ["critical", "high"]:
+            return "ids_alert"
+
+        return event_type if event_type else "unknown"
+
+    def _build_summary(self, record: dict) -> str:
+        """Build human-readable summary."""
+        event_type = record.get("event_type", "event")
+        process = record.get("process_name", record.get("image", ""))
+        user = record.get("user", record.get("username", ""))
+        hostname = record.get("hostname", record.get("computer", ""))
+        path = record.get("file_path", record.get("path", ""))
+
+        summary = f"{event_type}"
+        if process:
+            summary += f": {process}"
+        if user:
+            summary += f" by {user}"
+        if hostname:
+            summary += f" on {hostname}"
+        if path:
+            summary += f" ({path})"
+        return summary
+
+    def _extract_endpoint_entities(self, record: dict) -> list[dict[str, Any]]:
+        """Extract entities from EDR record."""
+        entities = []
+
+        # User
+        user = record.get("user") or record.get("username")
+        if user:
+            entities.append(
+                {"entity_type": "user", "name": str(user), "relationship": "actor"}
+            )
+
+        # Hostname
+        hostname = (
+            record.get("hostname") or record.get("computer") or record.get("host")
+        )
+        if hostname:
+            entities.append(
+                {
+                    "entity_type": "host",
+                    "name": str(hostname),
+                    "relationship": "related",
+                }
+            )
+
+        # Process
+        process_name = record.get("process_name") or record.get("image")
+        if process_name:
+            entities.append(
+                {
+                    "entity_type": "process",
+                    "name": str(process_name),
+                    "relationship": "actor",
+                }
+            )
+
+        # Process path
+        process_path = record.get("process_path") or record.get("image_path")
+        if process_path and process_path != process_name:
+            entities.append(
+                {
+                    "entity_type": "file",
+                    "name": str(process_path),
+                    "relationship": "related",
+                }
+            )
+
+        # File path
+        file_path = record.get("file_path") or record.get("path")
+        if file_path:
+            entities.append(
+                {
+                    "entity_type": "file",
+                    "name": str(file_path),
+                    "relationship": "target",
+                }
+            )
+
+        # Parent process
+        parent_process = record.get("parent_process_name") or record.get("parent_image")
+        if parent_process:
+            entities.append(
+                {
+                    "entity_type": "process",
+                    "name": str(parent_process),
+                    "relationship": "related",
+                }
+            )
+
+        # Command line
+        cmd_line = record.get("command_line")
+        if cmd_line:
+            entities.append(
+                {
+                    "entity_type": "command",
+                    "name": str(cmd_line)[:200],
+                    "relationship": "related",
+                }
+            )
+
+        return entities
+
+
+class FirewallNormalizer(BaseNormalizer):
+    """Normalizer for firewall logs (CEF or key=value syslog format).
+
+    Handles formats from: Palo Alto, Fortinet, Cisco ASA, Check Point.
+    """
+
+    def normalise_events(self, data: Any) -> list[dict[str, Any]]:
+        """Normalise firewall events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        events = []
+        for record in data:
+            if not isinstance(record, dict):
+                # Try to parse CEF or key=value format
+                if isinstance(record, str):
+                    record = self._parse_syslog(record)
+                    if not record:
+                        continue
+                else:
+                    continue
+
+            timestamp = self._extract_timestamp(record)
+            event_type = self._determine_event_type(record)
+            summary = self._build_summary(record)
+            entities = self._extract_firewall_entities(record)
+
+            events.append(
+                {
+                    "timestamp": timestamp,
+                    "event_type": event_type,
+                    "summary": summary,
+                    "structured_data": record,
+                    "confidence": 0.9,
+                    "entities": entities,
+                    "source_category": "firewall",
+                }
+            )
+
+        return events
+
+    def extract_entities(self, data: Any) -> list[dict[str, Any]]:
+        """Extract entities from firewall events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        entities = []
+        for record in data:
+            if not isinstance(record, dict):
+                if isinstance(record, str):
+                    record = self._parse_syslog(record)
+                    if not record:
+                        continue
+            entities.extend(self._extract_firewall_entities(record))
+        return entities
+
+    def _parse_syslog(self, line: str) -> dict[str, Any] | None:
+        """Parse CEF or key=value syslog format."""
+        result: dict[str, Any] = {}
+
+        # Try CEF format: CEF:Version|Device Vendor|Device Product|Device Version|Signature ID|Name|Severity|Extension
+        # Example: CEF:0|SecurityVendor|SecurityProduct|1.0|100|Attack Detected|5|src=1.1.1.1 dst=2.2.2.2
+        # After split: parts[0]="CEF:0", parts[1]=Vendor, parts[2]=Product, parts[3]=Version, parts[4]=SigID, parts[5]=Name, parts[6]=Severity, parts[7]=Extension
+        if line.startswith("CEF:"):
+            parts = line.split("|")
+            if len(parts) >= 8:
+                # parts[0] = "CEF:Version"
+                # parts[1] = Device Vendor
+                # parts[2] = Device Product
+                # parts[3] = Device Version
+                # parts[4] = Signature ID
+                # parts[5] = Name
+                # parts[6] = Severity
+                # parts[7:] = Extension (key=value pairs, may contain |)
+                result["cef_version"] = (
+                    parts[0].split(":")[1] if ":" in parts[0] else "0"
+                )
+                result["device_vendor"] = parts[1]
+                result["device_product"] = parts[2]
+                result["device_version"] = parts[3]
+                result["signature_id"] = parts[4]
+                result["name"] = parts[5]
+                result["severity"] = parts[6]
+                # Parse extension (key=value pairs)
+                if len(parts) > 7:
+                    extension = "|".join(parts[7:])
+                    result.update(self._parse_key_value(extension))
+                return result
+
+        # Try key=value format
+        if "=" in line:
+            return self._parse_key_value(line)
+
+        return None
+
+    def _parse_key_value(self, text: str) -> dict[str, Any]:
+        """Parse key=value pairs from text."""
+        result: dict[str, Any] = {}
+        # Simple key=value parsing (handles spaces in values with quotes)
+        import re
+
+        pattern = r'(\w+)=("([^"]*)"|([^\s]+))'
+        for match in re.finditer(pattern, text):
+            key = match.group(1)
+            value = match.group(3) if match.group(3) else match.group(4)
+            result[key] = value
+        return result
+
+    def _extract_timestamp(self, item: dict) -> str:
+        """Extract timestamp from firewall event."""
+        for field in ["timestamp", "time", "rt", "received_time", "@timestamp"]:
+            if field in item:
+                return str(item[field])
+        return datetime.now(UTC).isoformat()
+
+    def _determine_event_type(self, record: dict) -> str:
+        """Determine canonical event type from firewall record."""
+        action = str(record.get("action", "")).lower()
+        event_type = str(record.get("event_type", "")).lower()
+        name = str(record.get("name", "")).lower()
+
+        # Check for large transfers FIRST (before checking action)
+        bytes_sent = record.get("bytes_sent", record.get("sent", 0))
+        bytes_received = record.get("bytes_received", record.get("recv", 0))
+        try:
+            total_bytes = int(bytes_sent) + int(bytes_received)
+            if total_bytes > 100 * 1024 * 1024:  # 100MB threshold
+                return "large_data_transfer"
+        except (ValueError, TypeError):
+            pass
+
+        # Check for blocked/denied connections
+        if any(kw in action for kw in ["deny", "drop", "block", "reject"]):
+            return "outbound_connection"  # Still a connection attempt
+
+        # Check for allowed connections
+        if any(kw in action for kw in ["allow", "accept", "permit", "established"]):
+            return "outbound_connection"
+
+        return "outbound_connection"
+
+    def _build_summary(self, record: dict) -> str:
+        """Build human-readable summary."""
+        src = record.get("src") or record.get("source_ip", "unknown")
+        dst = record.get("dst") or record.get("destination_ip", "unknown")
+        action = record.get("action", "processed")
+        port = record.get("dst_port") or record.get("dpt", "")
+
+        summary = f"Firewall: {src} -> {dst}"
+        if port:
+            summary += f":{port}"
+        summary += f" - {action}"
+
+        device = record.get("device_product") or record.get("device_vendor")
+        if device:
+            summary += f" ({device})"
+        return summary
+
+    def _extract_firewall_entities(self, record: dict) -> list[dict[str, Any]]:
+        """Extract entities from firewall record."""
+        entities = []
+
+        # Source IP
+        src_ip = record.get("src") or record.get("source_ip")
+        if src_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(src_ip),
+                    "relationship": "actor",
+                }
+            )
+
+        # Destination IP
+        dst_ip = record.get("dst") or record.get("destination_ip")
+        if dst_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(dst_ip),
+                    "relationship": "target",
+                }
+            )
+
+        # Source port
+        src_port = record.get("src_port") or record.get("spt")
+        if src_port:
+            entities.append(
+                {
+                    "entity_type": "port",
+                    "name": str(src_port),
+                    "relationship": "related",
+                }
+            )
+
+        # Destination port
+        dst_port = record.get("dst_port") or record.get("dpt")
+        if dst_port:
+            entities.append(
+                {
+                    "entity_type": "port",
+                    "name": str(dst_port),
+                    "relationship": "related",
+                }
+            )
+
+        # Protocol
+        protocol = record.get("protocol")
+        if protocol:
+            entities.append(
+                {
+                    "entity_type": "protocol",
+                    "name": str(protocol),
+                    "relationship": "related",
+                }
+            )
+
+        return entities
+
+
+class IDSNormalizer(BaseNormalizer):
+    """Normalizer for IDS/IPS logs (Suricata EVE JSON format).
+
+    Handles Suricata EVE-JSON output and similar IDS formats.
+    """
+
+    def normalise_events(self, data: Any) -> list[dict[str, Any]]:
+        """Normalise IDS events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        events = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+
+            # Skip non-alert events in Suricata EVE
+            event_type_field = record.get("event_type")
+            if event_type_field != "alert" and "alert" not in record:
+                # Still process other event types (flow, dns, http, etc.)
+                pass
+
+            timestamp = self._extract_timestamp(record)
+            event_type = self._determine_event_type(record)
+            summary = self._build_summary(record)
+            entities = self._extract_ids_entities(record)
+
+            events.append(
+                {
+                    "timestamp": timestamp,
+                    "event_type": event_type,
+                    "summary": summary,
+                    "structured_data": record,
+                    "confidence": 0.95,
+                    "entities": entities,
+                    "source_category": "ids",
+                }
+            )
+
+        return events
+
+    def extract_entities(self, data: Any) -> list[dict[str, Any]]:
+        """Extract entities from IDS events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        entities = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+            entities.extend(self._extract_ids_entities(record))
+        return entities
+
+    def _extract_timestamp(self, item: dict) -> str:
+        """Extract timestamp from IDS event."""
+        for field in ["timestamp", "time", "@timestamp", "event_time"]:
+            if field in item:
+                return str(item[field])
+        return datetime.now(UTC).isoformat()
+
+    def _determine_event_type(self, record: dict) -> str:
+        """Determine canonical event type from IDS record."""
+        # Suricata EVE-JSON specific
+        event_type_field = record.get("event_type")
+        alert = record.get("alert", {})
+        signature = alert.get("signature", "") if isinstance(alert, dict) else ""
+        category = alert.get("category", "") if isinstance(alert, dict) else ""
+        severity = alert.get("severity", 3) if isinstance(alert, dict) else 3
+
+        # Check for specific attack types (order matters - specific before general)
+        sig_lower = signature.lower()
+        cat_lower = category.lower()
+
+        # Lateral movement before malware (more specific pattern)
+        if any(kw in sig_lower for kw in ["lateral", "pivot", "spread"]):
+            return "lateral_movement"
+        if any(
+            kw in sig_lower for kw in ["malware", "trojan", "ransomware", "backdoor"]
+        ):
+            return "malware_detected"
+        if any(kw in sig_lower for kw in ["exploit", "overflow", "injection", "rce"]):
+            return "ids_alert"
+        if any(kw in sig_lower for kw in ["exfil", "data transfer", "large upload"]):
+            return "large_data_transfer"
+        if any(kw in sig_lower for kw in ["policy", "violation", "unauthorized"]):
+            return "policy_violation"
+
+        # Category-based
+        if "trojan" in cat_lower or "malware" in cat_lower:
+            return "malware_detected"
+        if "policy" in cat_lower:
+            return "policy_violation"
+
+        # Default for alerts
+        if event_type_field == "alert" or alert:
+            return "ids_alert"
+
+        # Other Suricata event types
+        if event_type_field == "flow":
+            return "outbound_connection"
+        if event_type_field == "dns":
+            return "dns_query"
+        if event_type_field == "http":
+            return "outbound_connection"
+
+        return "ids_alert"
+
+    def _build_summary(self, record: dict) -> str:
+        """Build human-readable summary."""
+        alert = record.get("alert", {})
+        signature = (
+            alert.get("signature", "Alert") if isinstance(alert, dict) else "Alert"
+        )
+        category = alert.get("category", "") if isinstance(alert, dict) else ""
+        severity = alert.get("severity", "") if isinstance(alert, dict) else ""
+
+        src = record.get("src_ip") or record.get("src", "unknown")
+        dst = record.get("dest_ip") or record.get("dest", "unknown")
+
+        summary = f"IDS Alert: {signature}"
+        if category:
+            summary += f" ({category})"
+        summary += f" from {src} to {dst}"
+        if severity:
+            summary += f" [severity: {severity}]"
+        return summary
+
+    def _extract_ids_entities(self, record: dict) -> list[dict[str, Any]]:
+        """Extract entities from IDS record."""
+        entities = []
+
+        # Source IP
+        src_ip = record.get("src_ip") or record.get("src")
+        if src_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(src_ip),
+                    "relationship": "actor",
+                }
+            )
+
+        # Destination IP
+        dst_ip = record.get("dest_ip") or record.get("dest")
+        if dst_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(dst_ip),
+                    "relationship": "target",
+                }
+            )
+
+        # Source port
+        src_port = record.get("src_port")
+        if src_port:
+            entities.append(
+                {
+                    "entity_type": "port",
+                    "name": str(src_port),
+                    "relationship": "related",
+                }
+            )
+
+        # Destination port
+        dst_port = record.get("dest_port")
+        if dst_port:
+            entities.append(
+                {
+                    "entity_type": "port",
+                    "name": str(dst_port),
+                    "relationship": "related",
+                }
+            )
+
+        # Alert signature
+        alert = record.get("alert", {})
+        signature = alert.get("signature") if isinstance(alert, dict) else None
+        if signature:
+            entities.append(
+                {
+                    "entity_type": "signature",
+                    "name": str(signature),
+                    "relationship": "related",
+                }
+            )
+
+        # Protocol
+        proto = record.get("proto")
+        if proto:
+            entities.append(
+                {
+                    "entity_type": "protocol",
+                    "name": str(proto),
+                    "relationship": "related",
+                }
+            )
+
+        return entities
+
+
+class AuthADNormalizer(BaseNormalizer):
+    """Normalizer for Authentication/Active Directory logs (JSON format).
+
+    Handles formats from: Windows Event Log (Security), Okta, Azure AD, LDAP.
+    """
+
+    def normalise_events(self, data: Any) -> list[dict[str, Any]]:
+        """Normalise auth/AD events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        events = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+
+            timestamp = self._extract_timestamp(record)
+            event_type = self._determine_event_type(record)
+            summary = self._build_summary(record)
+            entities = self._extract_auth_entities(record)
+
+            events.append(
+                {
+                    "timestamp": timestamp,
+                    "event_type": event_type,
+                    "summary": summary,
+                    "structured_data": record,
+                    "confidence": 1.0,
+                    "entities": entities,
+                    "source_category": "auth",
+                }
+            )
+
+        return events
+
+    def extract_entities(self, data: Any) -> list[dict[str, Any]]:
+        """Extract entities from auth/AD events."""
+        if isinstance(data, dict):
+            data = [data]
+        elif not isinstance(data, list):
+            return []
+
+        entities = []
+        for record in data:
+            if not isinstance(record, dict):
+                continue
+            entities.extend(self._extract_auth_entities(record))
+        return entities
+
+    def _extract_timestamp(self, item: dict) -> str:
+        """Extract timestamp from auth event."""
+        for field in ["timestamp", "time", "event_time", "created_at", "@timestamp"]:
+            if field in item:
+                return str(item[field])
+        return datetime.now(UTC).isoformat()
+
+    def _determine_event_type(self, record: dict) -> str:
+        """Determine canonical event type from auth record."""
+        event_type = str(record.get("event_type", "")).lower()
+        action = str(record.get("action", "")).lower()
+        outcome = str(record.get("outcome", "")).lower()
+        status = str(record.get("status", "")).lower()
+
+        # Windows Event ID mapping
+        event_id = record.get("event_id")
+        if event_id:
+            try:
+                eid = int(event_id)
+                # 4624: Successful logon
+                if eid == 4624:
+                    return "authentication_success"
+                # 4625: Failed logon
+                if eid == 4625:
+                    return "authentication_failure"
+                # 4720: User account created
+                if eid == 4720:
+                    return "account_created"
+                # 4722/4725: User account enabled/disabled
+                if eid in (4722, 4725):
+                    return "account_modified"
+                # 4732/4733: Member added/removed from group
+                if eid in (4732, 4733):
+                    return "group_membership_change"
+                # 4724: Password reset
+                if eid == 4724:
+                    return "password_change"
+            except (ValueError, TypeError):
+                pass
+
+        # Check for authentication events
+        if any(kw in event_type for kw in ["auth", "login", "logon", "signin"]):
+            if any(kw in outcome for kw in ["fail", "denied", "error"]):
+                return "authentication_failure"
+            if any(kw in outcome for kw in ["success", "ok", "grant"]):
+                return "authentication_success"
+            if status in ["failure", "failed", "error"]:
+                return "authentication_failure"
+            return "authentication_success"
+
+        # Check for privilege escalation
+        if any(kw in event_type for kw in ["privilege", "escalat", "elevat", "sudo"]):
+            return "privilege_escalation"
+        if "admin" in action or "elevated" in outcome:
+            return "privilege_escalation"
+
+        # Check for account management
+        if any(kw in event_type for kw in ["account", "user"]):
+            if any(kw in action for kw in ["create", "new", "add"]):
+                return "account_created"
+            if any(kw in action for kw in ["modif", "update", "change"]):
+                return "account_modified"
+            if any(kw in action for kw in ["disable", "lock", "suspend", "delete"]):
+                return "account_disabled"
+            if any(kw in action for kw in ["password", "passwd", "reset"]):
+                return "password_change"
+            if any(kw in action for kw in ["group", "member", "role"]):
+                return "group_membership_change"
+
+        return event_type if event_type else "authentication_success"
+
+    def _build_summary(self, record: dict) -> str:
+        """Build human-readable summary."""
+        user = (
+            record.get("user")
+            or record.get("username")
+            or record.get("target_user", "unknown")
+        )
+        action = record.get("action", record.get("event_type", "event"))
+        outcome = record.get("outcome", record.get("status", ""))
+        source_ip = record.get("source_ip") or record.get("client_ip", "")
+
+        summary = f"Auth: {user} - {action}"
+        if outcome:
+            summary += f" ({outcome})"
+        if source_ip:
+            summary += f" from {source_ip}"
+        return summary
+
+    def _extract_auth_entities(self, record: dict) -> list[dict[str, Any]]:
+        """Extract entities from auth record."""
+        entities = []
+
+        # User
+        user = record.get("user") or record.get("username") or record.get("target_user")
+        if user:
+            entities.append(
+                {"entity_type": "user", "name": str(user), "relationship": "actor"}
+            )
+
+        # Source IP
+        source_ip = (
+            record.get("source_ip") or record.get("client_ip") or record.get("ip")
+        )
+        if source_ip:
+            entities.append(
+                {
+                    "entity_type": "ip_address",
+                    "name": str(source_ip),
+                    "relationship": "related",
+                }
+            )
+
+        # Target user (for privilege escalation or account changes)
+        target_user = record.get("target_user")
+        if target_user and target_user != user:
+            entities.append(
+                {
+                    "entity_type": "user",
+                    "name": str(target_user),
+                    "relationship": "target",
+                }
+            )
+
+        # Group (for membership changes)
+        group = record.get("group") or record.get("group_name")
+        if group:
+            entities.append(
+                {"entity_type": "group", "name": str(group), "relationship": "related"}
+            )
+
+        # Domain
+        domain = record.get("domain")
+        if domain:
+            entities.append(
+                {
+                    "entity_type": "domain",
+                    "name": str(domain),
                     "relationship": "related",
                 }
             )
