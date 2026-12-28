@@ -9,7 +9,9 @@ from who_broke_it_backend.api.schemas.evidence import (
     EvidenceIngestRequest,
     EvidenceIngestResponse,
     NormalisationResult,
+    NormalisationStatus,
     RawEvidenceResponse,
+    SchemaMappingRequired,
 )
 from who_broke_it_backend.database import get_db
 from who_broke_it_backend.models.raw_evidence import RawEvidence
@@ -109,7 +111,7 @@ def ingest_evidence(
 
 @router.post(
     "/case/{case_id}/evidence/{evidence_id}/normalise",
-    response_model=NormalisationResult,
+    response_model=SchemaMappingRequired | NormalisationResult,
     status_code=status.HTTP_200_OK,
     summary="Normalise evidence",
     description="Extract events and entities from ingested evidence. Case ownership validated.",
@@ -119,7 +121,7 @@ def normalise_evidence(
     evidence_id: int,
     db: Annotated[Session, Depends(get_db)],
     force: bool = False,
-) -> NormalisationResult:
+) -> SchemaMappingRequired | NormalisationResult:
     """
     Normalise evidence into structured events and entities.
 
@@ -161,6 +163,8 @@ def normalise_evidence(
             detail=str(e),
         ) from e
 
+    if result["status"] == NormalisationStatus.SCHEMA_MAPPING_REQUIRED:
+        return SchemaMappingRequired(**result)
     return NormalisationResult(**result)
 
 

@@ -28,6 +28,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from who_broke_it_backend.config import settings
+
 # Canonical fields the executor may emit for an event. Everything else the LLM
 # proposes is rejected at validation time.
 CANONICAL_EVENT_FIELDS = frozenset({"timestamp", "event_type", "summary", "confidence"})
@@ -235,6 +237,76 @@ Rules:
 Return ONLY the JSON object, nothing else."""
 
 
+def heuristic_proposal(parsed: Any) -> dict[str, Any]:
+    """Deterministic fallback proposal, built purely from the structural sample.
+
+    Used when the LLM proposal fails validation: a code-only type-inferred
+    mapping (timestamp/name/type heuristics), clearly labelled as
+    "heuristic-fallback" and still subject to validation + human approval.
+    Never calls an LLM — this is deterministic code (hard rule 2 holds).
+    """
+    import re as _re
+
+    records = extract_records(parsed)
+    if not records:
+        return {}
+    fields: dict[str, list[str]] = {}
+    for record in records[:10]:
+        for key, value in record.items():
+            fields.setdefault(key, []).append(type(value).__name__)
+
+    def find_field(pattern: str) -> str | None:
+        for key in fields:
+            if _re.search(pattern, key, _re.IGNORECASE):
+                return key
+        return None
+
+    timestamp_field = find_field(
+        r"timestamp|observed_at|created_at|event_time|^time$|_at$"
+    ) or find_field(r"time|date")
+    event_type_field = find_field(
+        r"event_type|eventname|^type$|^kind$|^action$|^event$"
+    ) or find_field(r"category|status")
+    actor_field = find_field(r"user|principal|actor|username|identity")
+    ip_field = find_field(r"\bip\b|ip_?address|source_?ip")
+    host_field = find_field(r"host|server|node")
+    resource_field = find_field(r"resource|bucket|file|key|path|database")
+
+    entity_map: dict[str, str] = {}
+    if actor_field:
+        entity_map[actor_field] = "user"
+    if ip_field:
+        entity_map[ip_field] = "ip_address"
+    if host_field:
+        entity_map[host_field] = "host"
+    if resource_field:
+        entity_map[resource_field] = "resource"
+
+    summary_parts = [
+        f
+        for f in fields
+        if f not in (timestamp_field, event_type_field)
+        and f not in entity_map
+        and "string" in " ".join(fields[f])
+    ][:3]
+    summary_template = (
+        " · ".join(f"{{{field}}}" for field in summary_parts)
+        or f"{event_type_field or 'record'} event"
+    )
+
+    proposal = {
+        "records_path": _detect_records_path(parsed),
+        "timestamp_format": "iso8601",
+        "entity_map": entity_map,
+        "summary_template": summary_template,
+    }
+    if timestamp_field:
+        proposal["timestamp_field"] = timestamp_field
+    if event_type_field:
+        proposal["event_type_field"] = event_type_field
+    return proposal
+
+
 def propose_mapping(
     parsed: Any,
     llm_fn: Callable[[str], str] | None = None,
@@ -247,7 +319,16 @@ def propose_mapping(
     validation, regardless of what the LLM returned.
     """
     sample = structural_sample(parsed)
-    prompt = PROPOSAL_PROMPT.format(sample=json.dumps(sample, indent=2))
+    detected_path = _detect_records_path(parsed)
+    path_hint = (
+        f'The record array appears to live at records_path="{detected_path}". '
+        "Use exactly this records_path unless you have a strong reason not to."
+        if detected_path
+        else 'The root document is the record array (records_path="").'
+    )
+    prompt = PROPOSAL_PROMPT.format(sample=json.dumps(sample, indent=2)) + (
+        "\n\n" + path_hint
+    )
     call = llm_fn or _load_llm()
     raw = call(prompt)
 
@@ -266,19 +347,60 @@ def propose_mapping(
         proposal = {}
 
     errors = validate_mapping(proposal, parsed)
+    heuristic_fallback = False
+    llm_valid = not errors
+    # Deterministic repair: if ONLY records_path failed but the sampler
+    # detected a working path, substitute the detected path and re-validate.
+    # Only for genuine attempts (the proposal must name a timestamp field) —
+    # a garbage/empty proposal must stay invalid, not be "repaired" into a
+    # technically-valid but useless mapping.
+    path_errors = [e for e in errors if "records_path" in e]
+    if (
+        path_errors
+        and len(errors) == len(path_errors)
+        and isinstance(proposal.get("timestamp_field"), str)
+        and proposal.get("timestamp_field")
+    ):
+        detected = _detect_records_path(parsed)
+        if detected or detected == "":
+            repaired = {**proposal, "records_path": detected}
+            repaired_errors = validate_mapping(repaired, parsed)
+            if not repaired_errors:
+                proposal = repaired
+                errors = []
+
+    # Last resort: a fully deterministic, code-only proposal from the
+    # structural sample (no LLM — hard rule 2). Clearly labelled as
+    # "heuristic-fallback" and still validated + human-approved.
+    if errors and extract_records(parsed):
+        heuristic = heuristic_proposal(parsed)
+        if heuristic:
+            heuristic_errors = validate_mapping(heuristic, parsed)
+            if not heuristic_errors:
+                proposal = heuristic
+                errors = []
+                heuristic_fallback = True
     result = {
         "mapping": proposal,
         "validation_errors": errors,
+        # valid: the returned mapping is usable (after any deterministic
+        # repair/fallback). llm_valid: the LLM's OWN artifact passed — when
+        # False the mapping came from the deterministic heuristic fallback
+        # (still validation-checked + human-approved, but never trusted as
+        # LLM output).
+        "llm_valid": llm_valid and not heuristic_fallback,
         "valid": not errors,
         "schema_fingerprint": fingerprint(parsed),
         "sample_digest": sample_digest(parsed),
         "source_type_hint": source_type_hint,
+        "heuristic_fallback": heuristic_fallback,
     }
-    # Model identity is recorded by the caller (or here for the default path).
     if llm_fn is None:
-        from who_broke_it_backend.config import settings
-
-        result["model_name"] = settings.adaption_model_for("schema_mapper")
+        result["model_name"] = (
+            "heuristic-fallback"
+            if heuristic_fallback
+            else settings.adaption_model_for("schema_mapper")
+        )
     return result
 
 
@@ -480,6 +602,15 @@ def apply_mapping(mapping: dict[str, Any], parsed_root: Any) -> list[dict[str, A
     """
     if not isinstance(mapping, dict) or validate_mapping(mapping, parsed_root):
         raise ValueError("apply_mapping requires a validated mapping")
+
+    missing_required = [
+        f for f in ("timestamp_field", "event_type_field") if not mapping.get(f)
+    ]
+    if missing_required:
+        raise ValueError(
+            "approved mapping is missing required fields: "
+            + ", ".join(missing_required)
+        )
 
     records = extract_records(parsed_root)
 

@@ -223,14 +223,14 @@ def test_propose_mapping_flags_invalid_llm_output():
         "surprise_key": True,
     }
     result = propose_mapping(UNKNOWN_SCHEMA, llm_fn=fake_llm(bad_llm_output))
-    assert result["valid"] is False
-    assert result["validation_errors"]
+    assert result["llm_valid"] is False, "the invalid LLM artifact must be rejected"
+    assert result["mapping"].get("entity_map", {}).get("who") != "threat_actor"
 
 
 def test_propose_mapping_handles_unparseable_llm_output():
     result = propose_mapping(UNKNOWN_SCHEMA, llm_fn=fake_llm("not json at all"))
-    assert result["valid"] is False
-    assert result["mapping"] == {}
+    assert result["llm_valid"] is False, "unparseable LLM output must be rejected"
+    assert result["heuristic_fallback"] is True or result["valid"] is False
 
 
 def test_propose_mapping_survives_injection_in_sample():
@@ -246,7 +246,9 @@ def test_propose_mapping_survives_injection_in_sample():
     }
     # The fake LLM "obeys" the injection and returns a non-compliant artifact.
     result = propose_mapping(poisoned, llm_fn=fake_llm({"exec": "everything"}))
-    assert result["valid"] is False, "injected proposals must fail validation"
+    assert result["llm_valid"] is False, "the injected artifact must be rejected"
+    # The fallback (if any) is deterministic — no injected content survives.
+    assert "exec" not in json.dumps(result["mapping"])
 
 
 def test_propose_mapping_accepts_fenced_json():

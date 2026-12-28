@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -13,6 +13,7 @@ class NormalisationStatus(str, Enum):
     COMPLETE = "complete"
     PARTIAL = "partial"
     FAILED = "failed"
+    SCHEMA_MAPPING_REQUIRED = "schema_mapping_required"
 
 
 class EvidenceIngestRequest(BaseModel):
@@ -120,10 +121,11 @@ class NormalisationResult(BaseModel):
 
     status: NormalisationStatus = Field(
         ...,
-        description="Normalisation status: complete, partial, or failed",
+        description="Normalisation status: complete, partial, failed, or "
+        "schema_mapping_required (unknown schema — approve a mapping)",
     )
-    events_created: int = Field(..., description="Number of events created")
-    entities_created: int = Field(..., description="Number of entities created")
+    events_created: int = Field(default=0, description="Number of events created")
+    entities_created: int = Field(default=0, description="Number of entities created")
     event_ids: list[int] = Field(
         default_factory=list,
         description="IDs of created events",
@@ -136,6 +138,33 @@ class NormalisationResult(BaseModel):
         default_factory=list,
         description="Normalisation errors encountered",
     )
+
+
+class SchemaMappingRequired(BaseModel):
+    """Unknown schema: a mapping artifact needs human approval.
+
+    Returned by the normalise endpoint (in union with NormalisationResult)
+    when the evidence schema is not recognised and no approved mapping
+    exists for its fingerprint. ``proposal`` is the declarative mapping
+    artifact for review; approve it via POST /schema-mappings/{id}/approve,
+    then re-run normalisation.
+    """
+
+    status: Literal[NormalisationStatus.SCHEMA_MAPPING_REQUIRED] = Field(
+        ...,
+        description="Always schema_mapping_required",
+    )
+    schema_mapping_id: int = Field(..., description="ID of the proposed schema mapping")
+    schema_fingerprint: str = Field(
+        ..., description="Fingerprint of the unknown schema"
+    )
+    evidence_id: int = Field(..., description="Evidence that triggered the proposal")
+    proposal: dict = Field(..., description="The proposed mapping artifact for review")
+    validation_errors: list[str] = Field(
+        default_factory=list,
+        description="Validation errors on the proposal (empty = approvable)",
+    )
+    message: str = Field(..., description="Guidance for the approval flow")
 
 
 # Correlation API schemas

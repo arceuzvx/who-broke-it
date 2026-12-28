@@ -79,6 +79,11 @@ def approve_schema_mapping(
     row = _get_mapping(db, mapping_id)
     if row.status == "approved":
         return _mapping_to_dict(row)
+    if row.status == "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Rejected mappings cannot be approved; re-propose instead",
+        )
     if row.validation_errors:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -87,10 +92,22 @@ def approve_schema_mapping(
                 + "; ".join(row.validation_errors)
             ),
         )
-    if row.status == "rejected":
+    # Required fields: without a timestamp and an event type the deterministic
+    # executor cannot build meaningful events (everything would be "unknown").
+    mapping = row.mapping_json or {}
+    missing_required = [
+        field
+        for field in ("timestamp_field", "event_type_field")
+        if not mapping.get(field)
+    ]
+    if missing_required:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Rejected mappings cannot be approved; re-propose instead",
+            detail=(
+                "Mapping cannot be approved: missing required field(s) "
+                + ", ".join(missing_required)
+                + " — the deterministic executor cannot build events without them"
+            ),
         )
     row.status = "approved"
     row.approved_by = user_identity or "unknown"
