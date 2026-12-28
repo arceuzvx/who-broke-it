@@ -9,6 +9,7 @@ from who_broke_it_backend.api.routes import (
     correlation,
     evidence,
     health,
+    jobs,
     reports,
     schema_mappings,
 )
@@ -80,11 +81,28 @@ async def request_size_middleware(request: Request, call_next):
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    from contextlib import asynccontextmanager
+
+    from who_broke_it_backend.database.session import get_async_session_factory
+    from who_broke_it_backend.services.job_worker import InvestigationJobWorker
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        """Start/stop the in-process background job worker."""
+        worker = InvestigationJobWorker(get_async_session_factory())
+        worker.start()
+        app.state.job_worker = worker
+        try:
+            yield
+        finally:
+            await worker.stop()
+
     app = FastAPI(
         title=settings.app_name,
         description="Cybersecurity incident investigation platform",
         version="0.1.0",
         debug=settings.debug,
+        lifespan=lifespan,
     )
 
     # Add request size middleware
@@ -106,6 +124,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(cases.router)
     app.include_router(schema_mappings.router)
+    app.include_router(jobs.router)
 
     return app
 

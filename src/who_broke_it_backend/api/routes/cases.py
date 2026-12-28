@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -18,6 +19,7 @@ from who_broke_it_backend.database.session import AsyncDbSession, DbSession
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.services.auth import get_current_user_optional
+from who_broke_it_backend.services.jobs_service import JobService
 
 router = APIRouter()
 
@@ -257,6 +259,7 @@ async def investigate_case(
     case_id: int,
     db: AsyncDbSession,
     user_identity: str = Depends(get_current_user_optional),
+    background: bool = False,
 ):
     """Run the full investigation pipeline on a case.
 
@@ -268,14 +271,19 @@ async def investigate_case(
     facts when Adaption inference is configured (llm_interpreted / model_name
     on each agent result); forensic stays deterministic.
 
+    With ``background=true`` the investigation is enqueued as a job and
+    executed by the in-process worker; the response is HTTP 202 with the job
+    id, and GET /jobs/{job_id} carries status + result.
+
     Args:
         case_id: Case to investigate
         db: Async database session
         user_identity: Current user from JWT token
+        background: Run as a background job (202) instead of inline
 
     Returns:
         Pipeline results: findings, verified/unsupported/contradicted
-        findings, and the per-agent run trail.
+        findings, and the per-agent run trail — or a 202 job receipt.
     """
     case = await db.get(Case, case_id)
 
@@ -290,6 +298,26 @@ async def investigate_case(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    if background:
+        try:
+            job = await JobService(db).enqueue(
+                case_id, "run_investigation", {"triggered_by": user_identity}
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+            ) from exc
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content={
+                "job_id": job.id,
+                "case_id": case_id,
+                "job_type": job.job_type,
+                "status": job.status,
+                "poll_url": f"/jobs/{job.id}",
+            },
         )
 
     pipeline = InvestigationPipeline(db, case_id)
