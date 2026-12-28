@@ -1,0 +1,142 @@
+{
+  "$schema": "ground_truth_v1",
+  "synthetic": true,
+  "generated_at": "2026-12-28T11:22:51.660Z",
+  "scenario": {
+    "name": "Phishing to Data Exfiltration",
+    "description": "Phishing email to bob with malicious attachment -> bob opens it on WS-014 -> powershell spawned -> outbound C2 connection to public IP -> SMB lateral movement to SRV-DB-01 -> new admin login on SRV-DB-01 -> large outbound transfer",
+    "base_date": "2026-12-25T00:00:00.000Z",
+    "attack_start": "2026-12-25T10:15:00.000Z",
+    "attack_end": "2026-12-25T11:45:00.000Z"
+  },
+  "principals": {
+    "bob": {
+      "email": "bob@acme-corp.local",
+      "normal_ip": "10.1.14.52",
+      "normal_host": "WS-014",
+      "department": "finance"
+    },
+    "alice": {
+      "email": "alice@acme-corp.local",
+      "normal_ip": "10.1.12.31",
+      "normal_host": "WS-007",
+      "department": "engineering"
+    },
+    "admin-backup": {
+      "email": "admin-backup@acme-corp.local",
+      "normal_ip": "10.1.100.10",
+      "normal_host": "SRV-BACKUP-01",
+      "department": "it-ops"
+    },
+    "svc-deploy": {
+      "email": "svc-deploy@acme-corp.local",
+      "normal_ip": "10.1.100.20",
+      "normal_host": "SRV-DEPLOY-01",
+      "department": "it-ops"
+    }
+  },
+  "attack_path": {
+    "event_ids": [
+      "2026001",
+      "2026002",
+      "AUTH-000300",
+      "EDR-000100",
+      "EDR-000101",
+      "EDR-000102",
+      "EMAIL-000001",
+      "FW-000200",
+      "FW-000201",
+      "FW-000202"
+    ],
+    "entities": [
+      {
+        "type": "email",
+        "value": "attacker@malicious-domain.xyz"
+      },
+      {
+        "type": "host",
+        "value": "SRV-DB-01"
+      },
+      {
+        "type": "ip",
+        "value": "185.234.72.19"
+      },
+      {
+        "type": "process",
+        "value": "powershell.exe"
+      },
+      {
+        "type": "user",
+        "value": "bob"
+      }
+    ],
+    "attack_techniques": [
+      "T1021.002",
+      "T1041",
+      "T1059.001",
+      "T1071.001",
+      "T1078",
+      "T1204.002",
+      "T1566.001"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-25T10:15:00.000Z",
+        "event": "Phishing email received",
+        "technique": "T1566.001"
+      },
+      {
+        "timestamp": "2026-12-25T10:23:00.000Z",
+        "event": "Malicious attachment executed",
+        "technique": "T1204.002"
+      },
+      {
+        "timestamp": "2026-12-25T10:25:30.000Z",
+        "event": "PowerShell spawned from PDF reader",
+        "technique": "T1059.001"
+      },
+      {
+        "timestamp": "2026-12-25T10:24:00.000Z",
+        "event": "C2 connection established",
+        "technique": "T1071.001"
+      },
+      {
+        "timestamp": "2026-12-25T10:35:00.000Z",
+        "event": "SMB lateral movement to DB server",
+        "technique": "T1021.002"
+      },
+      {
+        "timestamp": "2026-12-25T10:36:00.000Z",
+        "event": "Admin login on SRV-DB-01",
+        "technique": "T1078"
+      },
+      {
+        "timestamp": "2026-12-25T10:45:00.000Z",
+        "event": "Large data exfiltration",
+        "technique": "T1041"
+      }
+    ]
+  },
+  "decoy_events": {
+    "event_ids": [
+      "AUTH-000900",
+      "FW-000900"
+    ],
+    "description": "Legitimate admin backup job that appears suspicious (bulk transfer)"
+  },
+  "statistics": {
+    "total_events": 643,
+    "noise_events": 48,
+    "noise_ratio": 0.0747,
+    "attack_events": 10,
+    "decoy_events": 2,
+    "baseline_days": 3
+  },
+  "source_files": {
+    "email_gateway": "email_gateway.json",
+    "endpoint_edr": "endpoint_edr.json",
+    "firewall": "firewall.syslog",
+    "ids_suricata": "ids_suricata.json",
+    "auth_ad": "auth_ad.json"
+  }
+}

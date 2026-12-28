@@ -1,0 +1,4110 @@
+{
+  "$schema": "auth_ad_v1",
+  "synthetic": true,
+  "source": "active_directory",
+  "events": [
+    {
+      "event_id": "AUTH-005440",
+      "timestamp": "2026-12-22T00:03:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-001373",
+      "timestamp": "2026-12-22T00:04:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000988",
+      "timestamp": "2026-12-22T00:33:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002399",
+      "timestamp": "2026-12-22T02:05:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005250",
+      "timestamp": "2026-12-22T02:40:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004585",
+      "timestamp": "2026-12-22T04:10:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009104",
+      "timestamp": "2026-12-22T04:12:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003032",
+      "timestamp": "2026-12-22T06:26:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005789",
+      "timestamp": "2026-12-22T06:34:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007200",
+      "timestamp": "2026-12-22T08:25:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005437",
+      "timestamp": "2026-12-22T08:44:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-003836",
+      "timestamp": "2026-12-22T08:52:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009432",
+      "timestamp": "2026-12-22T08:57:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001403",
+      "timestamp": "2026-12-22T08:57:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001935",
+      "timestamp": "2026-12-22T09:40:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002758",
+      "timestamp": "2026-12-22T09:43:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008425",
+      "timestamp": "2026-12-22T09:52:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005773",
+      "timestamp": "2026-12-22T10:05:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008923",
+      "timestamp": "2026-12-22T10:23:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005842",
+      "timestamp": "2026-12-22T10:33:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000275",
+      "timestamp": "2026-12-22T10:39:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-001297",
+      "timestamp": "2026-12-22T10:50:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008240",
+      "timestamp": "2026-12-22T11:14:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-006475",
+      "timestamp": "2026-12-22T11:23:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001456",
+      "timestamp": "2026-12-22T11:53:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008767",
+      "timestamp": "2026-12-22T12:22:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001958",
+      "timestamp": "2026-12-22T12:34:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001362",
+      "timestamp": "2026-12-22T13:16:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004441",
+      "timestamp": "2026-12-22T13:45:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001198",
+      "timestamp": "2026-12-22T13:50:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005512",
+      "timestamp": "2026-12-22T13:51:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005008",
+      "timestamp": "2026-12-22T14:06:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002258",
+      "timestamp": "2026-12-22T14:13:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007821",
+      "timestamp": "2026-12-22T14:28:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000794",
+      "timestamp": "2026-12-22T15:07:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006906",
+      "timestamp": "2026-12-22T15:35:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002796",
+      "timestamp": "2026-12-22T15:43:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008154",
+      "timestamp": "2026-12-22T15:43:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005847",
+      "timestamp": "2026-12-22T16:50:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001113",
+      "timestamp": "2026-12-22T16:55:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003900",
+      "timestamp": "2026-12-22T17:11:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001840",
+      "timestamp": "2026-12-22T17:24:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002230",
+      "timestamp": "2026-12-22T17:29:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008138",
+      "timestamp": "2026-12-22T17:33:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004027",
+      "timestamp": "2026-12-22T18:38:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009492",
+      "timestamp": "2026-12-22T19:25:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006030",
+      "timestamp": "2026-12-22T19:34:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008798",
+      "timestamp": "2026-12-22T21:35:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003243",
+      "timestamp": "2026-12-22T21:49:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008686",
+      "timestamp": "2026-12-23T00:00:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004168",
+      "timestamp": "2026-12-23T00:53:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006927",
+      "timestamp": "2026-12-23T02:29:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002723",
+      "timestamp": "2026-12-23T03:06:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003951",
+      "timestamp": "2026-12-23T05:11:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002750",
+      "timestamp": "2026-12-23T06:15:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001218",
+      "timestamp": "2026-12-23T08:27:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004748",
+      "timestamp": "2026-12-23T08:57:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000701",
+      "timestamp": "2026-12-23T09:16:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007797",
+      "timestamp": "2026-12-23T09:42:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003914",
+      "timestamp": "2026-12-23T09:49:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009677",
+      "timestamp": "2026-12-23T10:15:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008324",
+      "timestamp": "2026-12-23T10:16:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000145",
+      "timestamp": "2026-12-23T10:33:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000086",
+      "timestamp": "2026-12-23T11:26:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007402",
+      "timestamp": "2026-12-23T11:42:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000885",
+      "timestamp": "2026-12-23T12:12:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-001322",
+      "timestamp": "2026-12-23T12:27:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000481",
+      "timestamp": "2026-12-23T12:36:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000046",
+      "timestamp": "2026-12-23T12:59:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002330",
+      "timestamp": "2026-12-23T13:06:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-007301",
+      "timestamp": "2026-12-23T13:31:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003898",
+      "timestamp": "2026-12-23T13:48:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008004",
+      "timestamp": "2026-12-23T14:00:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009483",
+      "timestamp": "2026-12-23T14:11:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000944",
+      "timestamp": "2026-12-23T15:16:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001280",
+      "timestamp": "2026-12-23T15:44:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004204",
+      "timestamp": "2026-12-23T15:46:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007914",
+      "timestamp": "2026-12-23T15:52:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-001877",
+      "timestamp": "2026-12-23T16:22:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006373",
+      "timestamp": "2026-12-23T16:57:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006710",
+      "timestamp": "2026-12-23T16:59:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000339",
+      "timestamp": "2026-12-23T17:46:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000510",
+      "timestamp": "2026-12-23T17:55:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002304",
+      "timestamp": "2026-12-23T18:24:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-009597",
+      "timestamp": "2026-12-23T18:25:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001317",
+      "timestamp": "2026-12-23T18:47:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001960",
+      "timestamp": "2026-12-23T21:05:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004421",
+      "timestamp": "2026-12-23T21:48:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001115",
+      "timestamp": "2026-12-24T00:34:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001926",
+      "timestamp": "2026-12-24T00:48:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000759",
+      "timestamp": "2026-12-24T03:02:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004943",
+      "timestamp": "2026-12-24T03:03:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-000775",
+      "timestamp": "2026-12-24T03:20:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007100",
+      "timestamp": "2026-12-24T04:54:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-007979",
+      "timestamp": "2026-12-24T06:04:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003611",
+      "timestamp": "2026-12-24T06:50:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005829",
+      "timestamp": "2026-12-24T08:00:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003649",
+      "timestamp": "2026-12-24T09:16:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-004682",
+      "timestamp": "2026-12-24T09:27:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005650",
+      "timestamp": "2026-12-24T09:46:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005215",
+      "timestamp": "2026-12-24T09:56:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002577",
+      "timestamp": "2026-12-24T10:12:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002375",
+      "timestamp": "2026-12-24T10:55:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000831",
+      "timestamp": "2026-12-24T11:03:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003254",
+      "timestamp": "2026-12-24T11:40:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-006148",
+      "timestamp": "2026-12-24T12:19:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007608",
+      "timestamp": "2026-12-24T12:21:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000870",
+      "timestamp": "2026-12-24T12:54:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003647",
+      "timestamp": "2026-12-24T12:59:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005524",
+      "timestamp": "2026-12-24T13:57:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008666",
+      "timestamp": "2026-12-24T14:08:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008813",
+      "timestamp": "2026-12-24T14:09:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-007391",
+      "timestamp": "2026-12-24T14:24:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-006191",
+      "timestamp": "2026-12-24T15:17:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001572",
+      "timestamp": "2026-12-24T15:26:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000656",
+      "timestamp": "2026-12-24T15:36:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-008311",
+      "timestamp": "2026-12-24T15:50:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005171",
+      "timestamp": "2026-12-24T16:00:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009134",
+      "timestamp": "2026-12-24T16:01:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-002582",
+      "timestamp": "2026-12-24T17:10:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "alice",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-3586"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.12.31",
+        "hostname": "WS-007"
+      },
+      "target": {
+        "hostname": "SRV-MAIL-01",
+        "ip": "10.1.100.30"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009997",
+      "timestamp": "2026-12-24T17:13:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 3
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-009328",
+      "timestamp": "2026-12-24T18:10:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1221"
+      },
+      "logon": {
+        "type": "interactive",
+        "id": 2
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "AUTH-003734",
+      "timestamp": "2026-12-24T18:10:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-003339",
+      "timestamp": "2026-12-24T18:40:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 10
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-005114",
+      "timestamp": "2026-12-24T21:45:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "svc-deploy",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-7341"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.20",
+        "hostname": "SRV-DEPLOY-01"
+      },
+      "target": {
+        "hostname": "SRV-BACKUP-01",
+        "ip": "10.1.100.10"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-001098",
+      "timestamp": "2026-12-24T21:59:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1069"
+      },
+      "logon": {
+        "type": "network",
+        "id": 7
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DEPLOY-01",
+        "ip": "10.1.100.20"
+      },
+      "privileges": [],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "AUTH-000300",
+      "timestamp": "2026-12-25T10:36:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "bob",
+        "type": "user",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-1104"
+      },
+      "logon": {
+        "type": "network",
+        "id": 3,
+        "guid": "12345678-1234-1234-1234-123456789abc"
+      },
+      "source": {
+        "ip": "10.1.14.52",
+        "hostname": "WS-014"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [
+        "SeRemoteInteractiveLogonRight"
+      ],
+      "process": {
+        "name": "lsass.exe",
+        "pid": 800
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "ATTACK_ADMIN_LOGIN"
+      }
+    },
+    {
+      "event_id": "AUTH-000900",
+      "timestamp": "2026-12-25T13:55:00.000Z",
+      "event_type": "logon_success",
+      "domain": "ACME-CORP.LOCAL",
+      "account": {
+        "name": "admin-backup",
+        "type": "service",
+        "sid": "S-1-5-21-1234567890-1234567890-1234567890-2000"
+      },
+      "logon": {
+        "type": "service",
+        "id": 5,
+        "guid": "87654321-4321-4321-4321-cba987654321"
+      },
+      "source": {
+        "ip": "10.1.100.10",
+        "hostname": "SRV-BACKUP-01"
+      },
+      "target": {
+        "hostname": "SRV-DB-01",
+        "ip": "10.1.100.50"
+      },
+      "privileges": [
+        "SeBackupPrivilege",
+        "SeRestorePrivilege"
+      ],
+      "process": {
+        "name": "backup-service.exe",
+        "pid": 4200
+      },
+      "metadata": {
+        "synthetic": true,
+        "synthetic_label": "DECOY_BACKUP_LOGIN"
+      }
+    }
+  ]
+}
