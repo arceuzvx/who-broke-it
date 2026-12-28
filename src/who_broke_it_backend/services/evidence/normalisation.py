@@ -15,8 +15,13 @@ from who_broke_it_backend.models.schema_mapping import SchemaMapping
 from who_broke_it_backend.services.evidence.event_taxonomy import canonicalise_event
 from who_broke_it_backend.services.evidence.normalizers import (
     AWSNormalizer,
+    AuthADNormalizer,
+    EmailGatewayNormalizer,
+    EndpointEDRNormalizer,
+    FirewallNormalizer,
     GenericJSONNormalizer,
     GitHubNormalizer,
+    IDSNormalizer,
 )
 from who_broke_it_backend.services.ingestion.schema_mapper import (
     MappedNormalizer,
@@ -69,6 +74,11 @@ class EvidenceNormalisationService:
             "aws_cloudtrail": AWSNormalizer(),
             "github_audit": GitHubNormalizer(),
             "generic_json": GenericJSONNormalizer(),
+            "email_gateway": EmailGatewayNormalizer(),
+            "endpoint_edr": EndpointEDRNormalizer(),
+            "firewall": FirewallNormalizer(),
+            "ids": IDSNormalizer(),
+            "auth_ad": AuthADNormalizer(),
         }
 
     def normalise(
@@ -328,6 +338,48 @@ class EvidenceNormalisationService:
         if any(key in data for key in ["action", "org", "repo", "user", "created_at"]):
             return "github_audit"
 
+        # Email gateway detection
+        if any(
+            key in data
+            for key in ["sender", "recipient", "subject", "attachment", "verdict"]
+        ):
+            return "email_gateway"
+
+        # Endpoint/EDR detection
+        if any(
+            key in data
+            for key in ["process_name", "process_path", "hostname", "event_subtype"]
+        ):
+            return "endpoint_edr"
+
+        # IDS detection (Suricata EVE)
+        if any(key in data for key in ["event_type", "alert", "dest_ip", "src_ip"]):
+            if data.get("event_type") == "alert" or "alert" in data:
+                return "ids"
+
+        # Auth/AD detection
+        if any(
+            key in data
+            for key in ["event_id", "logon_type", "target_user", "logon_type"]
+        ):
+            # Windows Event ID check
+            event_id = data.get("event_id")
+            if event_id:
+                try:
+                    eid = int(event_id)
+                    if 4600 <= eid <= 4999:  # Windows Security log range
+                        return "auth_ad"
+                except (ValueError, TypeError):
+                    pass
+            return "auth_ad"
+
+        # Firewall detection (CEF or key=value parsed to JSON)
+        if any(
+            key in data
+            for key in ["src", "dst", "device_vendor", "device_product", "action"]
+        ):
+            return "firewall"
+
         return "generic_json"
 
     def _create_event(self, evidence: RawEvidence, event_data: dict[str, Any]) -> Event:
@@ -343,6 +395,13 @@ class EvidenceNormalisationService:
         else:
             timestamp = datetime.now(UTC)
 
+        # Get source category from event data or evidence source_type
+        source_category = event_data.get("source_category")
+        if not source_category:
+            # Map evidence source_type to source_category
+            source_type = evidence.source_type or ""
+            source_category = self._map_source_type_to_category(source_type)
+
         event = Event(
             case_id=evidence.case_id,
             raw_evidence_id=evidence.id,
@@ -351,12 +410,41 @@ class EvidenceNormalisationService:
             summary=event_data.get("summary", ""),
             structured_data=event_data.get("structured_data"),
             confidence=event_data.get("confidence"),
+            source_category=source_category,
         )
 
         self.db.add(event)
         self.db.flush()
 
         return event
+
+    def _map_source_type_to_category(self, source_type: str) -> str:
+        """Map evidence source_type to source_category.
+
+        Args:
+            source_type: Evidence source type string
+
+        Returns:
+            Source category string
+        """
+        source_type_lower = source_type.lower() if source_type else ""
+
+        if any(kw in source_type_lower for kw in ["email", "smtp", "mimecast", "proofpoint"]):
+            return "email"
+        if any(kw in source_type_lower for kw in ["endpoint", "edr", "crowdstrike", "defender"]):
+            return "endpoint"
+        if any(kw in source_type_lower for kw in ["firewall", "palo", "fortinet", "asa"]):
+            return "firewall"
+        if any(kw in source_type_lower for kw in ["ids", "ips", "suricata", "snort"]):
+            return "ids"
+        if any(kw in source_type_lower for kw in ["auth", "ad", "okta", "azure"]):
+            return "auth"
+        if any(kw in source_type_lower for kw in ["cloud", "aws", "cloudtrail", "gcp", "azure"]):
+            return "cloud"
+        if any(kw in source_type_lower for kw in ["app", "application", "github"]):
+            return "application"
+
+        return "unknown"
 
     def _create_or_get_entity(
         self,

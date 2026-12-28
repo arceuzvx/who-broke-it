@@ -13,6 +13,7 @@ from who_broke_it_backend.models.event_correlation import EventCorrelation
 from who_broke_it_backend.models.event_entity import EventEntity
 from who_broke_it_backend.models.finding import Finding
 from who_broke_it_backend.models.finding_evidence import FindingEvidence
+from who_broke_it_backend.models.graph import GraphEdge, GraphNode
 from who_broke_it_backend.models.job import Job
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.models.review import Review
@@ -32,6 +33,8 @@ __all__ = [
     "EventEntity",
     "Finding",
     "FindingEvidence",
+    "GraphEdge",
+    "GraphNode",
     "Job",
     "RawEvidence",
     "Review",

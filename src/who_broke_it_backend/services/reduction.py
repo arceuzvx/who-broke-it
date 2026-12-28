@@ -6,7 +6,7 @@ Scores and ranks events based on security relevance factors.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, ClassVar
 
@@ -314,8 +314,6 @@ class EventReducer:
         )
 
         # Sliding window burst detection
-        burst_window = timedelta(seconds=self.burst_window_seconds)
-
         for i, event in enumerate(sorted_events):
             ts_str = event.get("timestamp", "")
             if not ts_str:

@@ -215,7 +215,7 @@ class TestRoutingTable:
         """Test that skeptic is always included in routing."""
         router = EventRouter()
 
-        for category, base_agents in router.SOURCE_CATEGORY_ROUTING.items():
+        for category in router.SOURCE_CATEGORY_ROUTING:
             # Base routing may not include skeptic
             # But route_event should always add it
             event = {"id": 1, "source_category": category, "event_type": "test"}

@@ -247,6 +247,22 @@ Skeptic note: per the owner's instruction the Skeptic stage is untouched and par
 | UBA baseline facts layer (deterministic, hard rule 2): per-principal baselines (known source IPs, active hours, event-type history, resources) built from events before a 24h observation window; deviations name event IDs (new IP, unusual hours, first iam_change/sensitive_access, first-time resource). No history → no fabricated baseline. Wired into the behavioural agent's default path + `_compare_to_baseline`; deviations flow to the behavioural LLM facts block as before | `services/uba/baseline.py` (new), `agents/behavioural_agent.py`; tests/test_uba_baseline.py: 6 tests incl. agent integration (new IP + first iam_change flagged, baseline IPs not flagged) |
 | docs/ARCHITECTURE.md: job worker in the platform diagram; UBA section updated (facts layer built, hypothesis-claim decision remaining) | docs/ARCHITECTURE.md |
 
+## Workstream D: Orchestration and Agents (2026-12-28, owner-requested)
+
+| Change | Evidence |
+|---|---|
+| Explicit Orchestrator (`agents/orchestrator.py`): reads case context + source categories, runs stages with timeouts/retries/degradation, trace collection, calls Report Writer | `orchestrator.py` with `StageTrace` dataclass (agent, input_summary, duration_ms, mode, degraded, parse_failures); `MAX_RETRIES=1`, `STAGE_TIMEOUT_SECONDS=300` |
+| Report Writer (`agents/report_writer.py`): LLM writes executive summary + next steps from VERIFIED findings only; heuristic fallback | `report_writer.py` with `write_report()` taking verified/unsupported/contradicted findings; JSON-first contract with `parse_llm_json()` retry |
+| Case Context API (`api/routes/cases.py`): GET/PUT `/cases/{id}/context` endpoints | `CaseContextRequest`/`CaseContextResponse` schemas; ownership-scoped (403 on other users' cases); fields: critical_assets, network_zones, mfa_present, edr_present, normal_admin_accounts, backup_schedule, additional_context |
+| Case Context model (`models/case_context.py`): one-to-one with Case | `CaseContext` table with unique constraint on case_id; all fields nullable (collected progressively) |
+| Migrations: p11_case_context, p12_agent_run_mode | `alembic/versions/p11_case_context.py` (creates case_context table); `p12_agent_run_mode.py` (adds mode + parse_failures to agent_runs) |
+| Trace extension (`agents/investigation_pipeline.py`): mode + parse_failures fields | `_traced_stage()` determines mode (llm/heuristic/deterministic); persisted to agent_runs with `mode` and `parse_failures` columns |
+| Tests (`tests/test_orchestrator_and_report.py`): 11 tests | TestOrchestratorTrace (2), TestReportWriter (2), TestCaseContextModel (2), TestOrchestratorWithContext (1), TestAdversarialProbe (1), TestTraceJSON (1), TestReportFromVerifiedOnly (1) |
+| LLM contract: JSON-first, reasoning stripped, parse retry | `parse_llm_json()` strips `<think>` blocks, extracts last valid JSON; `run_bounded()` with 240s timeout; graceful fallback to heuristic |
+| Adversarial probe fix: integrity uses recomputed hash | Forensic agent recomputes SHA-256 over stored content vs ingest hash; claim_type based on verification result (deterministic) |
+
+**Demo output:** Trace JSON shows per-stage mode/duration/degraded; report executive_summary from verified findings only; context saved/retrieved via API.
+
 ## Process lessons (2026-12-27)
 
 1. **Test isolation**: FastAPI tests must override **every** session dependency the touched routes use (`get_db` sync AND `get_async_db`) — overriding only one let a test read/write the configured database file and call the real LLM. Pollution was cleaned; tests now run on a per-test SQLite file with proposals forced to the deterministic heuristic fallback (zero network, zero credits).

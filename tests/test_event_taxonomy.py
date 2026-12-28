@@ -43,8 +43,8 @@ from who_broke_it_backend.services.evidence.event_taxonomy import (
         # S3 reads and writes
         ("aws:GetObject", {"bucketName": "sensitive-data"}, "sensitive_access"),
         ("aws:PutObject", {"bucketName": "data"}, "resource_modification"),
-        # GitHub pass-through (source type already canonical-ish)
-        ("github:push", {}, "github:push"),
+        # GitHub pass-through (mapped to git_workflow_trigger for demo)
+        ("github:push", {}, "git_workflow_trigger"),
         # Unknown types stay untouched
         ("custom_widget_spin", {}, "custom_widget_spin"),
         ("", {}, ""),

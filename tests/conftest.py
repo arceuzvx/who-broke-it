@@ -100,3 +100,30 @@ def _app_async_db_schema():
             await conn.run_sync(Base.metadata.create_all)
 
     asyncio.run(_create())
+
+
+@pytest.fixture
+async def async_client():
+    """Create an async test client with database dependency override."""
+    from httpx import AsyncClient, ASGITransport
+
+    from who_broke_it_backend.main import app
+
+    # Use the app's async database
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+
+
+@pytest.fixture
+async def case_factory(async_session):
+    """Factory to create cases with optional events."""
+    from who_broke_it_backend.models.case import Case
+
+    def _create_case(name="Test Case", description="Test case", status="open", owner_id="test-user"):
+        case = Case(name=name, description=description, status=status, owner_id=owner_id)
+        async_session.add(case)
+        async_session.commit()
+        return case
+
+    return _create_case

@@ -50,7 +50,7 @@ class EventRouter:
     """
 
     # Routing table: source_category -> list of target agents
-    SOURCE_CATEGORY_ROUTING: dict[str, list[str]] = {
+    SOURCE_CATEGORY_ROUTING: ClassVar[dict[str, list[str]]] = {
         "email": [AGENT_FORENSIC, AGENT_ATTACK_PATH],
         "endpoint": [AGENT_FORENSIC, AGENT_ATTACK_PATH],
         "firewall": [AGENT_FORENSIC, AGENT_ATTACK_PATH],
@@ -132,17 +132,23 @@ class EventRouter:
         )
 
         # Override based on event type for special cases
-        if event_type in self.BEHAVIOURAL_EVENT_TYPES:
-            if AGENT_BEHAVIOURAL not in target_agents:
-                target_agents.append(AGENT_BEHAVIOURAL)
+        if (
+            event_type in self.BEHAVIOURAL_EVENT_TYPES
+            and AGENT_BEHAVIOURAL not in target_agents
+        ):
+            target_agents.append(AGENT_BEHAVIOURAL)
 
-        if event_type in self.ATTACK_PATH_EVENT_TYPES:
-            if AGENT_ATTACK_PATH not in target_agents:
-                target_agents.append(AGENT_ATTACK_PATH)
+        if (
+            event_type in self.ATTACK_PATH_EVENT_TYPES
+            and AGENT_ATTACK_PATH not in target_agents
+        ):
+            target_agents.append(AGENT_ATTACK_PATH)
 
-        if event_type in self.FORENSIC_EVENT_TYPES:
-            if AGENT_FORENSIC not in target_agents:
-                target_agents.append(AGENT_FORENSIC)
+        if (
+            event_type in self.FORENSIC_EVENT_TYPES
+            and AGENT_FORENSIC not in target_agents
+        ):
+            target_agents.append(AGENT_FORENSIC)
 
         # Always route to skeptic for validation
         if AGENT_SKEPTIC not in target_agents:

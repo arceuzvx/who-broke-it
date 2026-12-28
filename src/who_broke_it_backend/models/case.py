@@ -8,12 +8,14 @@ from who_broke_it_backend.database.connection import Base
 
 if TYPE_CHECKING:
     from who_broke_it_backend.models.agent_run import AgentRun
+    from who_broke_it_backend.models.case_context import CaseContext
     from who_broke_it_backend.models.correlation_run import CorrelationRun
     from who_broke_it_backend.models.entity import Entity
     from who_broke_it_backend.models.entity_relationship import EntityRelationship
     from who_broke_it_backend.models.event import Event
     from who_broke_it_backend.models.event_correlation import EventCorrelation
     from who_broke_it_backend.models.finding import Finding
+    from who_broke_it_backend.models.graph import GraphEdge, GraphNode
     from who_broke_it_backend.models.job import Job
     from who_broke_it_backend.models.raw_evidence import RawEvidence
 
@@ -103,6 +105,23 @@ class Case(Base):
         lazy="select",
     )
     entity_relationships: Mapped[list["EntityRelationship"]] = relationship(
+        back_populates="case",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
+    graph_nodes: Mapped[list["GraphNode"]] = relationship(
+        back_populates="case",
+        cascade="all, delete-orphan",
+        lazy="select",
+        foreign_keys="GraphNode.case_id",
+    )
+    graph_edges: Mapped[list["GraphEdge"]] = relationship(
+        back_populates="case",
+        cascade="all, delete-orphan",
+        lazy="select",
+        foreign_keys="GraphEdge.case_id",
+    )
+    context: Mapped["CaseContext | None"] = relationship(
         back_populates="case",
         cascade="all, delete-orphan",
         lazy="select",
