@@ -238,6 +238,15 @@ Finding: the production model's thinking-style output frequently exhausts its re
 
 Skeptic note: per the owner's instruction the Skeptic stage is untouched and parked — it ran heuristically in the demo (its graceful fallback behaviour is unchanged).
 
+## Background jobs + UBA baseline (2026-12-28, owner-approved follow-up)
+
+| Change | Evidence |
+|---|---|
+| Background job execution for the in-process worker (no new dependency): `JobService` (enqueue/claim/complete/fail with atomic conditional-UPDATE claims and stale-`running` reclaim), `InvestigationJobWorker` (poll every `job_poll_interval_seconds`, each job on its own session under `job_timeout_seconds`, failures recorded on the row, loop never crashes) | `services/jobs_service.py`, `services/job_worker.py` (new); tests/test_background_jobs.py: 4 tests (correlate→investigate queue flow with ≥3 verified + trace in the job result, unknown-type rejection, failing-job isolation, stale reclaim) |
+| API: `POST /cases/{id}/investigate?background=true` → 202 + job id; `GET /jobs/{id}` (ownership-scoped through the case), `GET /cases/{id}/jobs`, `POST /jobs/{id}/cancel` (pending only) | `api/routes/jobs.py` (new), `api/routes/cases.py`; worker started/stopped in the app lifespan (`main.py`) |
+| UBA baseline facts layer (deterministic, hard rule 2): per-principal baselines (known source IPs, active hours, event-type history, resources) built from events before a 24h observation window; deviations name event IDs (new IP, unusual hours, first iam_change/sensitive_access, first-time resource). No history → no fabricated baseline. Wired into the behavioural agent's default path + `_compare_to_baseline`; deviations flow to the behavioural LLM facts block as before | `services/uba/baseline.py` (new), `agents/behavioural_agent.py`; tests/test_uba_baseline.py: 6 tests incl. agent integration (new IP + first iam_change flagged, baseline IPs not flagged) |
+| docs/ARCHITECTURE.md: job worker in the platform diagram; UBA section updated (facts layer built, hypothesis-claim decision remaining) | docs/ARCHITECTURE.md |
+
 ## Process lessons (2026-12-27)
 
 1. **Test isolation**: FastAPI tests must override **every** session dependency the touched routes use (`get_db` sync AND `get_async_db`) — overriding only one let a test read/write the configured database file and call the real LLM. Pollution was cleaned; tests now run on a per-test SQLite file with proposals forced to the deterministic heuristic fallback (zero network, zero credits).

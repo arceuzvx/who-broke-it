@@ -23,6 +23,7 @@ from who_broke_it_backend.agents.schemas import (
 from who_broke_it_backend.models.entity import Entity
 from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.event_entity import EventEntity
+from who_broke_it_backend.services.uba.baseline import compare_to_baseline
 
 
 class BehaviouralAgent(
@@ -259,6 +260,14 @@ class BehaviouralAgent(
         # sensitive-access follow-ups, each citing the concrete event IDs.
         patterns = self._behavioural_patterns(events)
 
+        # UBA baseline-vs-observed deviations (deterministic facts layer):
+        # new source IPs, unusual hours, first-time sensitive actions and
+        # first-time resources for each principal with prior history.
+        baseline_deviations, _window_note = compare_to_baseline(events)
+        for deviation in baseline_deviations:
+            if deviation not in anomalies:
+                anomalies.append(deviation)
+
         # Collect evidence IDs
         evidence_ids = list({e.raw_evidence_id for e in events})
 
@@ -450,45 +459,62 @@ class BehaviouralAgent(
         self,
         request: BehaviouralAnalysisRequest,
     ) -> BehaviouralAnalysisResponse:
-        """Compare behaviour to baseline (simplified implementation)."""
-        self._check_iterations()
+        """Compare behaviour to the per-principal UBA baseline.
 
-        # In a full implementation, this would compare to historical baselines
-        # For now, we'll identify deviations from expected patterns
+        Deterministic facts only (services/uba/baseline.py): deviations
+        cover new source IPs, unusual hours, and first-time sensitive
+        actions/resources. Hedged motive hypotheses remain the LLM layer's
+        job; the verifier gate applies to anything we emit.
+        """
+        self._check_iterations()
 
         deviations = []
 
-        # Get entity
+        result = await self.db.execute(
+            select(Event).where(Event.case_id == request.case_id)
+        )
+        events = result.scalars().all()
+
+        if request.entity_id:
+            # Entity-scoped: filter to the entity's events via the links.
+            entity_event_query = select(EventEntity.event_id).where(
+                EventEntity.entity_id == request.entity_id,
+            )
+            entity_events = await self.db.execute(entity_event_query)
+            event_ids = [ee.event_id for ee in entity_events.scalars().all()]
+            if event_ids:
+                events = [e for e in events if e.id in set(event_ids)]
+
+        baseline_deviations, window_note = compare_to_baseline(list(events))
+        deviations.extend(baseline_deviations)
+        if not deviations:
+            deviations.append(f"No baseline deviations detected ({window_note})")
+
+        # User entities with infrastructure changes remain a hard deviation
+        # (kept from the original heuristic — rare type for a user account).
         if request.entity_id:
             entity = await self.db.get(Entity, request.entity_id)
-            if entity:
-                # Check for unusual event types for this entity type
-                entity_type = entity.entity_type
-                if entity_type == "user":
-                    # Users shouldn't typically do infrastructure changes
-                    query = select(Event).where(
-                        Event.case_id == request.case_id,
-                        Event.event_type.in_(
-                            [
-                                "infrastructure_change",
-                                "security_group_change",
-                                "iam_change",
-                            ]
-                        ),
+            if entity and entity.entity_type == "user":
+                infra = [
+                    e
+                    for e in events
+                    if e.event_type
+                    in ("infrastructure_change", "security_group_change", "iam_change")
+                ]
+                if infra:
+                    deviations.append(
+                        f"User entity associated with {len(infra)} "
+                        f"infrastructure changes (events "
+                        f"{', '.join(str(e.id) for e in infra)})"
                     )
-                    result = await self.db.execute(query)
-                    infra_events = result.scalars().all()
 
-                    if infra_events:
-                        deviations.append(
-                            f"User entity associated with {len(infra_events)} infrastructure changes",
-                        )
-
+        evidence_ids = sorted({e.raw_evidence_id for e in events})
         return BehaviouralAnalysisResponse(
             entity_id=request.entity_id,
             anomaly_count=len(deviations),
             deviations_from_baseline=deviations,
-            confidence_score=min(0.9, 0.5 + len(deviations) * 0.15),
+            evidence_ids=evidence_ids[:10],
+            confidence_score=min(0.9, 0.5 + len(deviations) * 0.1),
         )
 
     # Tool methods for agent tool interface

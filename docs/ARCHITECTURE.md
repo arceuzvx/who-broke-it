@@ -58,10 +58,11 @@ flowchart TB
     ROLES -.-> SM
     ROLES -.-> CHAT
 
-    subgraph Platform["Platform"]
+        subgraph Platform["Platform"]
         PG[("Postgres 16")]
         AUTH["JWT auth + owner scoping"]
         MW["security headers · rate limiting<br/>generic errors · CORS"]
+        JOBS["Background jobs: in-process worker<br/>polls the jobs table (run_investigation,<br/>correlate) · per-job timeout · stale reclaim"]
         DC["Docker compose (app + db)"]
         CI2["CI: ruff · pytest (Postgres)<br/>gitleaks · pip-audit · image build"]
     end
@@ -130,10 +131,15 @@ Notes on the future items:
   contract — nodes = principals/assets, edges = evidenced steps — plus a
   graph API endpoint (P3-X1) to serve it. Recommendations only; the visual
   shows what the evidence supports.
-- **UBA motive layer**: UBA exports flow through the schema mapper
-  (unknown schemas are exactly what it was built for); the behavioural LLM
-  layer gains a baseline-vs-observed facts block and produces hedged motive
-  hypotheses (`claim_type=hypothesis`), which the skeptic then challenges.
+- **UBA motive layer**: the deterministic baseline facts layer is BUILT
+  (`services/uba/baseline.py`: per-principal known IPs / active hours /
+  event-type history / resources, compared against the newest 24h window;
+  wired into the behavioural agent's default path and its
+  `baseline_comparison` analysis type). The deviations flow into the
+  behavioural LLM facts block (`heuristic_deviations`), so hedged motive
+  statements ride the existing interpretation path — the remaining design
+  decision is whether motive statements should surface as
+  `claim_type=hypothesis` findings of their own.
 - **Connectors** remain read-only per SECURITY.md.
 
 ---
