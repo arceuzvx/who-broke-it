@@ -86,6 +86,14 @@ class AgentRun(Base):
         Integer,
         comment="Stage wall-clock duration in milliseconds",
     )
+    mode: Mapped[str | None] = mapped_column(
+        String(50),
+        comment="Execution mode: 'llm', 'heuristic', or 'deterministic'",
+    )
+    parse_failures: Mapped[int | None] = mapped_column(
+        Integer,
+        comment="Count of JSON parse failures during LLM output parsing",
+    )
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         comment="When the agent run completed",

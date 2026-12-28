@@ -29,6 +29,19 @@ class Settings(BaseSettings):
     # Job processing
     job_poll_interval_seconds: int = 5
     job_timeout_seconds: int = 300
+    job_stale_seconds: int = 120
+
+    # Demo mode
+    demo_mode: bool = False
+    demo_replay: bool = False
+
+    # Rate limiting
+    rate_limit_per_ip: int = 10
+    rate_limit_window_seconds: int = 60
+
+    # Upload caps
+    max_upload_size_mb: int = 50
+    max_upload_files: int = 20
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",

@@ -299,6 +299,15 @@ class InvestigationPipeline:
 
         A failing or timed-out stage degrades the pipeline (empty result)
         instead of aborting the run — the trace records what happened.
+
+        Trace fields:
+        - agent: stage name
+        - input_summary: what went in
+        - output_summary: what came out (truncated)
+        - duration_ms: wall-clock time
+        - mode: "llm", "heuristic", or "deterministic"
+        - degraded: whether retry/degradation occurred
+        - parse_failures: count of JSON parse failures (for LLM stages)
         """
         started = datetime.now(UTC)
         try:
@@ -335,6 +344,15 @@ class InvestigationPipeline:
         llm_used = bool(result.get("llm_interpreted"))
         degraded = result.get("status") != "completed"
 
+        # Determine mode: llm (used LLM), heuristic (could use LLM but didn't),
+        # or deterministic (never uses LLM, e.g. forensic/verifier)
+        if not llm_capable:
+            mode = "deterministic"
+        elif llm_used:
+            mode = "llm"
+        else:
+            mode = "heuristic"
+
         self._trace.append(
             {
                 "agent": name,
@@ -342,10 +360,12 @@ class InvestigationPipeline:
                 "output_summary": output_summary,
                 "status": result.get("status", "unknown"),
                 "duration_ms": duration_ms,
+                "mode": mode,
                 "llm_capable": llm_capable,
                 "llm_used": llm_used,
                 "model_name": result.get("model_name"),
                 "degraded": degraded,
+                "parse_failures": result.get("parse_failures", 0),
                 "error": result.get("error"),
                 "started_at": started.isoformat(),
                 "completed_at": completed_at.isoformat(),
@@ -364,6 +384,8 @@ class InvestigationPipeline:
                     input_summary=entry["input_summary"],
                     output_summary=entry["output_summary"],
                     llm_used=entry["llm_used"],
+                    mode=entry.get("mode"),
+                    parse_failures=entry.get("parse_failures", 0),
                     duration_ms=entry["duration_ms"],
                     error_message=entry["error"],
                     started_at=datetime.fromisoformat(entry["started_at"]),

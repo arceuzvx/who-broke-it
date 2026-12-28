@@ -8,6 +8,7 @@ from who_broke_it_backend.api.routes import (
     chat,
     correlation,
     evidence,
+    graph,
     health,
     jobs,
     reports,
@@ -88,10 +89,20 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        """Start/stop the in-process background job worker."""
+        """Start/stop the in-process background job worker and seed demo case."""
+
         worker = InvestigationJobWorker(get_async_session_factory())
         worker.start()
         app.state.job_worker = worker
+
+        # Seed demo case if DEMO_MODE=1
+        if settings.demo_mode:
+            import asyncio
+
+            from scripts.seed_demo_case import seed_demo_case
+
+            asyncio.create_task(seed_demo_case(settings.database_url))
+
         try:
             yield
         finally:
@@ -111,6 +122,11 @@ def create_app() -> FastAPI:
     # Add security middleware (CORS, security headers, rate limiting)
     setup_security_middleware(app)
 
+    # Add demo mode middleware (rate limiting, upload caps)
+    from who_broke_it_backend.middleware.demo_mode import setup_demo_mode_middleware
+
+    setup_demo_mode_middleware(app)
+
     # Add error handlers
     setup_error_handlers(app)
 
@@ -118,6 +134,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(evidence.router)
     app.include_router(correlation.router)
+    app.include_router(graph.router)
     app.include_router(agents.router)
     app.include_router(reports.router)
     app.include_router(chat.router)

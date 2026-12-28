@@ -17,6 +17,7 @@ from sqlalchemy import select
 from who_broke_it_backend.agents.investigation_pipeline import InvestigationPipeline
 from who_broke_it_backend.database.session import AsyncDbSession, DbSession
 from who_broke_it_backend.models.case import Case
+from who_broke_it_backend.models.case_context import CaseContext
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.services.auth import get_current_user_optional
 from who_broke_it_backend.services.jobs_service import JobService
@@ -40,6 +41,33 @@ class CaseResponse(BaseModel):
     status: str
     created_at: str
     owner_id: str
+
+
+class CaseContextRequest(BaseModel):
+    """Request model for updating case context."""
+
+    critical_assets: str | None = None
+    network_zones: str | None = None
+    mfa_present: bool | None = None
+    edr_present: bool | None = None
+    normal_admin_accounts: str | None = None
+    backup_schedule: str | None = None
+    additional_context: str | None = None
+
+
+class CaseContextResponse(BaseModel):
+    """Response model for case context."""
+
+    case_id: int
+    critical_assets: str | None
+    network_zones: str | None
+    mfa_present: bool | None
+    edr_present: bool | None
+    normal_admin_accounts: str | None
+    backup_schedule: str | None
+    additional_context: str | None
+    created_at: str
+    updated_at: str
 
 
 @router.post("/cases/", response_model=CaseResponse)
@@ -449,3 +477,140 @@ def list_evidence(
         }
         for e in evidence_list
     ]
+
+
+@router.get("/cases/{case_id}/context", response_model=CaseContextResponse | None)
+def get_case_context(
+    case_id: int,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user_optional),
+):
+    """Get infrastructure context for a case.
+
+    Context is collected via chat agent during investigation scoping.
+    Includes critical assets, network zones, MFA/EDR presence, admin accounts,
+    and backup schedule.
+
+    Args:
+        case_id: Case ID
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Case context if exists, null otherwise
+    """
+    # Get case
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Get context
+    context = db.execute(
+        select(CaseContext).where(CaseContext.case_id == case_id)
+    ).scalar_one_or_none()
+
+    if context is None:
+        return None
+
+    return CaseContextResponse(
+        case_id=context.case_id,
+        critical_assets=context.critical_assets,
+        network_zones=context.network_zones,
+        mfa_present=context.mfa_present,
+        edr_present=context.edr_present,
+        normal_admin_accounts=context.normal_admin_accounts,
+        backup_schedule=context.backup_schedule,
+        additional_context=context.additional_context,
+        created_at=context.created_at.isoformat(),
+        updated_at=context.updated_at.isoformat(),
+    )
+
+
+@router.put("/cases/{case_id}/context", response_model=CaseContextResponse)
+def update_case_context(
+    case_id: int,
+    request: CaseContextRequest,
+    db: DbSession,
+    user_identity: str = Depends(get_current_user_optional),
+):
+    """Update infrastructure context for a case.
+
+    Context is collected via chat agent during investigation scoping.
+    Used by Behavioural and Attack Path agents to ground analysis.
+
+    Args:
+        case_id: Case ID
+        request: Context update request
+        db: Database session
+        user_identity: Current user from JWT token
+
+    Returns:
+        Updated case context
+    """
+    # Get case
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+
+    # Check ownership
+    if case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    # Get or create context
+    context = db.execute(
+        select(CaseContext).where(CaseContext.case_id == case_id)
+    ).scalar_one_or_none()
+
+    if context is None:
+        context = CaseContext(case_id=case_id)
+        db.add(context)
+
+    # Update fields from request
+    if request.critical_assets is not None:
+        context.critical_assets = request.critical_assets
+    if request.network_zones is not None:
+        context.network_zones = request.network_zones
+    if request.mfa_present is not None:
+        context.mfa_present = request.mfa_present
+    if request.edr_present is not None:
+        context.edr_present = request.edr_present
+    if request.normal_admin_accounts is not None:
+        context.normal_admin_accounts = request.normal_admin_accounts
+    if request.backup_schedule is not None:
+        context.backup_schedule = request.backup_schedule
+    if request.additional_context is not None:
+        context.additional_context = request.additional_context
+
+    db.commit()
+    db.refresh(context)
+
+    return CaseContextResponse(
+        case_id=context.case_id,
+        critical_assets=context.critical_assets,
+        network_zones=context.network_zones,
+        mfa_present=context.mfa_present,
+        edr_present=context.edr_present,
+        normal_admin_accounts=context.normal_admin_accounts,
+        backup_schedule=context.backup_schedule,
+        additional_context=context.additional_context,
+        created_at=context.created_at.isoformat(),
+        updated_at=context.updated_at.isoformat(),
+    )
