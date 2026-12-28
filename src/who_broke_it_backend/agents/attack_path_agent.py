@@ -1,6 +1,6 @@
 """Attack Path Agent — Attack sequence mapping and MITRE ATT&CK correlation."""
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from sqlalchemy import select
 
@@ -23,6 +23,7 @@ from who_broke_it_backend.agents.schemas import (
 from who_broke_it_backend.models.entity_relationship import EntityRelationship
 from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.event_correlation import EventCorrelation
+from who_broke_it_backend.services.graph_service import GraphService
 
 
 class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisResponse]):
@@ -647,3 +648,176 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
         )
         response = await self._map_techniques(request)
         return response.mitre_techniques
+
+    # Graph-based methods (Workstream C)
+
+    async def build_graph_from_events(
+        self,
+        case_id: int,
+        event_ids: list[int] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Build knowledge graph from events.
+
+        Tool: build_graph_from_events
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        # Fetch events
+        query = select(Event).where(Event.case_id == case_id)
+        if event_ids:
+            query = query.where(Event.id.in_(event_ids))
+        result = await self.db.execute(query)
+        events = result.scalars().all()
+
+        # Build and persist graph
+        graph_service = GraphService(self.db)
+        stats = await graph_service.build_and_persist(case_id, events)
+
+        return stats
+
+    async def find_attack_path_with_graph(
+        self,
+        case_id: int,
+        chain_event_ids: list[int],
+    ) -> dict[str, Any]:
+        """
+        Find attack path using graph service.
+
+        This method uses the graph service for time-ordered path-finding
+        with explicit gap detection.
+
+        Tool: find_attack_path_with_graph
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        graph_service = GraphService(self.db)
+        path_result = await graph_service.find_attack_path(case_id, chain_event_ids)
+
+        return path_result
+
+    async def get_graph_summary(self, case_id: int) -> dict[str, Any]:
+        """
+        Get graph summary for a case.
+
+        Tool: get_graph_summary
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        graph_service = GraphService(self.db)
+        return await graph_service.get_graph_summary(case_id)
+
+    async def challenge_hop(
+        self,
+        case_id: int,
+        hop_from_event_id: int,
+        hop_to_event_id: int,
+    ) -> dict[str, Any]:
+        """
+        Challenge a hop in the attack path (for Skeptic integration).
+
+        This method checks if there's sufficient evidence for a hop between
+        two events. It's used by the Skeptic to challenge inference leaps.
+
+        Returns:
+            Dictionary with:
+            - has_supporting_edge: bool
+            - supporting_event_ids: list[int]
+            - gap_type: str | None (if gap detected)
+            - alternative_explanations: list[str]
+        """
+        self._validate_case_scope(case_id, case_id)
+
+        from who_broke_it_backend.models.event_correlation import EventCorrelation
+
+        # Check for direct edge between events' entities
+        from who_broke_it_backend.models.event_entity import EventEntity
+        from who_broke_it_backend.models.graph import GraphEdge
+
+        # Get entities for both events
+        query = select(EventEntity).where(
+            EventEntity.event_id.in_([hop_from_event_id, hop_to_event_id])
+        )
+        result = await self.db.execute(query)
+        event_entities = result.scalars().all()
+
+        from_entity_ids = [
+            ee.entity_id for ee in event_entities if ee.event_id == hop_from_event_id
+        ]
+        to_entity_ids = [
+            ee.entity_id for ee in event_entities if ee.event_id == hop_to_event_id
+        ]
+
+        if not from_entity_ids or not to_entity_ids:
+            return {
+                "has_supporting_edge": False,
+                "supporting_event_ids": [],
+                "gap_type": "missing_entities",
+                "alternative_explanations": [
+                    "Events may not have extracted entities",
+                    "Entity extraction may have failed",
+                ],
+            }
+
+        # Check for graph edge
+        query = select(GraphEdge).where(
+            GraphEdge.case_id == case_id,
+            GraphEdge.source_node_id.in_(from_entity_ids),
+            GraphEdge.target_node_id.in_(to_entity_ids),
+        )
+        result = await self.db.execute(query)
+        edges = result.scalars().all()
+
+        if edges:
+            supporting_event_ids = []
+            for edge in edges:
+                if edge.event_ids:
+                    supporting_event_ids.extend(edge.event_ids)
+
+            return {
+                "has_supporting_edge": True,
+                "supporting_event_ids": list(set(supporting_event_ids)),
+                "gap_type": None,
+                "alternative_explanations": [],
+                "edge_count": len(edges),
+            }
+
+        # Check for correlation between events
+        query = select(EventCorrelation).where(
+            EventCorrelation.case_id == case_id,
+            (
+                (EventCorrelation.event_id_1 == hop_from_event_id)
+                & (EventCorrelation.event_id_2 == hop_to_event_id)
+            )
+            | (
+                (EventCorrelation.event_id_1 == hop_to_event_id)
+                & (EventCorrelation.event_id_2 == hop_from_event_id)
+            ),
+        )
+        result = await self.db.execute(query)
+        correlation = result.scalar()
+
+        if correlation:
+            return {
+                "has_supporting_edge": False,
+                "supporting_event_ids": [hop_from_event_id, hop_to_event_id],
+                "gap_type": "missing_graph_edge",
+                "has_correlation": True,
+                "correlation_type": correlation.correlation_type,
+                "alternative_explanations": [
+                    "Correlation exists but graph edge was not built",
+                    "Entity relationship may be indirect",
+                ],
+            }
+
+        # No support found - this is a gap
+        return {
+            "has_supporting_edge": False,
+            "supporting_event_ids": [],
+            "gap_type": "unsupported_hop",
+            "alternative_explanations": [
+                "Events may be unrelated coincidences",
+                "Missing intermediate events in the chain",
+                "Entity extraction missed the connection",
+            ],
+        }
