@@ -11,8 +11,15 @@ Pipeline flow:
 2. Attack Path → reconstruct timeline and map techniques
 3. Loop[Skeptic] (max 2 iterations) → challenge and refine
 4. Verifier (code) → set verified/unsupported/contradicted
+
+Every stage is traced (input summary, output summary, duration, LLM-or-
+heuristic) and bounded: a stage that fails or times out degrades the
+pipeline — it never aborts the run. The trace is persisted to agent_runs
+and returned to the caller so reports and the API can show it.
 """
 
+import asyncio
+from datetime import UTC, datetime
 from typing import ClassVar
 
 from sqlalchemy import select
@@ -24,6 +31,11 @@ from who_broke_it_backend.agents.forensic_agent import ForensicAgent
 from who_broke_it_backend.agents.schemas import AgentTask, AgentType
 from who_broke_it_backend.agents.skeptic_agent import SkepticAgent
 from who_broke_it_backend.agents.verifier_agent import VerifierAgent
+from who_broke_it_backend.models.agent_run import AgentRun
+from who_broke_it_backend.models.correlation_result import CorrelationResult
+from who_broke_it_backend.models.correlation_run import CorrelationRun
+from who_broke_it_backend.models.event import Event
+from who_broke_it_backend.models.event_correlation import EventCorrelation
 from who_broke_it_backend.models.finding import Finding
 from who_broke_it_backend.models.finding_evidence import FindingEvidence
 
@@ -53,6 +65,11 @@ TOOL_ALLOWLISTS: ClassVar[dict[str, list[str]]] = {
     ],
     "verifier": [],  # Verifier has no tools - pure code validation
 }
+
+# Hard per-stage wall-clock bound. BaseAgent enforces its own timeout inside
+# execute_task; this is the pipeline's outer bound (task 5: a hung stage can
+# never hang the investigation).
+STAGE_TIMEOUT_SECONDS = 300
 
 
 class InvestigationPipeline:
@@ -177,8 +194,9 @@ class InvestigationPipeline:
         """Run the full investigation pipeline.
 
         Returns:
-            Investigation results with verified findings
+            Investigation results with verified findings and the agent trace
         """
+        self._trace = []
         results = {
             "case_id": self.case_id,
             "findings": [],
@@ -186,18 +204,48 @@ class InvestigationPipeline:
             "unsupported_findings": [],
             "contradicted_findings": [],
             "agent_runs": [],
+            "trace": self._trace,
+            "degraded_stages": [],
         }
 
         # Stage 1: Parallel behavioural and forensic analysis
-        behavioural_result = await self._run_behavioural()
-        forensic_result = await self._run_forensic()
-
+        behavioural_result, forensic_result = await asyncio.gather(
+            self._traced_stage(
+                "behavioural",
+                input_summary=(
+                    "deterministic behavioural analysis: per-principal "
+                    "event patterns + rare-type anomalies for the case"
+                ),
+                stage=self._run_behavioural,
+                llm_capable=True,
+            ),
+            self._traced_stage(
+                "forensic",
+                input_summary=(
+                    "deterministic forensic examination: evidence "
+                    "integrity verification and technical indicators"
+                ),
+                stage=self._run_forensic,
+                llm_capable=False,  # facts layer stays deterministic (owner)
+            ),
+        )
         results["agent_runs"].extend([behavioural_result, forensic_result])
         results["findings"].extend(behavioural_result.get("findings", []))
         results["findings"].extend(forensic_result.get("findings", []))
 
-        # Stage 2: Attack path reconstruction
-        attack_path_result = await self._run_attack_path()
+        # Stage 2: Attack path reconstruction, chained from the deterministic
+        # sequence correlations when they exist.
+        chain = await self._sequence_chain()
+        attack_path_result = await self._traced_stage(
+            "attack_path",
+            input_summary=(
+                f"chain reconstruction from {len(chain)} sequence-correlated events"
+                if chain
+                else "path reconstruction (no sequence chain)"
+            ),
+            stage=lambda: self._run_attack_path(chain_event_ids=chain),
+            llm_capable=True,
+        )
         results["agent_runs"].append(attack_path_result)
         results["findings"].extend(attack_path_result.get("findings", []))
 
@@ -218,13 +266,156 @@ class InvestigationPipeline:
                 entry["model_name"] = run.get("model_name")
                 entry["llm_interpreted"] = run.get("llm_interpreted", False)
                 structured.append(entry)
-        verification_results = await self._run_verifier(structured)
-        results["verified_findings"] = verification_results["verified"]
-        results["unsupported_findings"] = verification_results["unsupported"]
-        results["contradicted_findings"] = verification_results["contradicted"]
-        results["persisted_finding_ids"] = verification_results["persisted_finding_ids"]
+        verification_results = await self._traced_stage(
+            "verifier",
+            input_summary=(
+                f"code-only verification of {len(structured)} structured "
+                "findings (evidence IDs, claim-type rules, banned language)"
+            ),
+            stage=lambda: self._run_verifier(structured),
+            llm_capable=False,
+        )
+        results["verified_findings"] = verification_results.get("verified", [])
+        results["unsupported_findings"] = verification_results.get("unsupported", [])
+        results["contradicted_findings"] = verification_results.get("contradicted", [])
+        results["persisted_finding_ids"] = verification_results.get(
+            "persisted_finding_ids", []
+        )
 
+        results["degraded_stages"] = [
+            entry["agent"] for entry in self._trace if entry["degraded"]
+        ]
+        await self._persist_trace()
         return results
+
+    async def _traced_stage(
+        self,
+        name: str,
+        input_summary: str,
+        stage,
+        llm_capable: bool,
+    ) -> dict:
+        """Run one pipeline stage with a hard timeout and full tracing.
+
+        A failing or timed-out stage degrades the pipeline (empty result)
+        instead of aborting the run — the trace records what happened.
+        """
+        started = datetime.now(UTC)
+        try:
+            result = await asyncio.wait_for(stage(), timeout=STAGE_TIMEOUT_SECONDS)
+        except TimeoutError:
+            result = {
+                "agent": name,
+                "status": "failed",
+                "findings": [],
+                "structured_findings": [],
+                "evidence_ids": [],
+                "error": f"stage timed out after {STAGE_TIMEOUT_SECONDS}s",
+                "llm_interpreted": False,
+                "model_name": None,
+            }
+        except Exception as exc:  # noqa: BLE001 - degradation, never abort
+            result = {
+                "agent": name,
+                "status": "failed",
+                "findings": [],
+                "structured_findings": [],
+                "evidence_ids": [],
+                "error": f"stage failed: {exc}",
+                "llm_interpreted": False,
+                "model_name": None,
+            }
+        duration_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
+        completed_at = datetime.now(UTC)
+
+        output_bits = [str(f) for f in result.get("findings", [])]
+        if result.get("error"):
+            output_bits.append(f"error: {result['error']}")
+        output_summary = "; ".join(output_bits)[:400] or "(no output)"
+        llm_used = bool(result.get("llm_interpreted"))
+        degraded = result.get("status") != "completed"
+
+        self._trace.append(
+            {
+                "agent": name,
+                "input_summary": input_summary,
+                "output_summary": output_summary,
+                "status": result.get("status", "unknown"),
+                "duration_ms": duration_ms,
+                "llm_capable": llm_capable,
+                "llm_used": llm_used,
+                "model_name": result.get("model_name"),
+                "degraded": degraded,
+                "error": result.get("error"),
+                "started_at": started.isoformat(),
+                "completed_at": completed_at.isoformat(),
+            }
+        )
+        return result
+
+    async def _persist_trace(self) -> None:
+        """Persist the agent trace as agent_runs rows (the report reads them)."""
+        for entry in self._trace:
+            self.db_session.add(
+                AgentRun(
+                    case_id=self.case_id,
+                    agent_type=entry["agent"],
+                    status="completed" if not entry["degraded"] else "failed",
+                    input_summary=entry["input_summary"],
+                    output_summary=entry["output_summary"],
+                    llm_used=entry["llm_used"],
+                    duration_ms=entry["duration_ms"],
+                    error_message=entry["error"],
+                    started_at=datetime.fromisoformat(entry["started_at"]),
+                    completed_at=datetime.fromisoformat(entry["completed_at"]),
+                )
+            )
+        await self.db_session.commit()
+
+    async def _sequence_chain(self) -> list[int]:
+        """Event IDs of the latest correlation run's sequence matches.
+
+        The attack-path agent reconstructs its chain from these deterministic
+        sequence correlations (rule_id SEQ-xxx) instead of guessing.
+        """
+        run_query = await self.db_session.execute(
+            select(CorrelationRun.id)
+            .where(CorrelationRun.case_id == self.case_id)
+            .order_by(CorrelationRun.id.desc())
+            .limit(1)
+        )
+        run_id = run_query.scalars().first()
+        if run_id is None:
+            return []
+        seq_result_query = await self.db_session.execute(
+            select(CorrelationResult.id).where(
+                CorrelationResult.correlation_run_id == run_id,
+                CorrelationResult.result_type == "sequences",
+            )
+        )
+        seq_result_id = seq_result_query.scalars().first()
+        if seq_result_id is None:
+            return []
+        corr_query = await self.db_session.execute(
+            select(EventCorrelation.event_id_1, EventCorrelation.event_id_2)
+            .where(
+                EventCorrelation.correlation_result_id == seq_result_id,
+                EventCorrelation.correlation_type == "sequence",
+            )
+            .order_by(EventCorrelation.id)
+        )
+        event_ids: set[int] = set()
+        for first, second in corr_query.all():
+            event_ids.add(first)
+            event_ids.add(second)
+        if not event_ids:
+            return []
+        ordered_query = await self.db_session.execute(
+            select(Event.id)
+            .where(Event.case_id == self.case_id, Event.id.in_(event_ids))
+            .order_by(Event.timestamp)
+        )
+        return list(ordered_query.scalars().all())
 
     async def _run_behavioural(self) -> dict:
         """Run behavioural analysis."""
@@ -284,17 +475,20 @@ class InvestigationPipeline:
             "structured_findings": result.structured_findings,
         }
 
-    async def _run_attack_path(self) -> dict:
+    async def _run_attack_path(self, chain_event_ids: list[int] | None = None) -> dict:
         """Run attack path reconstruction."""
+        parameters: dict = {
+            "case_id": self.case_id,
+            "analysis_type": "path_reconstruction",
+        }
+        if chain_event_ids:
+            parameters["chain_event_ids"] = chain_event_ids
         task = AgentTask(
             task_id="attack-path-1",
             agent_type=AgentType.ATTACK_PATH,
             case_id=self.case_id,
             description="Reconstruct attack path and map techniques",
-            parameters={
-                "case_id": self.case_id,
-                "analysis_type": "path_reconstruction",
-            },
+            parameters=parameters,
         )
         result = await self.attack_path.execute_task(task)
         return {
@@ -306,6 +500,20 @@ class InvestigationPipeline:
             "llm_interpreted": getattr(result, "llm_interpreted", None),
             "model_name": getattr(result, "model_name", None),
             "structured_findings": result.structured_findings,
+        }
+
+    async def _skeptic_stage(self, task: AgentTask) -> dict:
+        """Skeptic iteration as a trace-shaped dict."""
+        result = await self.skeptic.execute_task(task)
+        return {
+            "agent": "skeptic",
+            "status": result.status.value,
+            "findings": result.findings,
+            "structured_findings": [],
+            "evidence_ids": result.evidence_ids,
+            "error": result.error_message,
+            "llm_interpreted": getattr(result, "llm_interpreted", None),
+            "model_name": getattr(result, "model_name", None),
         }
 
     async def _run_skeptic_loop(self) -> list[dict]:
@@ -336,21 +544,30 @@ class InvestigationPipeline:
                     "iteration": iteration,
                 },
             )
-            result = await self.skeptic.execute_task(task)
+            result = await self._traced_stage(
+                "skeptic",
+                input_summary=(
+                    f"challenge {len(findings_so_far)} finding statements "
+                    f"against {len(evidence_so_far)} evidence items "
+                    f"(iteration {iteration + 1})"
+                ),
+                stage=lambda task=task: self._skeptic_stage(task),
+                llm_capable=True,
+            )
             results.append(
                 {
                     "agent": "skeptic",
                     "iteration": iteration,
-                    "status": result.status.value,
-                    "findings": result.findings,
-                    "error": result.error_message,
-                    "llm_interpreted": getattr(result, "llm_interpreted", None),
-                    "model_name": getattr(result, "model_name", None),
+                    "status": result.get("status", "unknown"),
+                    "findings": result.get("findings", []),
+                    "error": result.get("error"),
+                    "llm_interpreted": result.get("llm_interpreted"),
+                    "model_name": result.get("model_name"),
                 }
             )
 
             # Exit early if skeptic found no issues
-            if not result.findings:
+            if not result.get("findings"):
                 break
 
             iteration += 1
@@ -428,6 +645,14 @@ class InvestigationPipeline:
         await self.db_session.commit()
 
         return {
+            "agent": "verifier",
+            "status": "completed",
+            "findings": [
+                (
+                    f"Verifier gate: {len(verified)} verified, "
+                    f"{len(unsupported)} unsupported, {len(contradicted)} contradicted"
+                )
+            ],
             "verified": verified,
             "unsupported": unsupported,
             "contradicted": contradicted,

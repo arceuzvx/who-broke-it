@@ -218,10 +218,18 @@ class SequenceDetectorService:
         """
         detected = []
 
-        # Find events matching each pattern element
+        # Find events matching each pattern element. A pattern element matches
+        # a canonical event type exactly or as a family prefix
+        # ("authentication" matches "authentication_success"/"..._failure"),
+        # which is what lets SEQ-003 fire on any authentication event.
         pattern_events = {}
         for i, pattern_type in enumerate(rule.pattern):
-            matching = [e for e in events if e.event_type == pattern_type]
+            matching = [
+                e
+                for e in events
+                if e.event_type == pattern_type
+                or e.event_type.startswith(f"{pattern_type}_")
+            ]
             pattern_events[i] = matching
 
         # Try to find sequences

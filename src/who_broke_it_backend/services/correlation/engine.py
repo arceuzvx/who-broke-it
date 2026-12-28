@@ -251,6 +251,36 @@ class CorrelationEngine:
                 summary=f"Detected {len(sequences)} suspicious sequences",
             )
             self.session.add(sequences_result)
+            await self.session.flush()
+
+            # Persist each detected sequence as sequence-type event
+            # correlations (rule_id = SEQ-xxx) so the agent pipeline can read
+            # the evidenced chains back.
+            case_id_result = await self.session.execute(
+                select(CorrelationRun.case_id).where(CorrelationRun.id == run_id)
+            )
+            case_id = case_id_result.scalar_one()
+            for sequence in sequences:
+                reasoning = (
+                    f"{sequence.rule_id}: {sequence.description} "
+                    f"(severity={sequence.severity.value}, "
+                    f"duration={sequence.duration_seconds:.0f}s)"
+                )
+                for first_id, second_id in zip(
+                    sequence.event_ids, sequence.event_ids[1:]
+                ):
+                    self.session.add(
+                        EventCorrelation(
+                            case_id=case_id,
+                            correlation_result_id=sequences_result.id,
+                            event_id_1=first_id,
+                            event_id_2=second_id,
+                            correlation_type="sequence",
+                            correlation_strength=sequence.confidence,
+                            reasoning_text=reasoning,
+                            rule_id=sequence.rule_id,
+                        )
+                    )
 
         # Save hypotheses result
         if hypotheses:

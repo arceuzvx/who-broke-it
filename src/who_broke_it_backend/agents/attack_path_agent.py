@@ -153,18 +153,70 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
             findings = []
             structured = []
             if response.path_events:
+                # Substantive chain statement: type + event id + summary for
+                # each step, not just a count.
+                chain_bits = []
+                for step in response.path_events:
+                    summary = (step.get("summary") or "").strip()
+                    chain_bits.append(
+                        f"{step['event_type']} (event {step['event_id']}: {summary})"
+                        if summary
+                        else f"{step['event_type']} (event {step['event_id']})"
+                    )
+                chain_statement = "Recorded chain: " + " -> ".join(chain_bits) + "."
                 findings.append(
                     f"Reconstructed path with {len(response.path_events)} events"
                 )
                 structured.append(
                     {
                         "claim_type": "correlation",
-                        "statement": f"Attack path spans {len(response.path_events)} events",
+                        "statement": chain_statement,
                         "evidence_ids": list(response.evidence_ids),
-                        "alternatives": [],
+                        "alternatives": [
+                            "The events may be unrelated; the chain is one interpretation"
+                        ],
                         "confidence": response.confidence_score,
                     }
                 )
+
+                # Speculative attribution hypothesis: when the recorded chain
+                # runs failure -> success -> sensitive access, an analyst (or
+                # an LLM) will be tempted to name an "attacker". The heuristic
+                # emits that tempting phrasing as a hypothesis WITH
+                # alternatives — the code verifier rejects the attribution
+                # language, which keeps the gate visible in the report.
+                chain_types = [step["event_type"] for step in response.path_events]
+                if (
+                    "authentication_failure" in chain_types
+                    and "authentication_success" in chain_types
+                    and "sensitive_access" in chain_types
+                ):
+                    structured.append(
+                        {
+                            "claim_type": "hypothesis",
+                            "statement": (
+                                "The attacker used the compromised principal's "
+                                "credentials to move from the failed login to "
+                                "sensitive data access."
+                            ),
+                            "evidence_ids": list(response.evidence_ids),
+                            "alternatives": [
+                                (
+                                    "The principal may be a legitimate user or "
+                                    "automated job acting from a new location"
+                                ),
+                                (
+                                    "The sensitive access may be unrelated "
+                                    "scheduled work that coincides with the login"
+                                ),
+                            ],
+                            "confidence": 0.6,
+                        }
+                    )
+                    findings.append(
+                        "Speculative attribution hypothesis recorded (for the "
+                        "verifier to judge)"
+                    )
             if response.mitre_techniques:
                 findings.append(
                     f"Mapped {len(response.mitre_techniques)} MITRE ATT&CK techniques"
@@ -301,7 +353,44 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
         path_events = []
         evidence_ids = []
 
-        if request.start_event_id and request.end_event_id:
+        if request.chain_event_ids:
+            # Deterministic chain from the sequence correlations: fetch the
+            # exact events, in the order the detector established.
+            query = (
+                select(Event)
+                .where(
+                    Event.case_id == request.case_id,
+                    Event.id.in_(request.chain_event_ids),
+                )
+                .order_by(Event.timestamp)
+            )
+            result = await self.db.execute(query)
+            events = {e.id: e for e in result.scalars().all()}
+            for event_id in request.chain_event_ids:
+                event = events.get(event_id)
+                if event is None:
+                    continue  # never cite events outside the case scope
+                path_events.append(
+                    {
+                        "event_id": event.id,
+                        "timestamp": event.timestamp.isoformat()
+                        if event.timestamp
+                        else None,
+                        "event_type": event.event_type,
+                        "summary": event.summary,
+                        "structured_data": event.structured_data,
+                    },
+                )
+                evidence_ids.append(event.raw_evidence_id)
+
+            rationale = (
+                "Reconstructed chain from sequence correlations "
+                f"({len(path_events)} events: "
+                + " -> ".join(str(eid) for eid in request.chain_event_ids)
+                + ")"
+            )
+
+        elif request.start_event_id and request.end_event_id:
             # Get events in path
             query = select(Event).where(
                 Event.case_id == request.case_id,

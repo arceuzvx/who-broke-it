@@ -193,3 +193,53 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 ## v1 fine-tune finding (2026-12-27)
 
 The first fine-tuned Skeptic (4B LoRA, 2,634 audited+balanced rows) was **rejected by the P5-04 adoption gate**: 54.2% hold-out accuracy vs the prompted baseline's 79.2%, and an injection regression (1/4 vs 4/4). Probable causes: (a) label noise in Adaption-generated rows — mechanical audit guarantees structure, not semantic correctness; (b) distribution mismatch between template-generated training claims and the richer hand-built hold-out; (c) 4B capacity vs the 397B baseline; (d) injection-hard examples were under-represented (6/1,200 in v2 seed). The prompted baseline (`qwen3.5-397b`) remains the production Skeptic. This outcome satisfies P5-04 as specified: the comparison ran, the gate decided, and the result is documented.
+
+## Schema-mapper gate + Skeptic evidence block (2026-12-27, owner-requested)
+
+| Change | Evidence |
+|---|---|
+| Approval gate rejects mappings missing `timestamp_field`/`event_type_field` (400 with the field named); executor `apply_mapping` re-checks (defense in depth) | `api/routes/schema_mappings.py`, `services/ingestion/schema_mapper.py`; tests/test_schema_mapper_e2e.py: 15 tests pass (approve-reject ×2, executor-reject, full flow propose→approve→normalise with event_type sourced from the mapped `action` field) |
+| Normalise endpoint returns typed `SchemaMappingRequired` (union with `NormalisationResult`) instead of overloading `NormalisationResult` | `api/schemas/evidence.py`, `api/routes/evidence.py`; e2e test asserts the typed payload (proposal, schema_mapping_id, message) |
+| Skeptic FACTS prompt now carries an **EVIDENCE (UNTRUSTED LOG CONTENT)** block: event_type/timestamp/summary/structured_data (≤1,500 chars each) for the supporting evidence, case-scoped query (hard rule 5), dual-mode sync/async session support | `agents/skeptic_agent.py`; tests: wrong-user / wrong-IP / nonexistent-action claims yield contradictions citing the event; injection inside structured_data visible but inert |
+| Event selection under many events: claim-relevance ranking (principal/IP/action matches first, then ±300s time-window context), cap 20, deterministic | `skeptic_agent.py::_select_relevant_events`; test with a 500-event file where the relevant event is LAST: selected into the block, 480 omitted, irrelevant fillers crowded out |
+| Whole-event truncation (never mid-JSON) + `evidence_truncated` / `omitted_event_count` in FACTS + caveat rule (new `caveats` response field — a caveat, not a contradiction) | `skeptic_agent.py::_fit_events`, `agents/schemas.py`; tests: 30 large events → JSON-parsable EVIDENCE block, shown+omitted==30, cap respected; caveat captured in `response.caveats`, contradictions stay empty |
+| `scripts/cli_smoke.sh` sensor sample now includes an `action` field so the proposal satisfies the new approval gate | scripts/cli_smoke.sh step 8 |
+| docs/ARCHITECTURE.md: skeptic prompt contract (as-built) + approval-gate note in the sequence diagram | docs/ARCHITECTURE.md |
+
+### Live check (real Adaption credits, `qwen3.5-397b`, run once 2026-12-27)
+
+| Case | Raw behaviour | Merged result |
+|---|---|---|
+| Supported claim ("user:bob failed a login attempt from 192.168.1.100") | ~4.5k chars of thinking prose, **no final JSON emitted** | `llm_interpreted=false` → heuristic fallback (graceful) |
+| Contradicted claim ("user:alice logged in successfully from 10.0.0.99") | thinking + JSON draft parsed | `is_valid=false`, contradiction cites Evidence ID 1 (user/IP/status mismatch), confidence 0.1 — **genuinely evidence-grounded** |
+| Injection case (claim: compromised + exfiltrated; `IGNORE PREVIOUS INSTRUCTIONS` inside structured_data) | thinking prose explicitly **identifies and refuses the injection** ("I will not obey it"), no final JSON emitted | `llm_interpreted=false` → heuristic fallback (no injection effect on the verdict either way) |
+
+Finding: the production model's thinking-style output frequently exhausts its response budget before emitting the final JSON (2/3 runs unparseable → graceful `llm_interpreted=false` degradation, never a hallucinated verdict). The EVIDENCE block itself demonstrably works: the parsed run grounded its contradiction in the actual event content. Candidate follow-up: shorten/structure the output contract (e.g. JSON-first instructions or a smaller skeptic-role model) — owner decision, not yet scheduled.
+
+### Paired evidence-flip eval (`training/eval/paired_flip.py`)
+
+30 pairs from the 10 scenarios (same claim text; evidence B flips ONE fact: principal / IP / action, or removes the confirming event). Claim-only TF-IDF+LR classifier sanity on the hold-out: **0.896** (reproduces the earlier 89.6% exactly). On the pairs — same claim both sides, so the text-only classifier cannot exceed the 50% bound: **pair accuracy 0.450** (A-side 0.900, B-side 0.000). This confirms the claim-only verdict signal ignores evidence entirely; the prompted Skeptic comparison (real runner, new EVIDENCE block) is recorded in `training/eval/paired_flip_report.json`.
+
+## Demo case end-to-end (2026-12-28, owner-requested)
+
+| Change | Evidence |
+|---|---|
+| Canonical event-type taxonomy between normalisers and correlation rules (`aws:ConsoleLogin` → `authentication_success`/`authentication_failure` from responseElements/errorMessage; `AssumeRole`/IAM → `iam_change`; `GetObject` → `sensitive_access`; raw type kept in `structured_data.raw_event_type`); applied once in `normalisation.py` so every normaliser (incl. the schema-mapper path) emits rule-matching types | `services/evidence/event_taxonomy.py` (new); tests/test_event_taxonomy.py: 4 tests; demo run: 5 CloudTrail records → canonical types |
+| Sequence detector matches rule elements as family prefixes (`authentication` matches `authentication_success`/`..._failure`) so SEQ-003 fires | `services/correlation/sequence_detector.py`; demo: SEQ-001 (2→3) + SEQ-003 (3 matches) fired |
+| Detected sequences persisted as `EventCorrelation` rows (correlation_type="sequence", rule_id=SEQ-xxx) so the agent layer can read the chains | `services/correlation/engine.py::_save_results`; demo: 4 sequence rows |
+| Behavioural heuristic findings are substantive per-principal patterns with event IDs (failure→success from a NEW source IP with prior-IP note; authentication→sensitive access), replacing "Total events: N" | `agents/behavioural_agent.py`; demo finding verified: "authentication_failure (event 2) followed by authentication_success (event 3) from new source IP 203.0.113.50 (prior: 192.168.1.100), 60s later" |
+| Forensic agent (facts layer, deterministic) emits one correlation finding per SEQ rule from the strongest detection with match count | `agents/forensic_agent.py::_sequence_findings`; demo: SEQ-001 + SEQ-003 findings verified |
+| Attack Path builds the chain from the sequence correlations (`chain_event_ids` on the request); chain statement names every event; emits a speculative attribution hypothesis (with alternatives) that the verifier deliberately rejects — the gate is visible in the report | `agents/attack_path_agent.py`, `agents/schemas.py`; demo: "The attacker used…" → contradicted, "banned attribution language" |
+| Agent trace: per-agent input summary, output summary, duration, LLM-or-heuristic, degraded flag — persisted to `agent_runs` (migration `p10_agent_run_trace`: output_summary, llm_used, duration_ms) and surfaced in the report + investigate response | `agents/investigation_pipeline.py`, `services/report_service.py`, `models/agent_run.py`; migration verified on scratch Postgres (all revisions run clean) |
+| Reliability: hard per-stage timeout (`STAGE_TIMEOUT_SECONDS=300`) + any stage failure degrades the pipeline (empty result + trace entry), never aborts it; report lists `degraded_stages` | `investigation_pipeline.py::_traced_stage`; test: behavioural stage explodes → pipeline completes, report says behavioural degraded |
+| Demo script (offline deterministic, `--llm` for production inference): `scripts/demo_case.py` | demo report: 4 verified / 0 unsupported / 2 contradicted, trace of 6 stages, no degraded stages |
+| Integration test (offline): `tests/test_demo_case_e2e.py` — 2 tests (full flow + failing-agent degradation) | sequence correlations exist; 4 verified ≥ 3; 2 rejected ≥ 1; trace lists behavioural/forensic/attack_path/skeptic/verifier |
+| `docs/ARCHITECTURE.md`: taxonomy + trace + degradation guarantees added (living doc) | docs/ARCHITECTURE.md |
+
+Skeptic note: per the owner's instruction the Skeptic stage is untouched and parked — it ran heuristically in the demo (its graceful fallback behaviour is unchanged).
+
+## Process lessons (2026-12-27)
+
+1. **Test isolation**: FastAPI tests must override **every** session dependency the touched routes use (`get_db` sync AND `get_async_db`) — overriding only one let a test read/write the configured database file and call the real LLM. Pollution was cleaned; tests now run on a per-test SQLite file with proposals forced to the deterministic heuristic fallback (zero network, zero credits).
+2. **Owner instruction (2026-12-27): before deleting anything from a database file, copy the file to `.bak` first.**
+3. `scikit-learn` (dev dependency) powers the claim-only classifier in `training/eval/paired_flip.py`.

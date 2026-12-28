@@ -12,6 +12,7 @@ from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.event_entity import EventEntity
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.models.schema_mapping import SchemaMapping
+from who_broke_it_backend.services.evidence.event_taxonomy import canonicalise_event
 from who_broke_it_backend.services.evidence.normalizers import (
     AWSNormalizer,
     GenericJSONNormalizer,
@@ -159,6 +160,11 @@ class EvidenceNormalisationService:
                 f"Mapped normalisation failed: {e!s}",
                 evidence_id=evidence.id,
             ) from e
+
+        # Canonical event-type taxonomy: source-specific types become the
+        # vocabulary the correlation rules match against; the raw type is
+        # preserved in structured_data["raw_event_type"]. Deterministic.
+        events_data = [canonicalise_event(event) for event in events_data]
 
         # Create events and entities
         event_ids = []

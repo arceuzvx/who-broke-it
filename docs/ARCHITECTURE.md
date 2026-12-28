@@ -28,20 +28,21 @@ flowchart TB
     end
 
     subgraph Correlation["Correlation engine (deterministic, versioned)"]
-        EVENTS --> CORR["/cases/{id}/correlate<br/>timeline · typed correlations<br/>entity graph · sequence rules<br/>hypotheses · input hash"]
+        EVENTS --> TAX["Canonical event-type taxonomy<br/>aws:ConsoleLogin → authentication_success/failure<br/>raw type kept in structured_data"]
+        TAX --> CORR["/cases/{id}/correlate<br/>timeline · typed correlations<br/>entity graph · sequence rules (SEQ-xxx persisted<br/>as sequence correlations) · hypotheses · input hash"]
     end
 
-    subgraph Investigation["Agent pipeline (code-controlled)"]
+    subgraph Investigation["Agent pipeline (code-controlled, every stage traced + bounded)"]
         CORR --> INV["POST /cases/{id}/investigate<br/>InvestigationPipeline"]
-        INV --> PAR["Parallel: Behavioural (stats+LLM) ⟂ Forensic (deterministic facts layer)"]
-        PAR --> AP["Attack Path (stats+LLM)<br/>chain narrative + MITRE T####"]
+        INV --> PAR["Parallel: Behavioural (stats+LLM) ⟂ Forensic (deterministic facts layer)<br/>forensic emits the sequence-match findings"]
+        PAR --> AP["Attack Path (stats+LLM)<br/>chain from the sequence correlations + MITRE T####"]
         AP --> SKEP["Skeptic loop ×2 (LLM)<br/>challenges claims, alternatives"]
         SKEP --> VER["🛡️ Verifier gate (CODE only)<br/>verified / unsupported / contradicted"]
     end
 
     subgraph Persistence["Persistence + reporting"]
         VER --> FINDING[("Finding + FindingEvidence<br/>verdict in structured_data")]
-        FINDING --> REPORT["GET /cases/{id}/report<br/>timeline · findings w/ citations<br/>evidence inventory w/ integrity"]
+        FINDING --> REPORT["GET /cases/{id}/report<br/>timeline · findings w/ citations<br/>evidence inventory w/ integrity<br/>agent trace + degraded stages"]
         CHAT --> TOOLS["ownership-scoped tools:<br/>create_case · list_my_cases<br/>get_case_findings · run_investigation"]
         TOOLS --> FINDING
     end
@@ -78,6 +79,26 @@ flowchart TB
 | No exfiltration claim without a transfer event | verifier rule + prompt instructions |
 | Attackers inside logs can't steer agents | prompt-injection corpus tests; schema-mapper approval gate |
 | Failures degrade, never hallucinate | heuristic fallback on any LLM failure (`llm_interpreted=False`) |
+| One agent can't take the investigation down | per-stage timeout + catch in the pipeline; degraded stages are listed in the report (`degraded_stages`) |
+| Every stage is auditable | the agent trace (per-agent input/output/duration/llm-or-heuristic) is persisted to `agent_runs` and shown in the report |
+
+### Skeptic prompt contract (as-built)
+
+The Skeptic sees two inert data blocks plus the return-shape rules:
+
+- **FACTS (deterministic analysis)**: claim, heuristic contradictions /
+  temporal issues / alternatives, evidence IDs, and `evidence_truncated` +
+  `omitted_event_count` (evidence selection/cap accounting).
+- **EVIDENCE (untrusted log content)**: for the supporting evidence, the
+  actual event content — `event_type`, `timestamp`, `summary`,
+  `structured_data` (≤1,500 chars each). Events are selected by claim
+  relevance (principal / IP / action matches first, then events within a
+  small time window of a match), capped at 20, and truncated by dropping
+  whole events — never mid-JSON — under the 12,000-char combined cap.
+- **Caveat rule**: truncation must produce a caveat (new `caveats` field),
+  never a contradiction; omitted events must not be treated as absent.
+- Clamps unchanged: citations restricted to the case's evidence set,
+  confidence ≤ 0.9, and only the code verifier can set `verified`.
 
 ---
 
@@ -140,6 +161,7 @@ sequenceDiagram
         SM-->>API: mapping artifact proposal
         API-->>U: schema_mapping_required
         U->>API: POST /schema-mappings/{id}/approve
+        note over API: gate rejects mappings missing<br/>timestamp_field / event_type_field
         API->>DB: deterministic normalisation
     end
     U->>API: POST /cases/{id}/correlate

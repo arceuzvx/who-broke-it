@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from who_broke_it_backend.models.agent_run import AgentRun
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.event import Event
 from who_broke_it_backend.models.finding import Finding
@@ -65,6 +66,20 @@ class EvidenceInventoryItem:
 
 
 @dataclass
+class AgentTraceEntry:
+    """One stage of the agent trace (per-agent input/output/duration)."""
+
+    agent: str
+    status: str
+    input_summary: str
+    output_summary: str
+    duration_ms: int | None
+    llm_used: bool | None  # True = LLM interpretation; False = heuristic path
+    degraded: bool
+    error: str | None = None
+
+
+@dataclass
 class InvestigationReport:
     """Complete investigation report."""
 
@@ -89,6 +104,10 @@ class InvestigationReport:
     findings: list[FindingReport] = field(default_factory=list)
     missing_evidence: list[str] = field(default_factory=list)
     evidence_inventory: list[EvidenceInventoryItem] = field(default_factory=list)
+    agent_trace: list[AgentTraceEntry] = field(default_factory=list)
+
+    # Stages that failed or timed out (the pipeline degraded, not aborted)
+    degraded_stages: list[str] = field(default_factory=list)
 
     # Integrity
     report_hash: str = ""
@@ -165,6 +184,20 @@ class InvestigationReport:
                 }
                 for e in self.evidence_inventory
             ],
+            "agent_trace": [
+                {
+                    "agent": t.agent,
+                    "status": t.status,
+                    "input_summary": t.input_summary,
+                    "output_summary": t.output_summary,
+                    "duration_ms": t.duration_ms,
+                    "llm_used": t.llm_used,
+                    "degraded": t.degraded,
+                    "error": t.error,
+                }
+                for t in self.agent_trace
+            ],
+            "degraded_stages": self.degraded_stages,
         }
 
 
@@ -228,6 +261,33 @@ class ReportService:
         # Build evidence inventory
         evidence_inventory = self._build_evidence_inventory(evidence_items)
 
+        # Agent trace: the persisted per-stage run records (input/output/
+        # duration/llm-or-heuristic). Stages that failed or timed out
+        # degraded the pipeline — the report says so explicitly.
+        runs_result = self.db_session.execute(
+            select(AgentRun)
+            .where(AgentRun.case_id == case_id_int)
+            .order_by(AgentRun.id)
+        )
+        agent_trace = []
+        degraded_stages = []
+        for run in runs_result.scalars().all():
+            degraded = run.status != "completed"
+            agent_trace.append(
+                AgentTraceEntry(
+                    agent=run.agent_type,
+                    status=run.status or "unknown",
+                    input_summary=run.input_summary or "",
+                    output_summary=run.output_summary or "",
+                    duration_ms=run.duration_ms,
+                    llm_used=run.llm_used,
+                    degraded=degraded,
+                    error=run.error_message,
+                )
+            )
+            if degraded:
+                degraded_stages.append(run.agent_type)
+
         # Extract missing evidence notes
         missing_evidence = self._extract_missing_evidence(findings)
 
@@ -263,6 +323,8 @@ class ReportService:
             findings=findings_report,
             missing_evidence=missing_evidence,
             evidence_inventory=evidence_inventory,
+            agent_trace=agent_trace,
+            degraded_stages=degraded_stages,
         )
 
         # Compute integrity hash

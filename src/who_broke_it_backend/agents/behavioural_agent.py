@@ -1,6 +1,6 @@
 """Behavioural Agent — User and entity behaviour analysis."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -254,18 +254,141 @@ class BehaviouralAgent(
                     },
                 )
 
+        # Substantive per-principal patterns (deterministic facts for the LLM
+        # to interpret): failure->success IP changes and authentication ->
+        # sensitive-access follow-ups, each citing the concrete event IDs.
+        patterns = self._behavioural_patterns(events)
+
         # Collect evidence IDs
         evidence_ids = list({e.raw_evidence_id for e in events})
+
+        if not patterns:
+            # Degenerate case (no principals/patterns detected): keep the
+            # plain volume observation so the stage always produces output.
+            patterns = [f"Total events: {total_events}"]
 
         return BehaviouralAnalysisResponse(
             entity_id=request.entity_id,
             anomaly_count=len(anomalies),
             anomaly_scores=anomaly_scores,
-            behavioural_patterns=[f"Total events: {total_events}"],
+            behavioural_patterns=patterns,
             deviations_from_baseline=anomalies,
             evidence_ids=evidence_ids[:10],  # Limit to 10
             confidence_score=min(0.9, 0.5 + len(anomalies) * 0.1),
         )
+
+    @staticmethod
+    def _principal_of(event) -> str:
+        """Principal label for an event (structured_data first, then summary)."""
+        data = event.structured_data or {}
+        if isinstance(data, dict):
+            if data.get("principal"):
+                return str(data["principal"])
+            # CloudTrail records carry the actor in userIdentity.
+            user_identity = data.get("userIdentity")
+            if isinstance(user_identity, dict) and user_identity.get("userName"):
+                return f"user:{user_identity['userName']}"
+        summary = event.summary or ""
+        marker = summary.find(" for ")
+        if marker >= 0:
+            tail = summary[marker + 5 :]
+            token = tail.split(" ")[0].strip(",.;")
+            if token:
+                return token
+        return "unknown"
+
+    def _behavioural_patterns(self, events: list) -> list[str]:
+        """Deterministic, substantive behavioural patterns with event IDs."""
+        patterns: list[str] = []
+        groups: dict[str, list] = {}
+        for event in events:
+            groups.setdefault(self._principal_of(event), []).append(event)
+
+        for principal, principal_events in sorted(groups.items()):
+            principal_events.sort(
+                key=lambda e: e.timestamp or datetime.min.replace(tzinfo=UTC)
+            )
+            auth_events = [
+                e
+                for e in principal_events
+                if e.event_type in ("authentication_failure", "authentication_success")
+            ]
+
+            # failure followed by a success from a source IP the principal
+            # had not used before (the credential-theft signature)
+            for i, failure in enumerate(auth_events):
+                if failure.event_type != "authentication_failure":
+                    continue
+                prior_ips = {
+                    ip
+                    for ip in (
+                        self._source_ip(e)
+                        for e in auth_events[:i]
+                        if e.timestamp
+                        and failure.timestamp
+                        and e.timestamp < failure.timestamp
+                    )
+                    if ip
+                }
+                for success in auth_events[i + 1 :]:
+                    if success.event_type != "authentication_success":
+                        continue
+                    gap = (success.timestamp - failure.timestamp).total_seconds()
+                    if gap <= 0 or gap > 300:
+                        break
+                    success_ip = self._source_ip(success)
+                    if success_ip and success_ip not in prior_ips:
+                        ip_note = f"from new source IP {success_ip}"
+                        if prior_ips:
+                            ip_note += f" (prior: {', '.join(sorted(prior_ips))})"
+                    else:
+                        ip_note = "from the same source IP"
+                    patterns.append(
+                        f"Principal {principal}: authentication_failure "
+                        f"(event {failure.id}) followed by "
+                        f"authentication_success (event {success.id}) "
+                        f"{ip_note}, {gap:.0f}s later"
+                    )
+                    break  # one success per failure keeps patterns readable
+
+            # authentication followed by sensitive access
+            successes = [
+                e for e in auth_events if e.event_type == "authentication_success"
+            ]
+            sensitive = [
+                e for e in principal_events if e.event_type == "sensitive_access"
+            ]
+            for success in successes:
+                for access in sensitive:
+                    gap = (access.timestamp - success.timestamp).total_seconds()
+                    if gap <= 0 or gap > 900:
+                        continue
+                    target = self._resource_target(access)
+                    patterns.append(
+                        f"Principal {principal}: sensitive access "
+                        f"(event {access.id}{f' to {target}' if target else ''}) "
+                        f"{gap:.0f}s after authentication_success "
+                        f"(event {success.id})"
+                    )
+        return patterns
+
+    @staticmethod
+    def _source_ip(event) -> str | None:
+        data = event.structured_data or {}
+        if isinstance(data, dict):
+            ip = data.get("sourceIPAddress") or data.get("source_ip")
+            if ip:
+                return str(ip)
+        return None
+
+    @staticmethod
+    def _resource_target(event) -> str | None:
+        data = event.structured_data or {}
+        if isinstance(data, dict):
+            for key in ("bucket", "bucketName", "resource", "object"):
+                if data.get(key):
+                    return str(data[key])
+        return None
 
     async def _analyse_patterns(
         self,

@@ -1,5 +1,7 @@
 """Forensic Agent — Technical artifact examination and evidence verification."""
 
+from sqlalchemy import select
+
 from who_broke_it_backend.agents.base import BaseAgent
 from who_broke_it_backend.agents.schemas import (
     AgentTask,
@@ -76,6 +78,12 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
                     }
                 )
 
+            # Deterministic sequence-correlation findings (facts layer): each
+            # persisted SEQ-xxx match becomes a cited correlation finding —
+            # "authentication_failure followed by a success from a new IP
+            # within N seconds", not a volume count.
+            structured.extend(await self._sequence_findings(request.case_id))
+
             return AgentTaskResult(
                 task_id=task.task_id,
                 agent_type=task.agent_type,
@@ -104,6 +112,146 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
                 status=TaskStatus.FAILED,
                 error_message=f"Unexpected error: {e!s}",
             )
+
+    async def _sequence_findings(self, case_id: int) -> list[dict]:
+        """Deterministic findings from the persisted sequence correlations.
+
+        Each SEQ-xxx match in the latest correlation run becomes a hedged
+        correlation finding citing the chain's evidence. Pure code — the
+        facts layer never interprets, it reports what the rules matched.
+        """
+        from who_broke_it_backend.models.correlation_result import CorrelationResult
+        from who_broke_it_backend.models.correlation_run import CorrelationRun
+        from who_broke_it_backend.models.event_correlation import EventCorrelation
+
+        run_result = await self.db.execute(
+            select(CorrelationRun.id)
+            .where(CorrelationRun.case_id == case_id)
+            .order_by(CorrelationRun.id.desc())
+            .limit(1)
+        )
+        run_id = run_result.scalars().first()
+        if run_id is None:
+            return []
+
+        result_ids = (
+            (
+                await self.db.execute(
+                    select(CorrelationResult.id).where(
+                        CorrelationResult.correlation_run_id == run_id,
+                        CorrelationResult.result_type == "sequences",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not result_ids:
+            return []
+
+        corr_result = await self.db.execute(
+            select(EventCorrelation)
+            .where(
+                EventCorrelation.correlation_result_id.in_(result_ids),
+                EventCorrelation.correlation_type == "sequence",
+            )
+            .order_by(EventCorrelation.id)
+        )
+        correlations = corr_result.scalars().all()
+        if not correlations:
+            return []
+
+        # Group the consecutive-pair rows back into individual detections.
+        # Each detection shares one reasoning string (rule description +
+        # duration); different detections of the same rule differ in
+        # duration, so (rule_id, reasoning) identifies a single match.
+        detections: dict[tuple[str, str], dict] = {}
+        for corr in correlations:
+            rule = corr.rule_id or "SEQ-unknown"
+            reasoning = corr.reasoning_text or ""
+            detection = detections.setdefault(
+                (rule, reasoning),
+                {"chain": [], "strength": corr.correlation_strength or 0.0},
+            )
+            chain = detection["chain"]
+            if corr.event_id_1 not in chain:
+                chain.append(corr.event_id_1)
+            if corr.event_id_2 not in chain:
+                chain.append(corr.event_id_2)
+
+        # Event details for substantive statements.
+        all_event_ids = sorted(
+            {eid for det in detections.values() for eid in det["chain"]}
+        )
+        events_result = await self.db.execute(
+            select(Event).where(Event.case_id == case_id, Event.id.in_(all_event_ids))
+        )
+        events_by_id = {e.id: e for e in events_result.scalars().all()}
+
+        # One finding per rule: the strongest detection, with the match count.
+        best_per_rule: dict[str, tuple[float, list[int], str]] = {}
+        match_counts: dict[str, int] = {}
+        for (rule, reasoning), detection in detections.items():
+            match_counts[rule] = match_counts.get(rule, 0) + 1
+            current = best_per_rule.get(rule)
+            if current is None or detection["strength"] > current[0]:
+                best_per_rule[rule] = (
+                    detection["strength"],
+                    detection["chain"],
+                    reasoning,
+                )
+
+        findings = []
+        for rule in sorted(best_per_rule):
+            strength, chain, reasoning = best_per_rule[rule]
+            steps = []
+            for eid in chain:
+                event = events_by_id.get(eid)
+                if event is None:
+                    steps.append(f"event {eid} (outside case scope)")
+                    continue
+                steps.append(
+                    f"{event.event_type} (event {event.id}, "
+                    f"{event.timestamp:%H:%M:%S}Z)"
+                )
+            first, last = events_by_id.get(chain[0]), events_by_id.get(chain[-1])
+            gap = (
+                f"{(last.timestamp - first.timestamp).total_seconds():.0f}s"
+                if first and last and first.timestamp and last.timestamp
+                else "unknown"
+            )
+            evidence_ids = sorted(
+                {
+                    events_by_id[eid].raw_evidence_id
+                    for eid in chain
+                    if eid in events_by_id
+                }
+            )
+            count_note = (
+                f" Matched {match_counts[rule]} time(s); strongest shown."
+                if match_counts[rule] > 1
+                else ""
+            )
+            findings.append(
+                {
+                    "claim_type": "correlation",
+                    "statement": (
+                        f"{rule} sequence match: "
+                        + " -> ".join(steps)
+                        + f" (span {gap}, strength {strength:.2f})."
+                        + f" {reasoning.strip()}{count_note}"
+                    ),
+                    "evidence_ids": evidence_ids,
+                    "alternatives": [
+                        (
+                            "The sequence may reflect legitimate activity "
+                            "that coincidentally matches the rule pattern"
+                        )
+                    ],
+                    "confidence": 0.85,
+                }
+            )
+        return findings
 
     async def _verify_integrity(
         self,
@@ -157,7 +305,10 @@ class ForensicAgent(BaseAgent[ForensicAnalysisRequest, ForensicAnalysisResponse]
             evidence_chain=evidence_chain,
             integrity_verified=integrity_verified,
             evidence_ids=[evidence.id],
-            confidence_score=0.95 if integrity_verified else 0.5,
+            # Schema caps confidence at 0.9 for every agent (the verifier
+            # treats >0.9 as a red flag); integrity verification is strong
+            # but not absolute.
+            confidence_score=0.9 if integrity_verified else 0.5,
         )
 
     async def _reconstruct_chain(

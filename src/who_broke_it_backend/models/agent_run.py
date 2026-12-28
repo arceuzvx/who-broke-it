@@ -3,8 +3,10 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     ForeignKey,
+    Integer,
     String,
     Text,
     func,
@@ -68,6 +70,21 @@ class AgentRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         comment="When the agent run started",
+    )
+    output_summary: Mapped[str | None] = mapped_column(
+        Text,
+        comment="Human-readable summary of what the agent produced",
+    )
+    llm_used: Mapped[bool | None] = mapped_column(
+        Boolean,
+        comment=(
+            "True when the LLM stage produced the interpretation; "
+            "False/null = deterministic heuristic path"
+        ),
+    )
+    duration_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        comment="Stage wall-clock duration in milliseconds",
     )
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
