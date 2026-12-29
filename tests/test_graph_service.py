@@ -83,7 +83,7 @@ class TestEntityExtractor:
     @pytest.mark.asyncio
     async def test_extract_user_from_structured_data(self, sample_events):
         """Test extracting user entities from structured data."""
-        case, events = sample_events
+        _case, events = sample_events
         event = events[0]
 
         entities = EntityExtractor.extract_from_event(event)
@@ -95,7 +95,7 @@ class TestEntityExtractor:
     @pytest.mark.asyncio
     async def test_extract_ip_from_structured_data(self, sample_events):
         """Test extracting IP entities from structured data."""
-        case, events = sample_events
+        _case, events = sample_events
         event = events[0]
 
         entities = EntityExtractor.extract_from_event(event)
@@ -107,7 +107,7 @@ class TestEntityExtractor:
     @pytest.mark.asyncio
     async def test_extract_file_from_structured_data(self, sample_events):
         """Test extracting file entities from structured data."""
-        case, events = sample_events
+        _case, events = sample_events
         event = events[2]  # sensitive_access event
 
         entities = EntityExtractor.extract_from_event(event)
@@ -137,7 +137,7 @@ class TestEntityExtractor:
     @pytest.mark.asyncio
     async def test_deduplication_within_event(self, sample_events):
         """Test that duplicate entities are deduplicated within an event."""
-        case, events = sample_events
+        _case, events = sample_events
         event = events[0]
 
         # Event has user "bob" mentioned multiple times in structured data
@@ -150,7 +150,7 @@ class TestEntityExtractor:
     @pytest.mark.asyncio
     async def test_entity_types_are_canonical(self, sample_events):
         """Test that extracted entity types are from canonical vocabulary."""
-        case, events = sample_events
+        _case, events = sample_events
 
         valid_types = EntityExtractor.VALID_ENTITY_TYPES
 
@@ -169,7 +169,7 @@ class TestGraphBuilder:
         case, events = sample_events
 
         builder = GraphBuilder(async_session)
-        nodes, edges = await builder.build_graph(case.id, events)
+        nodes, _edges = await builder.build_graph(case.id, events)
 
         assert len(nodes) > 0
         # Should have at least user and IP nodes
@@ -182,7 +182,7 @@ class TestGraphBuilder:
         case, events = sample_events
 
         builder = GraphBuilder(async_session)
-        nodes, edges = await builder.build_graph(case.id, events)
+        _nodes, edges = await builder.build_graph(case.id, events)
 
         # Should create edges between entities in the same event
         assert len(edges) > 0
@@ -193,7 +193,7 @@ class TestGraphBuilder:
         case, events = sample_events
 
         builder = GraphBuilder(async_session)
-        nodes, edges = await builder.build_graph(case.id, events)
+        nodes, _edges = await builder.build_graph(case.id, events)
 
         # Nodes should have timestamps
         for node in nodes:
@@ -205,7 +205,7 @@ class TestGraphBuilder:
         case, events = sample_events
 
         builder = GraphBuilder(async_session)
-        nodes, edges = await builder.persist_graph(case.id, events)
+        _nodes, _edges = await builder.persist_graph(case.id, events)
 
         # Query back from DB
         nodes_query = select(GraphNode).where(GraphNode.case_id == case.id)
@@ -246,6 +246,10 @@ class TestPathFinder:
         """Test that path finder detects gaps in the path."""
         case, events = sample_events
 
+        # Build graph first
+        builder = GraphBuilder(async_session)
+        await builder.persist_graph(case.id, events)
+
         path_finder = PathFinder(async_session)
         event_ids = [e.id for e in events]
 
@@ -259,6 +263,10 @@ class TestPathFinder:
     async def test_find_attack_path_maps_techniques(self, async_session, sample_events):
         """Test that path finder maps to ATT&CK techniques."""
         case, events = sample_events
+
+        # Build graph first
+        builder = GraphBuilder(async_session)
+        await builder.persist_graph(case.id, events)
 
         path_finder = PathFinder(async_session)
         event_ids = [e.id for e in events]
@@ -332,9 +340,7 @@ class TestAttackPathAgentGraphIntegration:
         agent = AttackPathAgent(async_session)
 
         if len(events) >= 2:
-            result = await agent.challenge_hop(
-                case.id, events[0].id, events[1].id
-            )
+            result = await agent.challenge_hop(case.id, events[0].id, events[1].id)
 
             assert "has_supporting_edge" in result
             assert "alternative_explanations" in result

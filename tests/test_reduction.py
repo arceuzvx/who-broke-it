@@ -1,6 +1,5 @@
 """Tests for event reduction service."""
 
-
 from who_broke_it_backend.services.reduction import EventReducer, ReductionResult
 
 

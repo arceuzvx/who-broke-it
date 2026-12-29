@@ -32,12 +32,12 @@ from who_broke_it_backend.agents.schemas import AgentTask, AgentType
 from who_broke_it_backend.agents.skeptic_agent import SkepticAgent
 from who_broke_it_backend.agents.verifier_agent import VerifierAgent
 from who_broke_it_backend.models.agent_run import AgentRun
-from who_broke_it_backend.models.correlation_result import CorrelationResult
-from who_broke_it_backend.models.correlation_run import CorrelationRun
-from who_broke_it_backend.models.event import Event
-from who_broke_it_backend.models.event_correlation import EventCorrelation
 from who_broke_it_backend.models.finding import Finding
 from who_broke_it_backend.models.finding_evidence import FindingEvidence
+
+# Bounded chain (hard rule: bound everything): the attack-path chain carries
+# at most this many events, selected critical-first then high-severity.
+MAX_SEQUENCE_CHAIN_EVENTS = 25
 
 # Tool allowlists per agent (P4-05)
 # Each agent can only call tools from its allowlist
@@ -399,45 +399,13 @@ class InvestigationPipeline:
 
         The attack-path agent reconstructs its chain from these deterministic
         sequence correlations (rule_id SEQ-xxx) instead of guessing.
+        Selection is severity-aware and capped — the single implementation
+        lives in ``GraphService.select_chain`` so the read-only attack-path
+        endpoint and the pipeline agree by construction.
         """
-        run_query = await self.db_session.execute(
-            select(CorrelationRun.id)
-            .where(CorrelationRun.case_id == self.case_id)
-            .order_by(CorrelationRun.id.desc())
-            .limit(1)
-        )
-        run_id = run_query.scalars().first()
-        if run_id is None:
-            return []
-        seq_result_query = await self.db_session.execute(
-            select(CorrelationResult.id).where(
-                CorrelationResult.correlation_run_id == run_id,
-                CorrelationResult.result_type == "sequences",
-            )
-        )
-        seq_result_id = seq_result_query.scalars().first()
-        if seq_result_id is None:
-            return []
-        corr_query = await self.db_session.execute(
-            select(EventCorrelation.event_id_1, EventCorrelation.event_id_2)
-            .where(
-                EventCorrelation.correlation_result_id == seq_result_id,
-                EventCorrelation.correlation_type == "sequence",
-            )
-            .order_by(EventCorrelation.id)
-        )
-        event_ids: set[int] = set()
-        for first, second in corr_query.all():
-            event_ids.add(first)
-            event_ids.add(second)
-        if not event_ids:
-            return []
-        ordered_query = await self.db_session.execute(
-            select(Event.id)
-            .where(Event.case_id == self.case_id, Event.id.in_(event_ids))
-            .order_by(Event.timestamp)
-        )
-        return list(ordered_query.scalars().all())
+        from who_broke_it_backend.services.graph_service import GraphService
+
+        return await GraphService(self.db_session).select_chain(self.case_id)
 
     async def _run_behavioural(self) -> dict:
         """Run behavioural analysis."""

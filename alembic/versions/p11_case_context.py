@@ -13,7 +13,6 @@ their analysis in the organisation's actual environment.
 """
 
 import sqlalchemy as sa
-from datetime import datetime
 
 from alembic import op
 

@@ -1,7 +1,9 @@
 from collections.abc import AsyncIterator, Generator
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session
 
@@ -36,6 +38,20 @@ def _async_database_url() -> str:
 
 
 _async_engine = create_async_engine(_async_database_url(), pool_pre_ping=True)
+
+# Register SQLite custom function for now() to support PostgreSQL-style server_default
+if "sqlite" in _async_database_url():
+
+    @event.listens_for(_async_engine.sync_engine, "connect")
+    def register_sqlite_now(dbapi_connection, connection_record):
+        """Register now() function for SQLite to support func.now() server defaults."""
+
+        def now_fn():
+            return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
+
+        dbapi_connection.create_function("now", 0, now_fn)
+
+
 _async_session_maker = async_sessionmaker(
     _async_engine, class_=AsyncSession, expire_on_commit=False
 )
@@ -57,7 +73,12 @@ async def get_async_db() -> AsyncIterator[AsyncSession]:
     async routes must use this dependency, not the sync one.
     """
     async with _async_session_maker() as session:
-        yield session
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 AsyncDbSession = Annotated[AsyncSession, Depends(get_async_db)]

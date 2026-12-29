@@ -53,6 +53,46 @@ export interface InvestigateResponse {
   evidence_count: number;
 }
 
+// Attack path types (GET /cases/{id}/attack-path)
+export interface AttackPathEvent {
+  event_id: number;
+  event_type: string;
+  timestamp: string | null;
+  summary: string;
+  entity_count: number;
+}
+
+export interface AttackPathNode {
+  node_id: number;
+  node_type: string;
+  name: string;
+  event_ids: number[];
+}
+
+export interface AttackPathGap {
+  type: string;
+  between_events?: number[];
+  between_nodes?: number[];
+  description: string;
+}
+
+export interface AttackTechnique {
+  technique_id: string;
+  name: string;
+  tactic: string;
+  event_id: number;
+}
+
+export interface AttackPathResponse {
+  case_id: number;
+  path_events: AttackPathEvent[];
+  path_nodes: AttackPathNode[];
+  gaps: AttackPathGap[];
+  techniques: AttackTechnique[];
+  chain_length: number;
+  gap_count: number;
+}
+
 export interface Finding {
   id: string;
   title: string;
@@ -277,6 +317,17 @@ export async function getCaseFindings(caseId: string): Promise<CaseFindingsRespo
     headers: getAuthHeaders(),
   });
   return handleResponse<CaseFindingsResponse>(response);
+}
+
+/**
+ * Get the reconstructed attack path for a case.
+ * Returns an empty chain (chain_length 0) when no correlations exist yet.
+ */
+export async function getAttackPath(caseId: string): Promise<AttackPathResponse> {
+  const response = await fetch(`${API_BASE_URL}/cases/${caseId}/attack-path`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AttackPathResponse>(response);
 }
 
 /**

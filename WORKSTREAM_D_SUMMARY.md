@@ -114,8 +114,10 @@ result = await run_orchestration(db_session, case_id)
 
 # Access trace
 for trace_entry in result.trace:
-    print(f"{trace_entry.agent}: {trace_entry.mode} "
-          f"({trace_entry.duration_ms}ms, degraded={trace_entry.degraded})")
+    print(
+        f"{trace_entry.agent}: {trace_entry.mode} "
+        f"({trace_entry.duration_ms}ms, degraded={trace_entry.degraded})"
+    )
 
 # Access report
 if result.report:

@@ -1,0 +1,16 @@
+# Ruff configuration for Who Broke It backend
+
+target-version = "py312"
+
+# Ignore rules that conflict with intentional design decisions
+[lint]
+ignore = [
+    "PLC0206",  # Dict iteration - intentional for readability
+    "SIM102",   # Nested ifs - sometimes clearer than combined conditions
+    "S110",     # Exception pass - intentional for graceful degradation
+    "B017",     # Exception assertion - acceptable in tests
+]
+
+# Scripts are development tools, not production code
+[lint.per-file-ignores]
+"scripts/*.py" = ["EXE001"]

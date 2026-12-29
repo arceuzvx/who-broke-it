@@ -11,7 +11,6 @@ Gaps in paths are explicit, never hallucinated.
 """
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
@@ -46,13 +45,13 @@ def upgrade() -> None:
         ),
         sa.Column(
             "event_ids",
-            postgresql.ARRAY(sa.BigInteger()),
+            sa.JSON,
             nullable=True,
             comment="Event IDs where this entity was extracted from",
         ),
         sa.Column(
             "attributes",
-            postgresql.JSONB(astext_type=sa.Text()),
+            sa.JSON,
             nullable=True,
             comment="Entity-specific attributes",
         ),
@@ -78,13 +77,11 @@ def upgrade() -> None:
             ["case_id"],
             ["cases.id"],
             ondelete="CASCADE",
-            name="fk_graph_nodes_case_id",
         ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_graph_nodes_case_id", "graph_nodes", ["case_id"])
-    op.create_index("ix_graph_nodes_node_type", "graph_nodes", ["node_type"])
-    op.create_index("ix_graph_nodes_name", "graph_nodes", ["name"])
+    op.create_index("ix_graph_nodes_type", "graph_nodes", ["node_type"])
 
     # Create graph_edges table
     op.create_table(
@@ -94,7 +91,7 @@ def upgrade() -> None:
             "case_id",
             sa.BigInteger(),
             nullable=False,
-            comment="Reference to the parent case (for case isolation)",
+            comment="Reference to the parent case",
         ),
         sa.Column(
             "source_node_id",
@@ -110,21 +107,21 @@ def upgrade() -> None:
         ),
         sa.Column(
             "edge_type",
-            sa.String(100),
+            sa.String(50),
             nullable=False,
-            comment="Relationship type: accessed, modified, created, connected_to, etc.",
+            comment="Relationship type (e.g., 'authenticated_as', 'connected_to')",
         ),
         sa.Column(
             "event_ids",
-            postgresql.ARRAY(sa.BigInteger()),
+            sa.JSON,
             nullable=True,
-            comment="Event IDs that support this edge (evidence)",
+            comment="Event IDs supporting this edge (evidence)",
         ),
         sa.Column(
             "timestamps",
-            postgresql.ARRAY(sa.DateTime(timezone=True)),
+            sa.JSON,
             nullable=True,
-            comment="Timestamps of supporting events (for time ordering)",
+            comment="Timestamps of supporting events (ISO 8601 strings)",
         ),
         sa.Column(
             "weight",
@@ -148,36 +145,24 @@ def upgrade() -> None:
             ["case_id"],
             ["cases.id"],
             ondelete="CASCADE",
-            name="fk_graph_edges_case_id",
         ),
         sa.ForeignKeyConstraint(
             ["source_node_id"],
             ["graph_nodes.id"],
             ondelete="CASCADE",
-            name="fk_graph_edges_source_node_id",
         ),
         sa.ForeignKeyConstraint(
             ["target_node_id"],
             ["graph_nodes.id"],
             ondelete="CASCADE",
-            name="fk_graph_edges_target_node_id",
         ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_graph_edges_case_id", "graph_edges", ["case_id"])
-    op.create_index("ix_graph_edges_source_node_id", "graph_edges", ["source_node_id"])
-    op.create_index("ix_graph_edges_target_node_id", "graph_edges", ["target_node_id"])
-    op.create_index("ix_graph_edges_edge_type", "graph_edges", ["edge_type"])
+    op.create_index("ix_graph_edges_source", "graph_edges", ["source_node_id"])
+    op.create_index("ix_graph_edges_target", "graph_edges", ["target_node_id"])
 
 
 def downgrade() -> None:
-    op.drop_index("ix_graph_edges_edge_type", table_name="graph_edges")
-    op.drop_index("ix_graph_edges_target_node_id", table_name="graph_edges")
-    op.drop_index("ix_graph_edges_source_node_id", table_name="graph_edges")
-    op.drop_index("ix_graph_edges_case_id", table_name="graph_edges")
     op.drop_table("graph_edges")
-
-    op.drop_index("ix_graph_nodes_name", table_name="graph_nodes")
-    op.drop_index("ix_graph_nodes_node_type", table_name="graph_nodes")
-    op.drop_index("ix_graph_nodes_case_id", table_name="graph_nodes")
     op.drop_table("graph_nodes")

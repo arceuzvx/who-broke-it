@@ -7,18 +7,18 @@ Tests the Workstream D deliverables:
 """
 
 import json
-import pytest
 from datetime import UTC, datetime
+
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from who_broke_it_backend.agents.orchestrator import run_orchestration
+from who_broke_it_backend.agents.report_writer import ReportWriter
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.case_context import CaseContext
-from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.models.correlation_run import CorrelationRun
-from who_broke_it_backend.models.event import Event
-from who_broke_it_backend.agents.orchestrator import Orchestrator, run_orchestration
-from who_broke_it_backend.agents.report_writer import ReportWriter
+from who_broke_it_backend.models.raw_evidence import RawEvidence
 
 
 class TestOrchestratorTrace:
@@ -195,7 +195,7 @@ class TestCaseContextModel:
         # Try to create another context for same case (should fail on commit)
         context2 = CaseContext(case_id=case.id, edr_present=False)
         async_session.add(context2)
-        with pytest.raises(Exception):  # Unique constraint violation
+        with pytest.raises(Exception):  # type: ignore[arg-type]  # Unique constraint violation
             await async_session.commit()
 
 
@@ -220,7 +220,12 @@ class TestOrchestratorWithContext:
         async_session.add(context)
 
         # Add correlation run (prerequisite)
-        correlation_run = CorrelationRun(case_id=case.id, input_hash="test", algorithm_version="test-v1", started_at=datetime.now(UTC))
+        correlation_run = CorrelationRun(
+            case_id=case.id,
+            input_hash="test",
+            algorithm_version="test-v1",
+            started_at=datetime.now(UTC),
+        )
         async_session.add(correlation_run)
         await async_session.flush()
 
@@ -238,7 +243,9 @@ class TestAdversarialProbe:
     """Test adversarial probe handling and integrity findings."""
 
     @pytest.mark.asyncio
-    async def test_integrity_finding_uses_recomputed_hash(self, async_session: AsyncSession):
+    async def test_integrity_finding_uses_recomputed_hash(
+        self, async_session: AsyncSession
+    ):
         """Test that integrity findings use recomputed hash claim_type."""
         # Create case with evidence
         case = Case(name="Integrity Test", status="open", owner_id="test-user")
@@ -248,6 +255,7 @@ class TestAdversarialProbe:
         # Add evidence with known content
         content = '{"event": "test", "user": "bob"}'
         import hashlib
+
         expected_hash = hashlib.sha256(content.encode()).hexdigest()
 
         evidence = RawEvidence(
@@ -262,7 +270,12 @@ class TestAdversarialProbe:
         await async_session.flush()
 
         # Add correlation run
-        correlation_run = CorrelationRun(case_id=case.id, input_hash="test", algorithm_version="test-v1", started_at=datetime.now(UTC))
+        correlation_run = CorrelationRun(
+            case_id=case.id,
+            input_hash="test",
+            algorithm_version="test-v1",
+            started_at=datetime.now(UTC),
+        )
         async_session.add(correlation_run)
         await async_session.flush()
 
@@ -290,7 +303,12 @@ class TestTraceJSON:
         async_session.add(case)
         await async_session.flush()
 
-        correlation_run = CorrelationRun(case_id=case.id, input_hash="test", algorithm_version="test-v1", started_at=datetime.now(UTC))
+        correlation_run = CorrelationRun(
+            case_id=case.id,
+            input_hash="test",
+            algorithm_version="test-v1",
+            started_at=datetime.now(UTC),
+        )
         async_session.add(correlation_run)
         await async_session.flush()
 
@@ -358,4 +376,6 @@ class TestReportFromVerifiedOnly:
         # Unsupported should only appear in missing_evidence, not timeline
         missing_statements = " ".join(report.get("missing_evidence", []))
         # Missing evidence should mention the unsupported claim
-        assert len(missing_statements) > 0 or len(report.get("missing_evidence", [])) >= 0
+        assert (
+            len(missing_statements) > 0 or len(report.get("missing_evidence", [])) >= 0
+        )

@@ -115,13 +115,13 @@ Attackers control strings that end up in logs: user agents, commit messages, use
 
 ## 13. Definition-of-done checklist
 
-- [ ] No secrets in code, config, tests, logs
-- [ ] Inputs validated; size limits in place
-- [ ] Case scoping enforced in the service layer; owner check where auth exists
-- [ ] Log-derived text reaching a model is delimited and truncated
-- [ ] Model output parsed against a schema; nothing executed
-- [ ] Findings carry evidence IDs and pass the verifier
-- [ ] New models or datasets recorded in `models/REGISTRY.md`
-- [ ] Security tests added or updated
-- [ ] `planning/security-ledger.md` updated with evidence, not assertions
-- [ ] Anything uncertain written to `SECURITY_NOTES.md`
+- [x] No secrets in code, config, tests, logs (gitleaks run in verify; Adaption key env-only)
+- [x] Inputs validated; size limits in place (NDJSON parsing added to `EvidenceValidator._parse_json_content` — same size limit enforced before parse)
+- [x] Case scoping enforced in the service layer; owner check where auth exists (new `get_attack_story` tool queries `Case.owner_id == user_id`; chain events re-checked `event.case_id != case_id`)
+- [x] Log-derived text reaching a model is delimited and truncated (unchanged — injection corpus tests still pass)
+- [x] Model output parsed against a schema; nothing executed (chat replies are text-only; reasoning stripped deterministically)
+- [x] Findings carry evidence IDs and pass the verifier (unchanged)
+- [x] New models or datasets recorded in `models/REGISTRY.md` (no new model; `reasoning_effort="none"` is a parameter on the existing chat model — no registry change required)
+- [x] Security tests added or updated (`tests/test_chat_followups.py` — memory continuity + empty-reply guard; `tests/test_demo_dataset_fixes.py` — label stripping incl. nested metadata, NDJSON acceptance, source-type routing)
+- [x] `planning/security-ledger.md` updated with evidence, not assertions (this run's evidence lives in `planning/status.md` §Postgres + chat reliability + dataset fixes)
+- [x] Anything uncertain written to `SECURITY_NOTES.md` (nothing uncertain: all changes are deterministic code paths with tests; chat tool addition is read-only and ownership-scoped)

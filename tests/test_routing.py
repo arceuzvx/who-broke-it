@@ -1,6 +1,5 @@
 """Tests for event routing service."""
 
-
 from who_broke_it_backend.services.routing import (
     AGENT_ATTACK_PATH,
     AGENT_BEHAVIOURAL,

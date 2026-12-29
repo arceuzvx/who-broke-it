@@ -35,6 +35,15 @@ class EvidenceValidator:
         "config",
         "network_capture",
         "memory_dump",
+        # Domain-specific source types with dedicated normalizers
+        # (services/evidence/normalizers.py). Keeping them in the allowlist
+        # lets uploads declare their real type instead of masquerading as
+        # generic_json, so normalisation uses the source-aware normalizer.
+        "email_gateway",
+        "endpoint_edr",
+        "firewall",
+        "ids_suricata",
+        "auth_ad",
     }
 
     @classmethod
@@ -98,16 +107,30 @@ class EvidenceValidator:
         """
         Parse JSON content safely.
 
+        Accepts a single JSON document or newline-delimited JSON (NDJSON —
+        one JSON object per line, a common log-export format, e.g. Suricata
+        EVE). NDJSON input is wrapped as a record list so downstream
+        normalisation sees an ordinary array of records.
+
         Args:
-            content: JSON string to parse
+            content: JSON or NDJSON string to parse
 
         Returns:
-            Parsed JSON data
+            Parsed JSON data (object, array, or NDJSON wrapper object)
 
         Raises:
-            json.JSONDecodeError: If JSON is invalid
+            json.JSONDecodeError: If content is neither JSON nor NDJSON
         """
-        return json.loads(content)
+        try:
+            return json.loads(content)
+        except json.JSONDecodeError:
+            lines = [line for line in content.splitlines() if line.strip()]
+            if len(lines) <= 1:
+                raise  # re-raise the single-document error verbatim
+            records = []
+            for line in lines:
+                records.append(json.loads(line))  # raises with line context
+            return {"events": records}
 
     @classmethod
     def detect_format(cls, content: str) -> str | None:

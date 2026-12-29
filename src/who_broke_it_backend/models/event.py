@@ -37,9 +37,9 @@ class SourceCategory:
     UNKNOWN = "unknown"
 
     # Set of all valid categories for validation
-    VALID_CATEGORIES = frozenset({
-        EMAIL, ENDPOINT, FIREWALL, IDS, AUTH, CLOUD, APPLICATION, UNKNOWN
-    })
+    VALID_CATEGORIES = frozenset(
+        {EMAIL, ENDPOINT, FIREWALL, IDS, AUTH, CLOUD, APPLICATION, UNKNOWN}
+    )
 
 
 class Event(Base):

@@ -10,7 +10,7 @@ environment.
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from who_broke_it_backend.database.connection import Base
@@ -35,7 +35,7 @@ class CaseContext(Base):
         index=True,
         unique=True,  # One context per case
     )
-    
+
     # Infrastructure context fields (collected via chat)
     critical_assets: Mapped[str | None] = mapped_column(
         Text,
@@ -65,14 +65,14 @@ class CaseContext(Base):
         nullable=True,
         comment="Backup schedule and retention policy",
     )
-    
+
     # Additional free-form context
     additional_context: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
         comment="Any other infrastructure context the user provided",
     )
-    
+
     # Metadata
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

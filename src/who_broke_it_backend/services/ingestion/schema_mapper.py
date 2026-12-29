@@ -612,7 +612,15 @@ def apply_mapping(mapping: dict[str, Any], parsed_root: Any) -> list[dict[str, A
             + ", ".join(missing_required)
         )
 
-    records = extract_records(parsed_root)
+    # Navigate to the records array using the mapping's records_path
+    records_path = mapping.get("records_path", "")
+    if records_path:
+        records_array = _resolve_path(parsed_root, records_path)
+        if records_array is _SENTINEL or records_array is None:
+            raise ValueError(f"records_path '{records_path}' not found in data")
+        records = extract_records(records_array)
+    else:
+        records = extract_records(parsed_root)
 
     timestamp_field = mapping.get("timestamp_field")
     timestamp_format = mapping.get("timestamp_format", "iso8601")
@@ -665,13 +673,44 @@ def apply_mapping(mapping: dict[str, Any], parsed_root: Any) -> list[dict[str, A
             "timestamp": parsed_ts,
             "event_type": event_type,
             "summary": summary,
-            "structured_data": record,
+            "structured_data": sanitise_record(record),
             "confidence": constants.get("confidence"),
             "entities": entities,
         }
         events.append(event)
 
     return events
+
+
+# Keys stripped from normalized structured_data. Ground-truth labels baked
+# into synthetic datasets must never reach the agents: a model that can read
+# "synthetic_label": "ATTACK_PHISHING" answers without reasoning, and any
+# conclusions built on it are demo theatre, not investigation. Raw evidence
+# keeps the original bytes (immutable) — this only cleans the DERIVED view.
+_SANITISED_RECORD_KEYS: frozenset[str] = frozenset(
+    {
+        "synthetic_label",
+        "synthetic",
+        "ground_truth",
+        "is_attack",
+        "attack_label",
+    }
+)
+
+
+def sanitise_record(record: dict[str, Any]) -> dict[str, Any]:
+    """Copy a record with ground-truth label keys removed (deterministic)."""
+    cleaned = {
+        key: value for key, value in record.items() if key not in _SANITISED_RECORD_KEYS
+    }
+    metadata = cleaned.get("metadata")
+    if isinstance(metadata, dict) and _SANITISED_RECORD_KEYS & metadata.keys():
+        cleaned["metadata"] = {
+            key: value
+            for key, value in metadata.items()
+            if key not in _SANITISED_RECORD_KEYS
+        }
+    return cleaned
 
 
 class MappedNormalizer:

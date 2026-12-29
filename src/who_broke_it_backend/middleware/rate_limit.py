@@ -139,6 +139,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         Raises:
             HTTPException: If rate limit exceeded
         """
+        import os
+
+        # Disable rate limiting in test mode
+        if os.environ.get("DISABLE_RATE_LIMITING"):
+            return await call_next(request)
+
         # Check if path is exempt
         path = request.url.path
         if any(path.startswith(exempt) for exempt in self.exempt_paths):

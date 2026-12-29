@@ -96,7 +96,7 @@ def upgrade() -> None:
         "findings",
         sa.Column(
             "alternatives",
-            sa.ARRAY(sa.Text()),
+            sa.JSON,
             nullable=True,
             comment="Alternative explanations (required for inference/hypothesis)",
         ),

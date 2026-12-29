@@ -1,5 +1,7 @@
 """Model factory for Adaption Labs inference provider."""
 
+from typing import Any
+
 from google.adk.models.lite_llm import LiteLlm
 
 from who_broke_it_backend.config import settings
@@ -27,10 +29,28 @@ def get_model(role: str) -> LiteLlm:
 
     model_name = settings.adaption_model_for(role)
 
+    # Reasoning models inline their thinking into the reply text in
+    # tool-calling continuations through the ADK adapter — the chat agent
+    # then leaks internal planning straight to the user (observed live
+    # 2026-12-29). Chat must not think: its output IS the user-facing
+    # message. Analysis agents keep thinking enabled; their structured
+    # parsing discards any reasoning.
+    # LiteLlm spreads every extra kwarg into the litellm call
+    # (_additional_args). Reasoning models inline their thinking into the
+    # reply text in tool-calling continuations through the ADK adapter —
+    # the chat agent then leaks internal planning straight to the user
+    # (observed live 2026-12-29). Chat must not think: its output IS the
+    # user-facing message. Analysis agents keep thinking enabled; their
+    # structured parsing discards any reasoning.
+    extra: dict[str, Any] = {}
+    if role == "chat":
+        extra["reasoning_effort"] = "none"
+
     return LiteLlm(
         model=f"openai/{model_name}",  # LiteLLM's OpenAI-compatible adapter
         api_base=settings.adaption_base_url,
         api_key=settings.adaption_api_key,
+        **extra,
     )
 
 

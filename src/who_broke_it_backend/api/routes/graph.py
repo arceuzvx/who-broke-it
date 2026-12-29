@@ -77,6 +77,17 @@ class AttackPathResponse(BaseModel):
     techniques: list[dict]
     chain_length: int
     gap_count: int
+    # Optional LLM narration: plain-language headline per chain step, keyed
+    # by event id ("{event_id}": "headline"). Additive and backward
+    # compatible; None when the LLM pass is unavailable or fails (the
+    # deterministic summaries always stand).
+    narration: dict[str, str] | None = None
+    # Knowledge-graph view: nodes = entities (key/node_type/name), edges =
+    # actor→target with contributing event_ids, plus optional LLM hover
+    # labels (entity_descriptions keyed by entity key, actions keyed by
+    # event id). Deterministic labels stand when the LLM pass is
+    # unavailable.
+    graph: dict = Field(default_factory=dict)
 
 
 class GraphBuildResponse(BaseModel):
@@ -161,9 +172,7 @@ async def get_case_graph(
                 "target_node_id": edge.target_node_id,
                 "edge_type": edge.edge_type,
                 "event_ids": edge.event_ids,
-                "timestamps": [ts.isoformat() for ts in edge.timestamps]
-                if edge.timestamps
-                else None,
+                "timestamps": edge.timestamps if edge.timestamps else None,
                 "context": edge.context,
             }
             for edge in edges
@@ -220,6 +229,107 @@ async def build_case_graph(
         node_count=stats["node_count"],
         edge_count=stats["edge_count"],
         entity_types=stats["entity_types"],
+    )
+
+
+@router.get(
+    "/attack-path",
+    response_model=AttackPathResponse,
+    summary="Get the case's attack path",
+    description=(
+        "Reconstruct the attack path from the latest correlation run's "
+        "sequence matches (severity-aware, capped). Read-only; the same "
+        "chain selection the investigation pipeline uses, so the endpoint "
+        "and reports agree by construction."
+    ),
+)
+async def get_attack_path(
+    case_id: int,
+    db: AsyncDbSession,
+    user_identity: str = Depends(get_current_user_optional),
+):
+    """
+    Reconstruct the attack path without requiring a client-supplied chain.
+    """
+    case = await db.get(Case, case_id)
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case {case_id} not found",
+        )
+    if case.owner_id and user_identity and case.owner_id != user_identity:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {user_identity} does not own case {case_id}",
+        )
+
+    graph_service = GraphService(db)
+    chain = await graph_service.select_chain(case_id)
+    if not chain:
+        return AttackPathResponse(
+            case_id=case_id,
+            path_events=[],
+            path_nodes=[],
+            gaps=[],
+            techniques=[],
+            chain_length=0,
+            gap_count=0,
+            graph={"nodes": [], "edges": [], "entity_descriptions": {}, "actions": {}},
+        )
+
+    path_result = await graph_service.find_attack_path(case_id, chain)
+    if "error" in path_result:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=path_result["error"],
+        )
+
+    gaps = [
+        GapResponse(
+            type=gap["type"],
+            between_events=gap.get("between_events"),
+            between_nodes=gap.get("between_nodes"),
+            description=gap["description"],
+        )
+        for gap in path_result.get("gaps", [])
+    ]
+
+    # Optional LLM narration of the chain (one bounded call, validated
+    # against the chain's event ids, cached). None -> the deterministic
+    # summaries stand; the endpoint never fails because of narration.
+    narration = await graph_service.narrate_chain(path_result["path_events"])
+
+    # Knowledge-graph view: actor→action→target triplets derived
+    # deterministically, hover labels written by one bounded LLM call.
+    # None -> deterministic labels stand; the endpoint never fails.
+    from who_broke_it_backend.services.graph_service import derive_graph_triplets
+
+    # Recorded severity per event (from the sequence rules) colours the
+    # graph's edges: attack steps vs routine activity.
+    severity_by_event = await graph_service.event_severities(case_id)
+    for path_event in path_result["path_events"]:
+        path_event["severity_by_event"] = {
+            str(event_id): severity for event_id, severity in severity_by_event.items()
+        }
+
+    graph_nodes, graph_edges = derive_graph_triplets(path_result["path_events"])
+    descriptions = await graph_service.describe_graph(path_result["path_events"])
+
+    return AttackPathResponse(
+        case_id=case_id,
+        path_events=path_result["path_events"],
+        path_nodes=path_result["path_nodes"],
+        gaps=gaps,
+        techniques=path_result.get("techniques", []),
+        chain_length=path_result["chain_length"],
+        gap_count=path_result["gap_count"],
+        narration=narration,
+        graph={
+            "nodes": graph_nodes,
+            "edges": graph_edges,
+            "entity_descriptions": (descriptions or {}).get("entity_descriptions", {}),
+            "actions": (descriptions or {}).get("actions", {}),
+        },
     )
 
 

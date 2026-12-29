@@ -12,15 +12,16 @@ Deterministic, synthetic data — clearly labelled as such.
 from __future__ import annotations
 
 import hashlib
-import json
 import sys
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from who_broke_it_backend.database.session import create_async_engine, get_async_session_factory
+from who_broke_it_backend.database.session import (
+    create_async_engine,
+    get_async_session_factory,
+)
 from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.services.evidence.normalisation import (

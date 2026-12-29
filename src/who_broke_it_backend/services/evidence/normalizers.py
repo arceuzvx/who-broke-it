@@ -15,12 +15,10 @@ class BaseNormalizer(ABC):
     @abstractmethod
     def normalise_events(self, data: Any) -> list[dict[str, Any]]:
         """Normalise source data into canonical events."""
-        pass
 
     @abstractmethod
     def extract_entities(self, data: Any) -> list[dict[str, Any]]:
         """Extract entities from source data."""
-        pass
 
 
 class GenericJSONNormalizer(BaseNormalizer):
@@ -682,12 +680,46 @@ class EndpointEDRNormalizer(BaseNormalizer):
         return event_type if event_type else "unknown"
 
     def _build_summary(self, record: dict) -> str:
-        """Build human-readable summary."""
+        """Build human-readable summary.
+
+        Handles both flat and nested record shapes: the demo EDR feed nests
+        process/host data (``process.name``, ``host.hostname``), which the
+        flat-field lookups missed, degrading summaries to bare event types
+        and starving the plain-language attack narrative.
+        """
         event_type = record.get("event_type", "event")
-        process = record.get("process_name", record.get("image", ""))
-        user = record.get("user", record.get("username", ""))
-        hostname = record.get("hostname", record.get("computer", ""))
-        path = record.get("file_path", record.get("path", ""))
+        process_block = record.get("process")
+        process_block = process_block if isinstance(process_block, dict) else {}
+        host_block = record.get("host")
+        host_block = host_block if isinstance(host_block, dict) else {}
+
+        process = (
+            record.get("process_name")
+            or record.get("image")
+            or process_block.get("name")
+            or ""
+        )
+        user = (
+            record.get("user")
+            or record.get("username")
+            or process_block.get("user")
+            or ""
+        )
+        hostname = (
+            record.get("hostname")
+            or record.get("computer")
+            or host_block.get("hostname")
+            or ""
+        )
+        path = (
+            record.get("file_path")
+            or record.get("path")
+            or process_block.get("path")
+            or ""
+        )
+        cmdline = process_block.get("cmdline") or record.get("cmdline") or ""
+        network = record.get("network")
+        network = network if isinstance(network, dict) else {}
 
         summary = f"{event_type}"
         if process:
@@ -698,22 +730,40 @@ class EndpointEDRNormalizer(BaseNormalizer):
             summary += f" on {hostname}"
         if path:
             summary += f" ({path})"
+        if network.get("remote_ip"):
+            summary += f" -> {network['remote_ip']}:{network.get('remote_port', '?')}"
+        if cmdline and not path:
+            summary += f" [{str(cmdline)[:80]}]"
         return summary
 
     def _extract_endpoint_entities(self, record: dict) -> list[dict[str, Any]]:
         """Extract entities from EDR record."""
         entities = []
 
-        # User
-        user = record.get("user") or record.get("username")
+        # User (flat field or nested inside the process block)
+        user = (
+            record.get("user")
+            or record.get("username")
+            or (
+                record["process"].get("user")
+                if isinstance(record.get("process"), dict)
+                else None
+            )
+        )
         if user:
             entities.append(
                 {"entity_type": "user", "name": str(user), "relationship": "actor"}
             )
 
-        # Hostname
+        # Hostname (flat or nested host block)
         hostname = (
-            record.get("hostname") or record.get("computer") or record.get("host")
+            record.get("hostname")
+            or record.get("computer")
+            or (
+                record["host"].get("hostname")
+                if isinstance(record.get("host"), dict)
+                else None
+            )
         )
         if hostname:
             entities.append(
@@ -724,8 +774,15 @@ class EndpointEDRNormalizer(BaseNormalizer):
                 }
             )
 
-        # Process
-        process_name = record.get("process_name") or record.get("image")
+        # Process (flat or nested process block)
+        process_block = (
+            record["process"] if isinstance(record.get("process"), dict) else {}
+        )
+        process_name = (
+            record.get("process_name")
+            or record.get("image")
+            or process_block.get("name")
+        )
         if process_name:
             entities.append(
                 {
@@ -834,11 +891,10 @@ class FirewallNormalizer(BaseNormalizer):
 
         entities = []
         for record in data:
-            if not isinstance(record, dict):
-                if isinstance(record, str):
-                    record = self._parse_syslog(record)
-                    if not record:
-                        continue
+            if not isinstance(record, dict) and isinstance(record, str):
+                record = self._parse_syslog(record)
+                if not record:
+                    continue
             entities.extend(self._extract_firewall_entities(record))
         return entities
 
@@ -904,8 +960,8 @@ class FirewallNormalizer(BaseNormalizer):
     def _determine_event_type(self, record: dict) -> str:
         """Determine canonical event type from firewall record."""
         action = str(record.get("action", "")).lower()
-        event_type = str(record.get("event_type", "")).lower()
-        name = str(record.get("name", "")).lower()
+        str(record.get("event_type", "")).lower()
+        str(record.get("name", "")).lower()
 
         # Check for large transfers FIRST (before checking action)
         bytes_sent = record.get("bytes_sent", record.get("sent", 0))
@@ -1071,51 +1127,20 @@ class IDSNormalizer(BaseNormalizer):
         return datetime.now(UTC).isoformat()
 
     def _determine_event_type(self, record: dict) -> str:
-        """Determine canonical event type from IDS record."""
-        # Suricata EVE-JSON specific
-        event_type_field = record.get("event_type")
-        alert = record.get("alert", {})
-        signature = alert.get("signature", "") if isinstance(alert, dict) else ""
-        category = alert.get("category", "") if isinstance(alert, dict) else ""
-        severity = alert.get("severity", 3) if isinstance(alert, dict) else 3
+        """Determine canonical event type from IDS record.
 
-        # Check for specific attack types (order matters - specific before general)
-        sig_lower = signature.lower()
-        cat_lower = category.lower()
-
-        # Lateral movement before malware (more specific pattern)
-        if any(kw in sig_lower for kw in ["lateral", "pivot", "spread"]):
-            return "lateral_movement"
-        if any(
-            kw in sig_lower for kw in ["malware", "trojan", "ransomware", "backdoor"]
-        ):
-            return "malware_detected"
-        if any(kw in sig_lower for kw in ["exploit", "overflow", "injection", "rce"]):
+        Every Suricata record that carries an ``alert`` dict IS an IDS
+        alert; that is the canonical type. Signature/category specifics
+        (trojan-activity, ET POLICY rule-family names, severity) stay in
+        structured_data. Classifying by signature substrings misfires on
+        Emerging Threats naming conventions — "ET POLICY" is a rule-family
+        prefix, not a policy violation, which sent the demo's C2 and
+        lateral-movement alerts to ``policy_violation`` while baseline
+        alerts stayed ``ids_alert`` (observed live 2026-12-29).
+        """
+        if isinstance(record.get("alert"), dict) and record.get("alert"):
             return "ids_alert"
-        if any(kw in sig_lower for kw in ["exfil", "data transfer", "large upload"]):
-            return "large_data_transfer"
-        if any(kw in sig_lower for kw in ["policy", "violation", "unauthorized"]):
-            return "policy_violation"
-
-        # Category-based
-        if "trojan" in cat_lower or "malware" in cat_lower:
-            return "malware_detected"
-        if "policy" in cat_lower:
-            return "policy_violation"
-
-        # Default for alerts
-        if event_type_field == "alert" or alert:
-            return "ids_alert"
-
-        # Other Suricata event types
-        if event_type_field == "flow":
-            return "outbound_connection"
-        if event_type_field == "dns":
-            return "dns_query"
-        if event_type_field == "http":
-            return "outbound_connection"
-
-        return "ids_alert"
+        return "ids_alert" if record.get("event_type") == "alert" else "network_flow"
 
     def _build_summary(self, record: dict) -> str:
         """Build human-readable summary."""

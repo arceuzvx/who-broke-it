@@ -43,13 +43,23 @@ from typing import Any
 BASE_DATE = datetime(2026, 12, 25, 0, 0, 0, tzinfo=UTC)  # Christmas Day 2026
 
 # Attack timeline (relative to BASE_DATE)
-ATTACK_START = BASE_DATE + timedelta(hours=10, minutes=15)  # 10:15 AM - phishing received
-ATTACHMENT_OPEN = BASE_DATE + timedelta(hours=10, minutes=23)  # 10:23 AM - bob opens attachment
-POWERSHELL_SPAWN = BASE_DATE + timedelta(hours=10, minutes=25, seconds=30)  # 10:25:30 AM
+ATTACK_START = BASE_DATE + timedelta(
+    hours=10, minutes=15
+)  # 10:15 AM - phishing received
+ATTACHMENT_OPEN = BASE_DATE + timedelta(
+    hours=10, minutes=23
+)  # 10:23 AM - bob opens attachment
+POWERSHELL_SPAWN = BASE_DATE + timedelta(
+    hours=10, minutes=25, seconds=30
+)  # 10:25:30 AM
 C2_CONNECTION = BASE_DATE + timedelta(hours=10, minutes=24)  # 10:24 AM - outbound to C2
 SMB_LATERAL = BASE_DATE + timedelta(hours=10, minutes=35)  # 10:35 AM - SMB to DB server
-ADMIN_LOGIN = BASE_DATE + timedelta(hours=10, minutes=36)  # 10:36 AM - admin login on DB
-DATA_TRANSFER = BASE_DATE + timedelta(hours=10, minutes=45)  # 10:45 AM - large outbound transfer
+ADMIN_LOGIN = BASE_DATE + timedelta(
+    hours=10, minutes=36
+)  # 10:36 AM - admin login on DB
+DATA_TRANSFER = BASE_DATE + timedelta(
+    hours=10, minutes=45
+)  # 10:45 AM - large outbound transfer
 
 # Decoy event (legitimate admin backup - looks suspicious but benign)
 DECOY_BACKUP = BASE_DATE + timedelta(hours=14, minutes=0)  # 2:00 PM - scheduled backup
@@ -167,7 +177,7 @@ def generate_baseline_events(
         for i in range(num_regular):
             # Spread events across work hours
             hour = work_start + ((work_end - work_start) * i) // num_regular
-            minute = (hash(f"{principal}-{day_offset}-{i}") % 60)
+            minute = hash(f"{principal}-{day_offset}-{i}") % 60
             event_time = base_dt.replace(hour=hour, minute=minute)
 
             event = generate_event_for_source(
@@ -180,7 +190,7 @@ def generate_baseline_events(
         if noise_ratio > 0:
             num_noise = max(1, int(len(events) * noise_ratio / (1 - noise_ratio)))
             for j in range(num_noise):
-                noise_hour = (hash(f"{principal}-{day_offset}-noise-{j}") % 24)
+                noise_hour = hash(f"{principal}-{day_offset}-noise-{j}") % 24
                 noise_minute = hash(f"{principal}-{day_offset}-noise-{j}-m") % 60
                 noise_time = base_dt.replace(hour=noise_hour, minute=noise_minute)
 
@@ -207,7 +217,7 @@ def generate_event_for_source(
     is_decoy: bool = False,
 ) -> dict[str, Any] | None:
     """Generate an event for a specific source type."""
-    principal_data = PRINCIPALS[principal]
+    PRINCIPALS[principal]
 
     if source_type == "email":
         return generate_email_event(
@@ -311,7 +321,8 @@ def generate_email_event(
             "attachment": (
                 {
                     "filename": f"document_{hash(f'{principal}-{timestamp}') % 100}.pdf",
-                    "size_bytes": 50000 + (hash(f"{principal}-{timestamp}-size") % 500000),
+                    "size_bytes": 50000
+                    + (hash(f"{principal}-{timestamp}-size") % 500000),
                     "md5": compute_sha256(f"{principal}-{timestamp}")[:32],
                     "detected_malicious": False,
                 }
@@ -418,7 +429,7 @@ def generate_endpoint_event(
                     "ppid": 4832,  # Child of AcroRd32 - HIGHLY SUSPICIOUS
                     "name": "powershell.exe",
                     "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-                    "cmdline": 'powershell.exe -enc SQBFAFgAKABOAGUAdwAtAE8AYgBqAGUAYwB0ACAAUwB5AHMAdABlAG0ALgBOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkAKQAuAEQAbwB3AG4AbABvAGEAZABTAHQAcgBpAG4AZwAoACcAaAB0AHQAcAA6AC8ALwAxADgANQAuADIAMwA0AC4ANwAyAC4AMQA5AC8AcwB0AGEAZwBlAC4AcABzADEAJwApAA==',
+                    "cmdline": "powershell.exe -enc SQBFAFgAKABOAGUAdwAtAE8AYgBqAGUAYwB0ACAAUwB5AHMAdABlAG0ALgBOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkAKQAuAEQAbwB3AG4AbABvAGEAZABTAHQAcgBpAG4AZwAoACcAaAB0AHQAcAA6AC8ALwAxADgANQAuADIAMwA0AC4ANwAyAC4AMQA5AC8AcwB0AGEAZwBlAC4AcABzADEAJwApAA==",
                     "user": "bob",
                     "integrity_level": "medium",
                 },
@@ -496,7 +507,9 @@ def generate_endpoint_event(
             "process": {
                 "pid": 1000 + (hash(f"{principal}-{timestamp}-pid") % 60000),
                 "ppid": 4 + (hash(f"{principal}-{timestamp}-ppid") % 1000),
-                "name": processes[hash(f"{principal}-{timestamp}-proc") % len(processes)],
+                "name": processes[
+                    hash(f"{principal}-{timestamp}-proc") % len(processes)
+                ],
                 "user": principal,
                 "integrity_level": "medium",
             },
@@ -731,7 +744,9 @@ def generate_firewall_event(
                 name="Normal Network Traffic",
                 severity_label="Informational",
                 source_ip=src_ip,
-                destination_ip=dest_ips[hash(f"{principal}-{timestamp}") % len(dest_ips)],
+                destination_ip=dest_ips[
+                    hash(f"{principal}-{timestamp}") % len(dest_ips)
+                ],
                 destination_port=80 + (hash(f"{principal}-{timestamp}-port") % 65000),
                 protocol=["tcp", "udp"][hash(f"{principal}-{timestamp}-proto") % 2],
                 action="allowed",
@@ -957,8 +972,10 @@ def generate_ids_event(
                 "flow": {
                     "pkts_toserver": 10 + (hash(f"{principal}-{timestamp}-p") % 100),
                     "pkts_toclient": 20 + (hash(f"{principal}-{timestamp}-q") % 200),
-                    "bytes_toserver": 1000 + (hash(f"{principal}-{timestamp}-r") % 10000),
-                    "bytes_toclient": 5000 + (hash(f"{principal}-{timestamp}-s") % 50000),
+                    "bytes_toserver": 1000
+                    + (hash(f"{principal}-{timestamp}-r") % 10000),
+                    "bytes_toclient": 5000
+                    + (hash(f"{principal}-{timestamp}-s") % 50000),
                     "start": iso_timestamp(timestamp),
                     "end": iso_timestamp(timestamp + timedelta(seconds=30)),
                 },
@@ -987,42 +1004,41 @@ def generate_auth_event(
     """Generate Active Directory authentication event."""
     principal_data = PRINCIPALS[principal]
 
-    if is_attack and principal == "bob":
-        if timestamp >= ADMIN_LOGIN:
-            # New admin session on SRV-DB-01 (attacker using compromised creds)
-            return {
-                "event_id": generate_event_id("AUTH", 300),
-                "timestamp": iso_timestamp(timestamp),
-                "event_type": "logon_success",
-                "domain": "ACME-CORP.LOCAL",
-                "account": {
-                    "name": "bob",
-                    "type": "user",
-                    "sid": "S-1-5-21-1234567890-1234567890-1234567890-1104",
-                },
-                "logon": {
-                    "type": "network",
-                    "id": 3,
-                    "guid": "12345678-1234-1234-1234-123456789abc",
-                },
-                "source": {
-                    "ip": NETWORK["workstations"]["WS-014"],
-                    "hostname": "WS-014",
-                },
-                "target": {
-                    "hostname": "SRV-DB-01",
-                    "ip": NETWORK["servers"]["SRV-DB-01"],
-                },
-                "privileges": ["SeRemoteInteractiveLogonRight"],
-                "process": {
-                    "name": "lsass.exe",
-                    "pid": 800,
-                },
-                "metadata": {
-                    "synthetic": True,
-                    "synthetic_label": "ATTACK_ADMIN_LOGIN",
-                },
-            }
+    if is_attack and principal == "bob" and timestamp >= ADMIN_LOGIN:
+        # New admin session on SRV-DB-01 (attacker using compromised creds)
+        return {
+            "event_id": generate_event_id("AUTH", 300),
+            "timestamp": iso_timestamp(timestamp),
+            "event_type": "logon_success",
+            "domain": "ACME-CORP.LOCAL",
+            "account": {
+                "name": "bob",
+                "type": "user",
+                "sid": "S-1-5-21-1234567890-1234567890-1234567890-1104",
+            },
+            "logon": {
+                "type": "network",
+                "id": 3,
+                "guid": "12345678-1234-1234-1234-123456789abc",
+            },
+            "source": {
+                "ip": NETWORK["workstations"]["WS-014"],
+                "hostname": "WS-014",
+            },
+            "target": {
+                "hostname": "SRV-DB-01",
+                "ip": NETWORK["servers"]["SRV-DB-01"],
+            },
+            "privileges": ["SeRemoteInteractiveLogonRight"],
+            "process": {
+                "name": "lsass.exe",
+                "pid": 800,
+            },
+            "metadata": {
+                "synthetic": True,
+                "synthetic_label": "ATTACK_ADMIN_LOGIN",
+            },
+        }
 
     if is_decoy and principal == "admin-backup":
         # Legitimate admin backup login
@@ -1074,11 +1090,15 @@ def generate_auth_event(
             "domain": "ACME-CORP.LOCAL",
             "account": {
                 "name": principal,
-                "type": "service" if "svc" in principal or "admin" in principal else "user",
+                "type": "service"
+                if "svc" in principal or "admin" in principal
+                else "user",
                 "sid": f"S-1-5-21-1234567890-1234567890-1234567890-{hash(principal) % 9000 + 1000}",
             },
             "logon": {
-                "type": "network" if "svc" in principal or "admin" in principal else "interactive",
+                "type": "network"
+                if "svc" in principal or "admin" in principal
+                else "interactive",
                 "id": logon_types[hash(f"{principal}-{timestamp}") % len(logon_types)],
             },
             "source": {
@@ -1086,9 +1106,13 @@ def generate_auth_event(
                 "hostname": principal_data["normal_host"],
             },
             "target": {
-                "hostname": target_hosts[hash(f"{principal}-{timestamp}-host") % len(target_hosts)],
+                "hostname": target_hosts[
+                    hash(f"{principal}-{timestamp}-host") % len(target_hosts)
+                ],
                 "ip": NETWORK["servers"][
-                    target_hosts[hash(f"{principal}-{timestamp}-host") % len(target_hosts)]
+                    target_hosts[
+                        hash(f"{principal}-{timestamp}-host") % len(target_hosts)
+                    ]
                 ],
             },
             "privileges": [],
@@ -1122,7 +1146,7 @@ def generate_all_events() -> dict[str, list[dict[str, Any]]]:
 
     # Generate baseline for all principals (3 days before attack)
     for principal in PRINCIPALS:
-        for source_type in all_events.keys():
+        for source_type in all_events:
             baseline = generate_baseline_events(principal, source_type, days=3)
             all_events[source_type].extend(baseline)
 
@@ -1231,7 +1255,9 @@ def generate_ground_truth(events: dict[str, list[dict[str, Any]]]) -> dict[str, 
     for evt in events["ids"]:
         label = evt.get("metadata", {}).get("synthetic_label", "")
         if label in ["C2_ALERT", "SMB_LATERAL_ALERT"]:
-            evt_id = evt.get("event_id") or str(evt.get("alert", {}).get("signature_id", ""))
+            evt_id = evt.get("event_id") or str(
+                evt.get("alert", {}).get("signature_id", "")
+            )
             if evt_id:
                 attack_event_ids_set.add(evt_id)
             if label == "C2_ALERT":
@@ -1248,9 +1274,9 @@ def generate_ground_truth(events: dict[str, list[dict[str, Any]]]) -> dict[str, 
             attack_techniques_set.add("T1078")  # Valid Accounts
 
     # Convert to lists
-    attack_event_ids = sorted(list(attack_event_ids_set))
+    attack_event_ids = sorted(attack_event_ids_set)
     attack_entities = [{"type": t, "value": v} for t, v in sorted(attack_entities_set)]
-    attack_techniques = sorted(list(attack_techniques_set))
+    attack_techniques = sorted(attack_techniques_set)
 
     # Decoy event IDs (deduplicated, filter empty strings)
     decoy_event_ids_set: set[str] = set()
@@ -1265,7 +1291,7 @@ def generate_ground_truth(events: dict[str, list[dict[str, Any]]]) -> dict[str, 
     for evt in events["auth"]:
         if evt.get("metadata", {}).get("synthetic_label") == "DECOY_BACKUP_LOGIN":
             decoy_event_ids_set.add(evt["event_id"])
-    decoy_event_ids = sorted(list(decoy_event_ids_set))
+    decoy_event_ids = sorted(decoy_event_ids_set)
 
     # Calculate noise ratio
     total_events = sum(len(events[source]) for source in events)
@@ -1368,7 +1394,9 @@ def generate_ground_truth(events: dict[str, list[dict[str, Any]]]) -> dict[str, 
     }
 
 
-def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: dict[str, Any]) -> None:
+def write_output_files(
+    events: dict[str, list[dict[str, Any]]], ground_truth: dict[str, Any]
+) -> None:
     """Write all output files."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -1381,7 +1409,9 @@ def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: di
     }
     email_content = json.dumps(email_data, indent=2)
     (OUTPUT_DIR / "email_gateway.json").write_text(email_content)
-    print(f"  email_gateway.json: {len(events['email'])} events, {compute_sha256(email_content)[:16]}...")
+    print(
+        f"  email_gateway.json: {len(events['email'])} events, {compute_sha256(email_content)[:16]}..."
+    )
 
     # Endpoint/EDR (JSON)
     endpoint_data = {
@@ -1392,7 +1422,9 @@ def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: di
     }
     endpoint_content = json.dumps(endpoint_data, indent=2)
     (OUTPUT_DIR / "endpoint_edr.json").write_text(endpoint_content)
-    print(f"  endpoint_edr.json: {len(events['endpoint'])} events, {compute_sha256(endpoint_content)[:16]}...")
+    print(
+        f"  endpoint_edr.json: {len(events['endpoint'])} events, {compute_sha256(endpoint_content)[:16]}..."
+    )
 
     # Firewall (CEF syslog format)
     firewall_lines = []
@@ -1400,7 +1432,9 @@ def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: di
         firewall_lines.append(evt["raw"])
     firewall_content = "\n".join(firewall_lines) + "\n"
     (OUTPUT_DIR / "firewall.syslog").write_text(firewall_content)
-    print(f"  firewall.syslog: {len(events['firewall'])} events, {compute_sha256(firewall_content)[:16]}...")
+    print(
+        f"  firewall.syslog: {len(events['firewall'])} events, {compute_sha256(firewall_content)[:16]}..."
+    )
 
     # IDS/Suricata (EVE JSON - one JSON object per line)
     ids_lines = []
@@ -1408,7 +1442,9 @@ def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: di
         ids_lines.append(json.dumps(evt))
     ids_content = "\n".join(ids_lines) + "\n"
     (OUTPUT_DIR / "ids_suricata.json").write_text(ids_content)
-    print(f"  ids_suricata.json: {len(events['ids'])} events, {compute_sha256(ids_content)[:16]}...")
+    print(
+        f"  ids_suricata.json: {len(events['ids'])} events, {compute_sha256(ids_content)[:16]}..."
+    )
 
     # Auth/AD (JSON)
     auth_data = {
@@ -1419,7 +1455,9 @@ def write_output_files(events: dict[str, list[dict[str, Any]]], ground_truth: di
     }
     auth_content = json.dumps(auth_data, indent=2)
     (OUTPUT_DIR / "auth_ad.json").write_text(auth_content)
-    print(f"  auth_ad.json: {len(events['auth'])} events, {compute_sha256(auth_content)[:16]}...")
+    print(
+        f"  auth_ad.json: {len(events['auth'])} events, {compute_sha256(auth_content)[:16]}..."
+    )
 
     # Ground truth
     gt_content = json.dumps(ground_truth, indent=2)

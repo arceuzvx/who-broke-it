@@ -74,6 +74,7 @@ training/models/*.safetensors
 # train/hold-out split auditable. Its generated .jsonl stays untracked.
 # =============================================================================
 who_broke_it.db
+*.db
 *.tgz
 training/pipeline_state.json
 training/datasets/*.jsonl

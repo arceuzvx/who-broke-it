@@ -95,18 +95,35 @@ async def get_correlations(
             detail=f"Case {case_id} not found",
         )
 
-    # Get correlation runs
+    # Get correlation runs. Results are eager-loaded: accessing a lazy
+    # relationship on an AsyncSession raises MissingGreenlet (SQLite's
+    # forgiving sync path masked this; Postgres exposed it).
+    from sqlalchemy import select as _select
+    from sqlalchemy.orm import selectinload
+
     if run_id:
-        run_query = await db.get(CorrelationRun, run_id)
-        if not run_query or run_query.case_id != case_id:
+        run_result = await db.execute(
+            _select(CorrelationRun)
+            .where(CorrelationRun.id == run_id, CorrelationRun.case_id == case_id)
+            .options(selectinload(CorrelationRun.results))
+        )
+        run_query = run_result.scalars().first()
+        if not run_query:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Correlation run {run_id} not found for case {case_id}",
             )
         runs = [run_query]
     else:
-        engine = CorrelationEngine(db)
-        runs = await engine.get_correlation_history(case_id)
+        runs_result = await db.execute(
+            _select(CorrelationRun)
+            .where(CorrelationRun.case_id == case_id)
+            .order_by(CorrelationRun.created_at.desc())
+            .limit(1)
+            .options(selectinload(CorrelationRun.results))
+        )
+        latest = runs_result.scalars().first()
+        runs = [latest] if latest else []
 
     if not runs:
         return []

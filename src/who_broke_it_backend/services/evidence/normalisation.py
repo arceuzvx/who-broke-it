@@ -14,8 +14,8 @@ from who_broke_it_backend.models.raw_evidence import RawEvidence
 from who_broke_it_backend.models.schema_mapping import SchemaMapping
 from who_broke_it_backend.services.evidence.event_taxonomy import canonicalise_event
 from who_broke_it_backend.services.evidence.normalizers import (
-    AWSNormalizer,
     AuthADNormalizer,
+    AWSNormalizer,
     EmailGatewayNormalizer,
     EndpointEDRNormalizer,
     FirewallNormalizer,
@@ -26,6 +26,7 @@ from who_broke_it_backend.services.evidence.normalizers import (
 from who_broke_it_backend.services.ingestion.schema_mapper import (
     MappedNormalizer,
     extract_records,
+    sanitise_record,
 )
 from who_broke_it_backend.services.ingestion.schema_mapper import (
     fingerprint as compute_schema_fingerprint,
@@ -33,6 +34,23 @@ from who_broke_it_backend.services.ingestion.schema_mapper import (
 from who_broke_it_backend.services.ingestion.schema_mapper import (
     propose_mapping as propose_schema_mapping,
 )
+
+
+def _parse_evidence_json(content: str) -> Any:
+    """Parse evidence content as JSON or newline-delimited JSON (NDJSON).
+
+    Mirrors ``EvidenceValidator._parse_json_content``: a single JSON
+    document parses normally; NDJSON (one object per line, e.g. Suricata
+    EVE exports) is wrapped as ``{"events": [...]}`` so normalisers see an
+    ordinary record array. Deterministic — no content interpretation.
+    """
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        lines = [line for line in content.splitlines() if line.strip()]
+        if len(lines) <= 1:
+            raise  # re-raise the single-document error verbatim
+        return {"events": [json.loads(line) for line in lines]}
 
 
 class NormalisationStatus:
@@ -134,12 +152,21 @@ class EvidenceNormalisationService:
         detected_format = self._detect_format(content)
         normalizer_override = None
 
+        # The DECLARED source type is authoritative when a dedicated
+        # normalizer exists (email_gateway, endpoint_edr, firewall, ids,
+        # auth_ad): content sniffing falls back to generic_json for
+        # non-JSON logs, which then fails JSON parsing. ids_suricata is
+        # an alias for the ids normalizer.
+        source_normalizer = self._normalizer_for_source_type(
+            getattr(evidence, "source_type", None)
+        )
+
         # Unknown schema? Consult the schema-mapper layer: reuse an approved
         # mapping if one exists, otherwise propose one (LLM) and ask for
         # approval. Known formats (cloudtrail/github/generic) never hit the LLM.
-        if detected_format == "generic_json":
+        if detected_format == "generic_json" and source_normalizer is None:
             try:
-                parsed_probe = json.loads(content)
+                parsed_probe = _parse_evidence_json(content)
             except json.JSONDecodeError:
                 parsed_probe = None
             if parsed_probe is not None and extract_records(parsed_probe):
@@ -148,19 +175,44 @@ class EvidenceNormalisationService:
                     return resolution
                 normalizer_override = resolution
 
-        # Get appropriate normalizer
-        normalizer = normalizer_override or self.normalizers.get(
-            detected_format, self.normalizers["generic_json"]
+        # Get appropriate normalizer: mapped (schema-mapper) override first,
+        # then the declared source type's normalizer, then content sniffing.
+        normalizer = (
+            normalizer_override
+            or source_normalizer
+            or self.normalizers.get(detected_format, self.normalizers["generic_json"])
         )
 
-        # Parse content
+        # Parse content (JSON document or newline-delimited JSON — see
+        # validation._parse_json_content; both paths must agree or an
+        # upload that passed validation fails at normalisation).
         try:
-            parsed_data = json.loads(content)
+            parsed_data = _parse_evidence_json(content)
         except json.JSONDecodeError as e:
-            raise NormalisationError(
-                f"Invalid JSON in evidence: {e!s}",
-                evidence_id=evidence.id,
-            ) from e
+            # Non-JSON log formats (CEF/key=value syslog) are handled by
+            # their source normalizer as line records — the firewall
+            # normalizer parses each line itself. Everything else is a
+            # genuine parse failure.
+            if isinstance(normalizer, FirewallNormalizer):
+                parsed_data = [line for line in content.splitlines() if line.strip()]
+            else:
+                raise NormalisationError(
+                    f"Invalid JSON in evidence: {e!s}",
+                    evidence_id=evidence.id,
+                ) from e
+
+        # Source normalizers operate on RECORD LISTS. A wrapper document
+        # ({"events": [...]}) is one dict to them — it produced a single
+        # bogus event (observed live 2026-12-29). Unwrap deterministically;
+        # objects without a record array pass through unchanged. The
+        # schema-mapped normalizer is excluded: validate_mapping checks
+        # records_path against the ORIGINAL document shape.
+        if isinstance(parsed_data, dict) and not isinstance(
+            normalizer, MappedNormalizer
+        ):
+            records = extract_records(parsed_data)
+            if records:
+                parsed_data = records
 
         # Normalise to events
         try:
@@ -175,6 +227,16 @@ class EvidenceNormalisationService:
         # vocabulary the correlation rules match against; the raw type is
         # preserved in structured_data["raw_event_type"]. Deterministic.
         events_data = [canonicalise_event(event) for event in events_data]
+
+        # Ground-truth label stripping at the single pipeline choke point:
+        # EVERY normalizer (source-specific or mapped) embeds the raw record
+        # in structured_data, so sanitising only inside apply_mapping missed
+        # them (observed live 2026-12-29: 653 events carried labels). Raw
+        # evidence stays immutable; only the derived view is cleaned.
+        for event_data in events_data:
+            record = event_data.get("structured_data")
+            if isinstance(record, dict):
+                event_data["structured_data"] = sanitise_record(record)
 
         # Create events and entities
         event_ids = []
@@ -299,6 +361,17 @@ class EvidenceNormalisationService:
                 "POST /schema-mappings/{id}/approve, then re-run normalisation."
             ),
         }
+
+    def _normalizer_for_source_type(self, source_type: str | None):
+        """Map a declared source type to its dedicated normalizer, if any.
+
+        Deterministic: the source_type recorded at ingestion selects the
+        normalizer; content sniffing is only the fallback.
+        """
+        if not source_type:
+            return None
+        aliases = {"ids_suricata": "ids"}
+        return self.normalizers.get(aliases.get(source_type, source_type))
 
     def _detect_format(self, content: str) -> str:
         """Detect the format of JSON content."""
@@ -429,17 +502,28 @@ class EvidenceNormalisationService:
         """
         source_type_lower = source_type.lower() if source_type else ""
 
-        if any(kw in source_type_lower for kw in ["email", "smtp", "mimecast", "proofpoint"]):
+        if any(
+            kw in source_type_lower
+            for kw in ["email", "smtp", "mimecast", "proofpoint"]
+        ):
             return "email"
-        if any(kw in source_type_lower for kw in ["endpoint", "edr", "crowdstrike", "defender"]):
+        if any(
+            kw in source_type_lower
+            for kw in ["endpoint", "edr", "crowdstrike", "defender"]
+        ):
             return "endpoint"
-        if any(kw in source_type_lower for kw in ["firewall", "palo", "fortinet", "asa"]):
+        if any(
+            kw in source_type_lower for kw in ["firewall", "palo", "fortinet", "asa"]
+        ):
             return "firewall"
         if any(kw in source_type_lower for kw in ["ids", "ips", "suricata", "snort"]):
             return "ids"
         if any(kw in source_type_lower for kw in ["auth", "ad", "okta", "azure"]):
             return "auth"
-        if any(kw in source_type_lower for kw in ["cloud", "aws", "cloudtrail", "gcp", "azure"]):
+        if any(
+            kw in source_type_lower
+            for kw in ["cloud", "aws", "cloudtrail", "gcp", "azure"]
+        ):
             return "cloud"
         if any(kw in source_type_lower for kw in ["app", "application", "github"]):
             return "application"

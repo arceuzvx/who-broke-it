@@ -43,10 +43,14 @@ async def demo_mode_middleware(request: Request, call_next):
     client_ip = request.client.host if request.client else "unknown"
 
     # Rate limiting on investigate and chat endpoints
-    if request.url.path in (
-        "/investigate",
-        "/chat",
-    ) or "/investigate" in request.url.path:
+    if (
+        request.url.path
+        in (
+            "/investigate",
+            "/chat",
+        )
+        or "/investigate" in request.url.path
+    ):
         if not _rate_limiter.is_allowed(client_ip):
             return JSONResponse(
                 status_code=429,

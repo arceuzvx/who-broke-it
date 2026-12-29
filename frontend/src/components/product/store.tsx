@@ -45,7 +45,7 @@ export interface Message {
   citations?: string[];
 }
 
-interface Store {
+export interface Store {
   ready: boolean;
   loadError: string | null;
   profile: AuthProfile | null;
@@ -64,6 +64,8 @@ interface Store {
   comment: (key: string, text: string) => void;
   conversations: Record<string, Message[]>;
   message: (id: string, text: string) => Promise<void>;
+  /** Session-local UI note (role "system"); never sent to the backend. */
+  notify: (id: string, text: string) => void;
   workspace: string;
   setWorkspace: (value: string) => void;
   refresh: (id?: string) => Promise<void>;
@@ -217,6 +219,18 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  /**
+   * Session-local system note in the transcript (case opened, evidence
+   * uploaded, run finished…). UI state only — never posted to the backend,
+   * whose persisted history only knows user/assistant messages.
+   */
+  function notify(id: string, text: string) {
+    setConversations((prev) => ({
+      ...prev,
+      [id]: [...(prev[id] ?? []), { role: "system", text }],
+    }));
+  }
+
   async function refresh(id?: string) {
     if (id) {
       try {
@@ -275,6 +289,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
           setComments((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), text] })),
         conversations,
         message,
+        notify,
         workspace,
         setWorkspace,
         refresh,

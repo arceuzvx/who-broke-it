@@ -17,11 +17,14 @@ import {
   PanelRight,
   PanelRightClose,
   Send,
+  Skull,
   Sparkles,
   Upload,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AttackPathPanel } from "./attack-path";
+import { MarkdownLite } from "./markdown-lite";
 import { useProduct, type Message } from "./store";
 import { Status, Modal, Confirm } from "./common";
 import {
@@ -191,6 +194,12 @@ type UploadUi = {
 
 const IDLE_UPLOAD: UploadUi = { status: "idle" };
 
+/**
+ * Cases already greeted with a system line in this browser session, so the
+ * "transcript opened" note appears once per case, not on every remount.
+ */
+const greetedCases = new Set<string>();
+
 function ConnectorIcon({ name }: { name: string }) {
   const Icon = name.startsWith("AWS") ? Cloud : name.startsWith("GitHub") ? Github : CircleDot;
   const kind = name.startsWith("AWS") ? "aws" : name.startsWith("GitHub") ? "github" : "okta";
@@ -304,6 +313,7 @@ export function WorkspacePage({ id }: { id: string }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [railOpen, setRailOpen] = useState(true);
+  const [graphOpen, setGraphOpen] = useState(false);
   const [rename, setRename] = useState(false);
   const [title, setTitle] = useState("");
   const [more, setMore] = useState(false);
@@ -311,6 +321,9 @@ export function WorkspacePage({ id }: { id: string }) {
   const [selected, setSelected] = useState<InspectableEvidence | null>(null);
   const [uploadState, setUploadState] = useState<UploadUi>(IDLE_UPLOAD);
   const [syntheticState, setSyntheticState] = useState<UploadUi>(IDLE_UPLOAD);
+  // Target case for the synthetic-data generator: defaults to this case,
+  // switchable so fixtures can be pointed at any investigation.
+  const [syntheticTarget, setSyntheticTarget] = useState<string | "current">("current");
   const [findingsNote, setFindingsNote] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -366,6 +379,14 @@ export function WorkspacePage({ id }: { id: string }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length, sending, id]);
 
+  // Session-local system note: this case's transcript was opened / switched to.
+  useEffect(() => {
+    if (!item || greetedCases.has(id)) return;
+    greetedCases.add(id);
+    p.notify(id, `Case #${id} · ${item.title} — transcript opened (notes below are session-local)`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, item]);
+
   if (!item)
     return (
       <>
@@ -396,8 +417,28 @@ export function WorkspacePage({ id }: { id: string }) {
     setDraft("");
     if (composeRef.current) composeRef.current.style.height = "";
     setSending(true);
+    p.notify(id, "Investigation run started — agents are working through the evidence");
     try {
       await p.message(id, text);
+      // The reply is in; report the verifier outcome of this run, if any.
+      try {
+        const res = await getCaseFindings(id);
+        const counts = { verified: 0, unsupported: 0, contradicted: 0 };
+        for (const f of res.findings) {
+          const status = String(f.status ?? f.verdict ?? "").toLowerCase();
+          if (status === "verified") counts.verified++;
+          else if (status === "unsupported") counts.unsupported++;
+          else if (status === "contradicted") counts.contradicted++;
+        }
+        p.notify(
+          id,
+          res.findings.length
+            ? `Investigation run complete · ${res.findings.length} finding${res.findings.length === 1 ? "" : "s"} — ${counts.verified} verified · ${counts.unsupported} unsupported · ${counts.contradicted} contradicted`
+            : "Investigation run complete · no verifier findings yet",
+        );
+      } catch {
+        p.notify(id, "Investigation run complete");
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send the message");
     } finally {
@@ -406,12 +447,18 @@ export function WorkspacePage({ id }: { id: string }) {
     }
   }
 
-  async function runUpload(file: File, setState: Dispatch<SetStateAction<UploadUi>>) {
+  async function runUpload(
+    file: File,
+    setState: Dispatch<SetStateAction<UploadUi>>,
+    targetCaseId?: string,
+  ) {
     setState({ status: "busy", name: file.name });
     try {
-      const result = await p.uploadFile(id, file);
+      const result = await p.uploadFile(targetCaseId ?? id, file);
       setState({ status: "success", name: file.name, sha256: result?.sha256 });
       toast.success("Evidence uploaded and normalised");
+      const sha = result?.sha256 ? `${result.sha256.slice(0, 12)}…` : "SHA-256 unavailable";
+      p.notify(targetCaseId ?? id, `Evidence uploaded: ${file.name} · sha256 ${sha}`);
     } catch (err) {
       const messageText = err instanceof Error ? err.message : "Upload failed";
       setState({ status: "error", name: file.name, error: messageText });
@@ -422,7 +469,9 @@ export function WorkspacePage({ id }: { id: string }) {
   function generateSynthetic() {
     const json = buildSyntheticCloudTrail();
     const file = new File([json], "synthetic_cloudtrail.json", { type: "application/json" });
-    void runUpload(file, setSyntheticState);
+    // The select's "current" sentinel is UI state, not a case id — resolve it
+    // to this case before uploading.
+    void runUpload(file, setSyntheticState, syntheticTarget === "current" ? id : syntheticTarget);
   }
 
   const initials = (p.profile?.name ?? "You")
@@ -481,6 +530,22 @@ export function WorkspacePage({ id }: { id: string }) {
               </p>
             </div>
             <div className="chat-header-actions">
+              <Button
+                variant={graphOpen ? "default" : "outline"}
+                size="sm"
+                aria-pressed={graphOpen}
+                aria-label="Show attack path"
+                title="Show attack path"
+                onClick={() => {
+                  const next = !graphOpen;
+                  setGraphOpen(next);
+                  // The panel refetches correlations on mount, so opening is a refresh.
+                  if (next) p.notify(id, "Attack path panel opened — correlations refreshed");
+                }}
+              >
+                <Skull />
+                Attack path
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
@@ -550,26 +615,32 @@ export function WorkspacePage({ id }: { id: string }) {
                 </div>
               </div>
             )}
-            {messages.map((m, i) => (
-              <div className={`chat-row ${m.role}`} key={i}>
-                {m.role === "assistant" ? (
-                  <span className="chat-avatar" aria-hidden="true">
-                    <Sparkles size={13} />
-                  </span>
-                ) : null}
-                <div className={`chat-bubble ${m.role}`}>
+            {messages.map((m, i) =>
+              m.role === "system" ? (
+                <div className="chat-sysline" key={i}>
                   {m.text}
-                  {m.role === "assistant" && m.citations && m.citations.length > 0 && (
-                    <div className="chat-citations">{m.citations.map(citationChip)}</div>
-                  )}
                 </div>
-                {m.role === "user" ? (
-                  <span className="chat-avatar user" aria-hidden="true">
-                    {initials}
-                  </span>
-                ) : null}
-              </div>
-            ))}
+              ) : (
+                <div className={`chat-row ${m.role}`} key={i}>
+                  {m.role === "assistant" ? (
+                    <span className="chat-avatar" aria-hidden="true">
+                      <Sparkles size={13} />
+                    </span>
+                  ) : null}
+                  <div className={`chat-bubble ${m.role}`}>
+                    <MarkdownLite text={m.text} />
+                    {m.role === "assistant" && m.citations && m.citations.length > 0 && (
+                      <div className="chat-citations">{m.citations.map(citationChip)}</div>
+                    )}
+                  </div>
+                  {m.role === "user" ? (
+                    <span className="chat-avatar user" aria-hidden="true">
+                      {initials}
+                    </span>
+                  ) : null}
+                </div>
+              ),
+            )}
             {sending && (
               <div className="chat-row assistant">
                 <span className="chat-avatar" aria-hidden="true">
@@ -607,6 +678,42 @@ export function WorkspacePage({ id }: { id: string }) {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     void send();
+                    return;
+                  }
+                  // Discord/Slack-style formatting: Ctrl/Cmd+B, I, U wrap the
+                  // selection (or insert a placeholder) with markdown-lite
+                  // notation right where the caret is.
+                  const mod = e.ctrlKey || e.metaKey;
+                  if (mod && ["b", "i", "u"].includes(e.key.toLowerCase())) {
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    const markers: Record<string, [string, string]> = {
+                      b: ["**", "**"],
+                      i: ["*", "*"],
+                      u: ["__", "__"],
+                    };
+                    const entry = markers[e.key.toLowerCase()];
+                    if (!entry) return;
+                    const [open, close] = entry;
+                    const start = el.selectionStart ?? 0;
+                    const end = el.selectionEnd ?? 0;
+                    const selectedText = draft.slice(start, end);
+                    const inner = selectedText || "text";
+                    const nextDraft =
+                      draft.slice(0, start) +
+                      open +
+                      inner +
+                      close +
+                      draft.slice(end);
+                    setDraft(nextDraft);
+                    requestAnimationFrame(() => {
+                      el.focus();
+                      const caret = start + open.length;
+                      el.setSelectionRange(
+                        selectedText ? caret : caret,
+                        selectedText ? caret + inner.length : caret + inner.length,
+                      );
+                    });
                   }
                 }}
               />
@@ -620,13 +727,21 @@ export function WorkspacePage({ id }: { id: string }) {
               </Button>
             </div>
             <div className="chat-compose-foot">
+              <span>
+                <b>**bold**</b> · <em>*italic*</em> · <u>__underline__</u> ·{" "}
+                <s>~~strike~~</s> · <code>`code`</code> · Ctrl+B/I/U
+              </span>
               <span>Enter to send · Shift+Enter for a new line</span>
-              <span>Citations, not assumptions</span>
             </div>
           </form>
         </section>
 
-        {railOpen && (
+        {graphOpen && (
+          <aside className="chat-graph" aria-label="Attack path visualisation">
+            <AttackPathPanel caseId={id} />
+          </aside>
+        )}
+        {railOpen && !graphOpen && (
           <aside className="chat-rail" aria-label="Chat options">
             <div className="chat-rail-heading">
               <Cable size={14} />
@@ -708,6 +823,24 @@ export function WorkspacePage({ id }: { id: string }) {
                 login from a new IP, a role assumption, then reads from a sensitive S3 bucket —
                 and uploads it to this case.
               </p>
+              <label className="chat-card-field">
+                <span className="chat-card-field-label">Target case</span>
+                <select
+                  className="chat-card-select"
+                  value={syntheticTarget}
+                  onChange={(e) => setSyntheticTarget(e.target.value)}
+                  aria-label="Target case for synthetic test data"
+                >
+                  <option value="current">This case (#{id})</option>
+                  {p.investigations
+                    .filter((i) => i.id !== id)
+                    .map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.title} (#{i.id})
+                      </option>
+                    ))}
+                </select>
+              </label>
               <Button size="sm" onClick={generateSynthetic} disabled={syntheticState.status === "busy"}>
                 {syntheticState.status === "busy" ? "Generating…" : "Generate synthetic test data"}
               </Button>

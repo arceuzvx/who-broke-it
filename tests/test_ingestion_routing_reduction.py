@@ -181,10 +181,13 @@ class TestBreachCaseSourceFormats:
         events = normalizer.normalise_events(data)
 
         assert len(events) == 2
-        # First event is a generic IDS alert
+        # All Suricata alerts canonicalise to ids_alert (D-03: signature
+        # substrings misclassified ET rule-family names); the differing
+        # semantics live in structured_data and the summary.
         assert events[0]["event_type"] == "ids_alert"
-        # Second event has "Lateral Movement" and "C2" in signature - should be detected as lateral_movement
-        assert events[1]["event_type"] == "lateral_movement"
+        assert events[1]["event_type"] == "ids_alert"
+        assert "SMB2" in events[0]["structured_data"]["alert"]["signature"]
+        assert "Lateral Movement" in events[1]["structured_data"]["alert"]["signature"]
         assert all(e["source_category"] == "ids" for e in events)
 
     def test_auth_ad_format(self):

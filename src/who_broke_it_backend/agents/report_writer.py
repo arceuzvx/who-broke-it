@@ -38,7 +38,10 @@ class ReportWriter:
 
     def _wire_llm_runner(self) -> None:
         """Attach LLM runner when inference is configured."""
-        from who_broke_it_backend.agents.llm_support import AdaptionLlmRunner, llm_enabled
+        from who_broke_it_backend.agents.llm_support import (
+            AdaptionLlmRunner,
+            llm_enabled,
+        )
         from who_broke_it_backend.config import settings
 
         if not llm_enabled():
@@ -165,8 +168,12 @@ class ReportWriter:
                     "executive_summary": "No verified findings to report.",
                     "impact_assessment": "No verified impact.",
                     "verified_timeline": [],
-                    "next_steps": ["Review unsupported findings for further investigation."],
-                    "missing_evidence": [f.get("statement", "") for f in unsupported_findings],
+                    "next_steps": [
+                        "Review unsupported findings for further investigation."
+                    ],
+                    "missing_evidence": [
+                        f.get("statement", "") for f in unsupported_findings
+                    ],
                     "confidence": 0.0,
                     "llm_generated": False,
                 },
@@ -175,10 +182,12 @@ class ReportWriter:
         # Build timeline from verified findings
         timeline = []
         for f in verified_findings:
-            timeline.append({
-                "statement": f.get("statement", ""),
-                "evidence_ids": f.get("evidence_ids", []),
-            })
+            timeline.append(
+                {
+                    "statement": f.get("statement", ""),
+                    "evidence_ids": f.get("evidence_ids", []),
+                }
+            )
 
         # Next steps from claim types
         next_steps = []
@@ -203,7 +212,9 @@ class ReportWriter:
             "agent": "report_writer",
             "status": "completed",
             "report": {
-                "executive_summary": "; ".join(summary_parts) if summary_parts else "Investigation completed.",
+                "executive_summary": "; ".join(summary_parts)
+                if summary_parts
+                else "Investigation completed.",
                 "impact_assessment": f"Based on {len(verified_findings)} verified findings.",
                 "verified_timeline": timeline,
                 "next_steps": next_steps,

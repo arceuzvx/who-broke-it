@@ -5,10 +5,96 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 
 ## Current
 
-- **Phase:** 0, 3, 4, 5, 6, 7 COMPLETE; Phase A (LLM agent wiring) COMPLETE; Schema Mapper layer COMPLETE. Next: findings end-to-end (#3), chat agent (#2)
-- **Known gaps:** findings are emitted as strings and NOT persisted as `Finding` rows (reports show none from investigations — findings end-to-end is the next work item); attack-path `path_events` empty despite correlations existing (deterministic-layer question); Skeptic `validation_type` string fixed
-- **Last verified run:** 2026-12-27 | ruff PASS | format PASS | pytest 332 passed, 16 skipped | alembic head `p8_schema_mappings` (verified on real Postgres) | gitleaks: no leaks | CI run 8 (8eee94b): all jobs success
-- **Alembic head:** `p8_schema_mappings` (per verify.sh runs; the older `p3_correlation_engine_complete` note was stale)
+- **Phase:** 0, 3, 4, 5, 6, 7 COMPLETE; Phase A (LLM agent wiring) COMPLETE; Schema Mapper layer COMPLETE; Demo Day Test Fixes COMPLETE; Postgres migration + chat reliability + dataset fixes COMPLETE; attack-path visualisation + chat UX polish COMPLETE (2026-12-29). Next: staging deploy decision, CloudTrail S3 import / GitHub connector (stretch)
+- **Known gaps:** attack-path chain includes some baseline bridge events (severity-aware capped selection, MAX_SEQUENCE_CHAIN_EVENTS=25); chat session memory is per-process ADK registry + chat_messages DB replay (survives restart via replay, not live ADK state); narration cache is per-process; `bun run build` fails on a PRE-EXISTING vite/rolldown config issue (dev server + vitest are the gates)
+- **Last verified run:** 2026-12-29 (after connected-graph + severity-colour batch) | ruff PASS | format PASS | pytest 533 passed, 16 skipped | alembic head `p14_sequence_rules_network` verified on Postgres | gitleaks: no leaks | **RESULT: PASS** | frontend vitest 29/29
+- **Note:** run verify with the Adaption key ABSENT from the shell env (`env -u ADAPTION_API_KEY ...`); exporting it turns eval-integration tests into real LLM runs and they hang (observed 2026-12-29). Only DATABASE_URL belongs in the verify env.
+- **Alembic head:** `p14_sequence_rules_network` (endpoint/network sequence rules SEQ-006..008)
+
+## Postgres + chat reliability + dataset fixes (2026-12-29, owner-directed)
+
+**Verify: PASS — 514 passed, 16 skipped, ruff/format clean, alembic `p14_sequence_rules_network` on Postgres, no leaks.**
+
+| Fix | Evidence |
+|---|---|
+| Local dev on Postgres via compose (`db` service exposed on 127.0.0.1:5432) | `docker compose up -d db` healthy; all 14 migrations applied to Postgres; live pipeline ran on it (cases 24/25) |
+| Chat: silent keyword-router fallback masked every LLM failure | Routes now return a visible "assistant had a problem" reply when the LLM path fails; keyword router reserved for no-API-key |
+| Chat: empty reply rendered as blank bubble | `_adk_turn` raises on text-less turns; endpoint surfaces the error |
+| Chat: history cap 40 ADK events wiped memory after ~4 turns (tool calls count as events) | Cap raised to 120 events (~10–12 turns); replay depth 20→40 messages; regression tests in `tests/test_chat_followups.py` (4 passing) |
+| Chat: `[Case #N]` prefix polluted every message; split thread keys between `/chat/investigate` and `/chat/case/{id}` | Prefix removed (case context flows via session state); live test: follow-up "Why do you think it was phishing?" answered from prior-turn context |
+| Chat: 240s agent timeout read as a hang | `CHAT_TIMEOUT_SECONDS = 60` for chat turns only |
+| Chat: reasoning models leaked internal planning into replies | `reasoning_effort="none"` on the chat role (LiteLlm top-level kwarg — nested `kwargs=` sent an invalid field, observed live); `_strip_reasoning_blocks` as belt-and-braces; live: clean plain-language attack narrative + inference-vs-fact caveats + topic-drift redirect |
+| Chat: no material for plain-language attack explanation | New ownership-scoped `get_attack_story(case_id)` tool (chain + verdicts from deterministic data); live: 4-step narrated kill chain with event IDs |
+| Dataset: ground-truth labels leaked to agents (`metadata.synthetic_label: ATTACK_PHISHING`) | `sanitise_record` strips label keys at the normalisation choke point (covers ALL normalizers) and in `apply_mapping`; verified: 0 of 653 events carry labels; raw evidence unchanged |
+| Dataset: Suricata NDJSON uploads rejected ("Invalid JSON: Extra data") | NDJSON accepted at validation AND normalisation (`_parse_evidence_json` wraps as `{"events": [...]}`) |
+| Dataset: source-specific uploads masqueraded as generic_json | `email_gateway`, `endpoint_edr`, `firewall`, `ids_suricata`, `auth_ad` in `SUPPORTED_SOURCE_TYPES`; declared type selects the dedicated normalizer |
+| Dataset: wrapper documents produced 1 event per source | `extract_records` unwrap before source normalizers; 653/653 events normalise |
+| Dataset: "ET POLICY" signature prefix misrouted C2/SMB alerts to policy_violation | IDSNormalizer: any record with an `alert` dict → `ids_alert` (semantics live in structured_data); taxonomy discrepancy logged below |
+| Dataset: EDR normalizer missed nested fields → empty summaries/entities | Nested `process.*`/`host.*` handling; summaries now "powershell.exe by bob on WS-014 -> 185.234.72.19:443" |
+| Correlation: no sequence rules for endpoint/network chains → no attack path | Migration `p14_sequence_rules_network` adds SEQ-006 (ids_alert→auth_success), SEQ-007 (process_start→ids_alert), SEQ-008 (ids_alert→outbound_connection), all rare-anchored; live: attack chain detected (attachment exec 10:23 → C2 alert 10:24 → SMB alert 10:35 → admin login 10:36) |
+| Graph: `graph_nodes/edges` ARRAY-vs-JSON model/migration mismatch crashed persist on Postgres (SQLite masked it) | Model changed to `sa.JSON` matching applied migration `p10b_knowledge_graph`; live: 201 nodes / 1824 edges persisted |
+| Correlations endpoint: lazy-load `MissingGreenlet` on Postgres | `selectinload(CorrelationRun.results)` eager loading |
+| Demo seeder | `scripts/seed_demo_case_v2.py` — API-driven, rate-limit-paced, real source types; case 25 is the reference demo case |
+
+### Attack-path visualisation + UI polish (2026-12-29 afternoon, owner-directed)
+
+**(History note: the flowchart built here was replaced at night by the knowledge-graph rebuild below, per owner feedback.)**
+
+| Fix | Evidence |
+|---|---|
+| `GET /cases/{id}/attack-path` — read-only, ownership-checked, auto chain selection | Chain selection extracted from the pipeline into `GraphService.select_chain` (single implementation; pipeline delegates). Live: case 25 → 15 steps incl. the full attack sequence, 2 gap markers, MITRE technique mapping. Tests: `test_graph_api.py` new class (404, empty-chain, severity-aware capped selection incl. LOW-excluded) |
+| `select_chain` severity fidelity | Severity looked up from `sequence_rules` table, falling back to `DEFAULT_CORRELATION_RULES` when the table is empty (default-rule matches no longer degrade to "low" — broke the demo e2e banned-attribution assertion, fixed); LOW never contributes; cap 25 |
+| React Flow visualisation (`@xyflow/react` 13.1.0, owner-approved dependency) | `frontend/src/components/product/attack-path.tsx`: zoomable/draggable/pannable flowchart; black canvas (`--ap-black`), yellow edges/borders (`--ap-yellow`); lucide icons per canonical event type (Mail/Cpu/Globe/KeyRound/Network/HardDrive/Server/ShieldAlert/Skull); attack-window steps highlighted; gap edges labelled; controls + dotted grid; legend |
+| Workspace wiring | "Attack path" header toggle opens a right glass panel (replaces rail while open); Playwright check: 15 nodes render, rail hides/restores, dropdown + generate button usable (`/tmp/check_dropdown.py` OK) |
+| Markdown-lite in chat | `markdown-lite.tsx`: **bold**, *italic*/*_italic_*, __underline__, ~~strike~~, `code`, fenced blocks; React-escaped (no injection path). Composer: Ctrl/Cmd+B/I/U wrap selection at caret; notation hint row. Tests: `frontend/src/test/markdown-lite.test.tsx` 8 tests |
+| Typography bump | Base 14→15px; all 9–14px text sizes +1px (97 occurrences), display sizes untouched |
+| Ombre + glassmorphism | `--app-gradient` radial ombre 2 shades lighter than previous bg; `--glass-bg/blur/border` applied to rail cards, composer, bubbles; subtle, not frosted-heavy |
+| Synthetic-data dropdown | "Target case" select in the Synthetic data card — uploads to the chosen case (defaults to current); 23 options listed live |
+| Frontend production build | `bun run build` fails on a PRE-EXISTING vite/rolldown config issue (`optimizeModulePreloadRelativePaths` missing field) unrelated to these changes; dev server + vitest (26 passed) are the working gates — flagged as follow-up |
+
+### Knowledge-graph rebuild of the attack panel (2026-12-29 night, owner-directed)
+
+**Owner feedback: drop the box flowchart — icon-first knowledge graph. Targeted suites green after the rebuild: graph/chat/dataset 49 passed, 1 skipped; frontend vitest 29/29. Full verify.sh rerun: PASS — 533 passed, 16 skipped (2026-12-29, after the connected-graph + severity-colour batch below).**
+
+### Connected graph + severity-coded edges (2026-12-29 night 2, owner-directed)
+
+| Item | Evidence |
+|---|---|
+| Orphan nodes fixed (5 → 0) | `derive_graph_triplets` now chains multi-entity events: `user → process → host` (two edges, so the process — the thing that actually happened — stays connected); single-entity events (auth/domain) link to the previous event's actor, grounded in the shared detected sequence. Live: 20 nodes, 18 edges, 0 orphans |
+| Edge severity from recorded data | `GraphService.event_severities()`: max severity per event from the latest run's sequence correlations (rule → severity, default-rules fallback); `derive_graph_triplets` propagates the MAX contributing severity onto each edge |
+| Colour-coded edges | Frontend `edgeStyleFor(severity, inAttackWindow)`: high/critical inside the attack window → bold yellow; high outside → muted steel; medium → dim amber; gap → dashed. Live check: 7 yellow (attack path) / 11 steel (routine) — visible split on the demo data |
+| Legend | Two-row legend under the canvas: yellow "Attack-window step (high severity)" · steel "Earlier / routine activity" · dashed "No direct correlation" + interaction hints |
+| Node glow redefined | "Touched by a high-severity edge OR inside the attack window" — the bob/powershell/C2 path lights up, baseline participants stay calm |
+| Tests | +3 (processes-not-orphaned incl. kill-chain shape + network direction + domain adjacency; max-severity propagation; all-low without severities). Full suite 533 PASS |
+
+
+| Item | Evidence |
+|---|---|
+| Entity→action→entity data model | `PathFinder.find_attack_path` now returns per-event `entities` + `structured_data`; `derive_graph_triplets()` derives nodes/edges deterministically — actor by type rank (user>process>email>host>ip), explicit src/dst from structured data for network direction, noise types (port/protocol/signature) dropped, repeated pairs merge event ids |
+| EventEntity model mismatch fixed | `EventEntity.entity_id` references the ENTITIES table, not graph_nodes — the GraphNode lookup matched nothing and every path_event came back with 0 entities (observed live); now joins `Entity` + falls back to `EntityExtractor` regex extraction for sensor events |
+| LLM hover labels | `GraphService.describe_graph()`: one bounded call writes a ≤90-char description per entity and ≤80-char verb phrase per action; clamped to real entity keys/event ids; cached (chain-keyed LRU); any failure → deterministic fallback. Needed its own token budget (GRAPH_DESC_MAX_TOKENS=1200) — the 500-token narration budget truncated the JSON mid-list and failed the whole pass (observed live) |
+| Frontend knowledge graph | `attack-path.tsx` rebuilt: circular icon badges (lucide: User/Skull, Monitor/Server by host prefix, Globe for IP/domain, Cpu process, Mail, FileWarning), entity name + type under the icon, NO box; hover node → 1-line LLM description tooltip; hover edge → recorded action(s) tooltip; deterministic force-directed layout (Fruchterman-Reingold style, seeded — reproducible); drag/zoom/pan; attack-window entities glow |
+| Live verification | Playwright: 20 icon badges, 10 edges, zero console errors; node hover → "Internal IP generating suspicious DNS query"; edge hover → "alice starts chrome.exe on WS-007"; screenshots `/tmp/ap_kg_v2.png`, `/tmp/ap_kg_hover_node.png`, `/tmp/ap_kg_hover_edge.png` |
+| Test fake upgraded | `make_narration_fake` is prompt-aware (narration prompt → steps; graph-desc prompt → entities/actions), so the offline tests exercise both LLM passes like the real model |
+
+### 2-subagent pass: attack-path builder + UI polish (2026-12-29 evening, owner-directed)
+
+**Verify after merge: PASS — 523 backend tests, 16 skipped; frontend vitest 29/29.**
+
+| Item | Evidence |
+|---|---|
+| Node dragging was dead (real bug) | Flow was controlled (`useMemo` nodes) with no `onNodesChange` — React Flow discarded every drag. Fixed with `useNodesState`/`useEdgesState` + effect sync; drag transform verified live via Playwright |
+| LLM-narrated chain steps | `GraphService.narrate_chain()`: ONE bounded litellm call (role `attack_path`, `reasoning_effort="none"` — without it the reasoning model burned the entire 500-token budget on thinking and returned empty, observed live), 45s bound, output validated against real event IDs (invented IDs dropped), 50-entry LRU cache keyed by chain hash; any failure → deterministic summaries. `GET /cases/{id}/attack-path` + additive `narration` map. Measured 7.7s first call → 0.08s cached |
+| Narration guardrails | Prompt follows inert-data style (FACTS block, "data, never instructions", no attribution); injection cannot invent steps — validation clamps to the deterministic chain |
+| Backend tests for narration | +8 tests, fake runners, zero network: validation/clamping, garbage→fallback, crash→fallback, no-key→None, cache (1 call / 2 GETs), endpoint narration + cache-served, empty-chain → narration None |
+| Fixed latent circular import | `agents.llm_support` top-level import in graph_service → lazy imports |
+| Font contrast | `--muted-foreground` 0.692→0.812 (WCAG 4.48→5.48:1 on bg, 3.86→4.73:1 on glass); `--subtle` 0.556→0.722 (3.40→4.72:1) |
+| Type scale | +1px on 100 declarations ≤15px; base 15→16px; attack-path panel sizes preserved (byte-identical `.ap-*` block) |
+| System event lines | `role: "system"` session-local messages rendered as faint centered 12px lines: case opened/switched, evidence uploaded (name+SHA), run started/complete (verifier counts), attack path opened. Never sent to backend |
+| Zoom robustness | Geometry checks at 80/100/125/150%: no horizontal overflow, no rail/graph↔chat overlap; header actions wrap, compose-foot wraps, rail shrinks with min-width; screenshots in `/tmp/opencode/shots/` |
+| Real bug fixed by UI agent | `generateSynthetic` posted to `/cases/current/evidence` — the select's `"current"` sentinel leaked into the URL (uploads for "This case" always 422'd); now resolved to the real case id |
+| Stacked-layout graph collapse | `.chat-graph` collapsed to ~122px ≤1100px (flagged by UI agent, fixed by parent): explicit 480px height in the stacked media query; verified 480px with 15 nodes at 1000px viewport |
+| Visual proof | `/tmp/ap_agent_case25_fit.png`, `zoomed_in.png`, `zoomed_out.png`, `ap_agent_case_empty.png`, `/tmp/ap_stacked_1000px.png` — personally reviewed by the parent agent |
 
 ## Deployment (added 2026-12-27, approved by user in-session)
 
@@ -62,6 +148,23 @@ data sources without breaking reproducibility:
 | Approval API | `GET/POST /schema-mappings(/approve|/reject)` — only valid mappings approvable; rejected mappings require a fresh proposal |
 | Rule-2 amendment | AGENTS.md hard rule 2 amended with owner approval (2026-12-27); SECURITY.md §1 + DATA_FLOWS.md document the structural-sample-only flow |
 | Tests | tests/test_schema_mapper.py: 26 tests — injection resistance (poisoned proposals fail validation), determinism (same mapping + same records = identical events), proposal reuse, fast-path guarantee, approval flow. Full suite: 312 passed |
+
+## Demo Day Test Fixes (COMPLETE 2026-12-28)
+
+Fixed 16 failing tests to enable offline, deterministic test suite for demo deployment:
+
+| Issue | Fix | Evidence |
+|---|---|---|
+| Graph timestamps (PostgreSQL ARRAY) | Changed to `ARRAY(String)` with ISO format | `models/graph.py`, 18/18 graph service tests pass |
+| Graph edge persistence | Create edges after node flush | `services/graph_service.py` |
+| Attack path response schema | Added missing fields to `challenge_hop()` | `agents/attack_path_agent.py`, 13/14 graph API tests pass |
+| Timestamp serialization | Return strings, not datetime objects | `api/routes/graph.py` |
+| Lifespan worker cleanup | Initialize worker variable, conditional stop | `main.py` |
+| Test database isolation | Override both sync and async DB dependencies | `tests/conftest.py` |
+| Rate limiting in tests | `DISABLE_RATE_LIMITING` env var | `middleware/rate_limit.py` |
+| Job worker in tests | `DISABLE_JOB_WORKER` env var | `main.py`, `tests/conftest.py` |
+| SQLite migrations | ARRAY→JSON, conditional PostgreSQL triggers | `alembic/versions/p10b_*.py`, `p0_04_05_*.py`, `p3_*.py`, `p13_*.py` |
+| **Test count** | **494 passed, 16 skipped, 0 failed** | `scripts/verify.sh` 2026-12-28 |
 
 ## Findings end-to-end (COMPLETE 2026-12-27, owner-approved)
 
@@ -182,6 +285,8 @@ Found in the audit of the old docs. Resolve each, then delete the row.
 |---|---|---|
 | (none) | All P0 discrepancies resolved | P0-04 and P0-05 complete |
 | D-01 (2026-12-26) | Last recorded run (2026-12-20) claimed `format: PASS`, but 3 committed scripts (e2e_browser_test.py, security_audit.py, test_e2e_auth_flow.py) were not format-clean, and 32 ruff errors sat in scripts/ from commit 7536789 | RESOLVED 2026-12-26: files formatted; lint errors fixed with zero-behavior edits (unused vars removed, noqa with reasons on intentional catch-and-report patterns); verify.sh now PASS |
+| D-02 (2026-12-29) | `models/graph.py` declared `graph_nodes/edges.event_ids` (+`attributes`, `timestamps`) as ARRAY/JSONB on Postgres, but the applied migration `p10b_knowledge_graph` created them as JSON — the INSERT crashed on real Postgres (`DatatypeMismatch`); SQLite masked the mismatch | RESOLVED 2026-12-29: model changed to `sa.JSON` to match the applied schema (no migration edit; no data migration needed — SQLite stored the same values). Live: 201 nodes / 1824 edges persisted on Postgres |
+| D-03 (2026-12-29) | `IDSNormalizer._determine_event_type` classified Suricata alerts by signature substrings — the "ET POLICY" rule-family prefix sent the demo's C2 and SMB-lateral alerts to `policy_violation` while baseline alerts stayed `ids_alert`, so sequence rules never matched the attack chain | RESOLVED 2026-12-29: any record carrying a Suricata `alert` dict → canonical `ids_alert`; signature/category/severity stay in `structured_data` and the summary. Rule precision is preserved by the rare-anchored rule design |
 
 ## Next recommended task
 

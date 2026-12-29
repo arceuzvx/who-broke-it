@@ -214,7 +214,7 @@ def map_event_type(raw_type: str, structured_data: dict[str, Any] | None) -> str
     data = structured_data or {}
     base = _base_type(raw_type)
     raw_lower = raw_type.lower()
-    base_lower = base.lower()
+    base.lower()
 
     # Email gateway events - check for email-specific patterns first
     if any(kw in raw_lower for kw in ["email", "message", "smtp"]):

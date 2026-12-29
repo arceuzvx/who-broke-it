@@ -1,10 +1,8 @@
 """Tests for ATT&CK techniques service (Workstream C)."""
 
-import pytest
-
 from who_broke_it_backend.services.attack_techniques import (
-    AttackTechniqueService,
     MITRE_ATTACK_TECHNIQUES,
+    AttackTechniqueService,
     TechniqueMatch,
 )
 
@@ -134,7 +132,7 @@ class TestAttackTechniqueService:
 
     def test_mitre_mapping_has_required_fields(self):
         """Test that MITRE mapping has required fields."""
-        for event_type, techniques in MITRE_ATTACK_TECHNIQUES.items():
+        for techniques in MITRE_ATTACK_TECHNIQUES.values():
             for technique in techniques:
                 assert "technique_id" in technique
                 assert "name" in technique

@@ -1,5 +1,6 @@
 from who_broke_it_backend.models.agent_run import AgentRun
 from who_broke_it_backend.models.case import Case
+from who_broke_it_backend.models.case_context import CaseContext
 from who_broke_it_backend.models.chat_message import ChatMessage
 from who_broke_it_backend.models.correlation_evidence_link import (
     CorrelationEvidenceLink,
@@ -22,6 +23,7 @@ from who_broke_it_backend.models.schema_mapping import SchemaMapping
 __all__ = [
     "AgentRun",
     "Case",
+    "CaseContext",
     "ChatMessage",
     "CorrelationEvidenceLink",
     "CorrelationResult",

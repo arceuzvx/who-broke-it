@@ -15,7 +15,12 @@ class ReplayService:
     def __init__(self):
         self.replay_data: dict[str, Any] | None = None
         if settings.demo_replay:
-            replay_path = Path(__file__).parent.parent.parent / "docs" / "demo" / "recorded_run.json"
+            replay_path = (
+                Path(__file__).parent.parent.parent
+                / "docs"
+                / "demo"
+                / "recorded_run.json"
+            )
             if replay_path.exists():
                 self.replay_data = json.loads(replay_path.read_text())
             else:

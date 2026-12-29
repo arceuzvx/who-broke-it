@@ -20,7 +20,6 @@ Every stage is traced with:
 import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,12 +27,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from who_broke_it_backend.agents.attack_path_agent import AttackPathAgent
 from who_broke_it_backend.agents.behavioural_agent import BehaviouralAgent
 from who_broke_it_backend.agents.forensic_agent import ForensicAgent
-from who_broke_it_backend.agents.llm_support import run_bounded
 from who_broke_it_backend.agents.report_writer import ReportWriter
-from who_broke_it_backend.agents.schemas import AgentTask, AgentType, TaskStatus
+from who_broke_it_backend.agents.schemas import AgentTask, AgentType
 from who_broke_it_backend.agents.skeptic_agent import SkepticAgent
 from who_broke_it_backend.agents.verifier_agent import VerifierAgent
-from who_broke_it_backend.models.case import Case
 from who_broke_it_backend.models.case_context import CaseContext
 from who_broke_it_backend.models.correlation_run import CorrelationRun
 from who_broke_it_backend.models.raw_evidence import RawEvidence
@@ -205,9 +202,7 @@ class Orchestrator:
     async def _load_source_categories(self) -> list[str]:
         """Load source categories from the case's evidence."""
         result = await self.db_session.execute(
-            select(RawEvidence.source_type).where(
-                RawEvidence.case_id == self.case_id
-            )
+            select(RawEvidence.source_type).where(RawEvidence.case_id == self.case_id)
         )
         source_types = result.scalars().all()
         return list(set(source_types))
@@ -215,9 +210,9 @@ class Orchestrator:
     async def _check_correlation_exists(self) -> bool:
         """Check if correlation has been run for this case."""
         result = await self.db_session.execute(
-            select(CorrelationRun.id).where(
-                CorrelationRun.case_id == self.case_id
-            ).limit(1)
+            select(CorrelationRun.id)
+            .where(CorrelationRun.case_id == self.case_id)
+            .limit(1)
         )
         return result.scalar_one_or_none() is not None
 
@@ -275,7 +270,7 @@ class Orchestrator:
 
                 return result
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 last_error = f"Stage timed out after {self.STAGE_TIMEOUT_SECONDS}s"
                 retry_count += 1
 
@@ -390,7 +385,9 @@ class Orchestrator:
             "model_name": getattr(result, "model_name", None),
         }
 
-    async def _run_skeptic_stage(self, findings: list[str], evidence_ids: list[int]) -> dict:
+    async def _run_skeptic_stage(
+        self, findings: list[str], evidence_ids: list[int]
+    ) -> dict:
         """Run skeptic challenge stage."""
         claim_text = "; ".join(findings)[:2000] or "No findings to challenge"
 

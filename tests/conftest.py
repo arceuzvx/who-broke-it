@@ -2,13 +2,20 @@ import os
 
 import pytest
 
+# Set test DATABASE_URL before importing app (which creates async engine)
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+
+# Disable rate limiting in tests
+os.environ["DISABLE_RATE_LIMITING"] = "1"
+os.environ["DISABLE_JOB_WORKER"] = "1"
+
 # Set test auth secret before importing app (which imports auth module)
 os.environ["AUTH_SECRET_KEY"] = "test-secret-key-for-testing-only"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from who_broke_it_backend import models  # noqa: F401 - Import models
@@ -103,16 +110,46 @@ def _app_async_db_schema():
 
 
 @pytest.fixture
-async def async_client():
+async def async_client(async_session, test_engine):
     """Create an async test client with database dependency override."""
-    from httpx import AsyncClient, ASGITransport
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy.orm import sessionmaker
 
+    from who_broke_it_backend.database.connection import Base
+    from who_broke_it_backend.database.session import get_async_db, get_db
     from who_broke_it_backend.main import app
+
+    # Create tables for sync engine too
+    Base.metadata.create_all(bind=test_engine)
+
+    # Override sync session
+    TestSessionLocal = sessionmaker(bind=test_engine, class_=Session)
+
+    def override_get_db():
+        session = TestSessionLocal()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    # Override async session
+    def override_get_async_db():
+        try:
+            yield async_session
+        finally:
+            pass
+
+    app.dependency_overrides = {
+        get_db: override_get_db,
+        get_async_db: override_get_async_db,
+    }
 
     # Use the app's async database
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
+
+    app.dependency_overrides = {}
 
 
 @pytest.fixture
@@ -120,10 +157,14 @@ async def case_factory(async_session):
     """Factory to create cases with optional events."""
     from who_broke_it_backend.models.case import Case
 
-    def _create_case(name="Test Case", description="Test case", status="open", owner_id="test-user"):
-        case = Case(name=name, description=description, status=status, owner_id=owner_id)
+    async def _create_case(
+        name="Test Case", description="Test case", status="open", owner_id="test-user"
+    ):
+        case = Case(
+            name=name, description=description, status=status, owner_id=owner_id
+        )
         async_session.add(case)
-        async_session.commit()
+        await async_session.commit()
         return case
 
     return _create_case

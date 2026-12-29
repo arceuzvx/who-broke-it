@@ -4,50 +4,27 @@
   "source": "email_gateway",
   "events": [
     {
-      "event_id": "EMAIL-005440",
-      "timestamp": "2026-12-22T00:03:00.000Z",
+      "event_id": "EMAIL-003020",
+      "timestamp": "2026-12-22T00:30:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797897780@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001373",
-      "timestamp": "2026-12-22T00:04:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
       "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
+      "subject": "Meeting Reminder",
+      "attachment": {
+        "filename": "document_20.pdf",
+        "size_bytes": 86589,
+        "md5": "aee97d117e871119210ca79ae83f888b",
+        "detected_malicious": false
+      },
       "headers": {
-        "message_id": "<1797897840@acme-corp.local>",
+        "message_id": "<1797899400@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
       },
       "verdict": {
-        "spam_score": 1,
+        "spam_score": 2,
         "virus_detected": false,
         "phishing_detected": false,
         "action": "delivered"
@@ -60,13 +37,13 @@
       }
     },
     {
-      "event_id": "EMAIL-000988",
+      "event_id": "EMAIL-000243",
       "timestamp": "2026-12-22T00:33:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@acme-corp.local",
+      "sender": "user@cloud-provider.io",
       "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
+      "subject": "Weekly Report",
       "attachment": null,
       "headers": {
         "message_id": "<1797899580@acme-corp.local>",
@@ -75,6 +52,62 @@
         "dmarc_result": "pass"
       },
       "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007146",
+      "timestamp": "2026-12-22T02:04:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797905040@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006028",
+      "timestamp": "2026-12-22T03:34:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797910440@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
         "spam_score": 1,
         "virus_detected": false,
         "phishing_detected": false,
@@ -88,72 +121,16 @@
       }
     },
     {
-      "event_id": "EMAIL-002399",
-      "timestamp": "2026-12-22T02:05:00.000Z",
+      "event_id": "EMAIL-005495",
+      "timestamp": "2026-12-22T05:17:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@cloud-provider.io",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797905100@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005250",
-      "timestamp": "2026-12-22T02:40:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
       "recipient": "admin-backup@acme-corp.local",
       "subject": "Newsletter",
       "attachment": null,
       "headers": {
-        "message_id": "<1797907200@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004585",
-      "timestamp": "2026-12-22T04:10:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797912600@acme-corp.local>",
+        "message_id": "<1797916620@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -172,139 +149,22 @@
       }
     },
     {
-      "event_id": "EMAIL-009104",
-      "timestamp": "2026-12-22T04:12:00.000Z",
+      "event_id": "EMAIL-009656",
+      "timestamp": "2026-12-22T06:09:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Re: Question",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1797912720@acme-corp.local>",
+        "message_id": "<1797919740@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
       },
       "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003032",
-      "timestamp": "2026-12-22T06:26:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_32.pdf",
-        "size_bytes": 186503,
-        "md5": "6e3f916338e8a7a38d7d1eb7d6de1ea7",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797920760@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005789",
-      "timestamp": "2026-12-22T06:34:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797921240@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007200",
-      "timestamp": "2026-12-22T08:25:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797927900@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005437",
-      "timestamp": "2026-12-22T08:44:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797929040@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
+        "spam_score": 1,
         "virus_detected": false,
         "phishing_detected": false,
         "action": "delivered"
@@ -317,128 +177,44 @@
       }
     },
     {
-      "event_id": "EMAIL-003836",
-      "timestamp": "2026-12-22T08:52:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797929520@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009432",
-      "timestamp": "2026-12-22T08:57:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797929820@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001403",
-      "timestamp": "2026-12-22T08:57:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797929820@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001935",
-      "timestamp": "2026-12-22T09:40:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797932400@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002758",
-      "timestamp": "2026-12-22T09:43:00.000Z",
+      "event_id": "EMAIL-009722",
+      "timestamp": "2026-12-22T06:24:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1797932580@acme-corp.local>",
+        "message_id": "<1797920640@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002450",
+      "timestamp": "2026-12-22T08:06:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797926760@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -457,21 +233,49 @@
       }
     },
     {
-      "event_id": "EMAIL-008425",
-      "timestamp": "2026-12-22T09:52:00.000Z",
+      "event_id": "EMAIL-002938",
+      "timestamp": "2026-12-22T08:28:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@partner.com",
+      "sender": "user@vendor.net",
       "recipient": "bob@acme-corp.local",
-      "subject": "Re: Question",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797928080@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005870",
+      "timestamp": "2026-12-22T08:45:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": {
-        "filename": "document_25.pdf",
-        "size_bytes": 352835,
-        "md5": "f1b78ef371b9746ede8b7261cd2eac98",
+        "filename": "document_70.pdf",
+        "size_bytes": 132097,
+        "md5": "6377f95a7992dcd321866b42127a0b48",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797933120@acme-corp.local>",
+        "message_id": "<1797929100@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -490,133 +294,16 @@
       }
     },
     {
-      "event_id": "EMAIL-005773",
-      "timestamp": "2026-12-22T10:05:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797933900@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008923",
-      "timestamp": "2026-12-22T10:23:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797934980@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005842",
-      "timestamp": "2026-12-22T10:33:00.000Z",
+      "event_id": "EMAIL-000514",
+      "timestamp": "2026-12-22T09:14:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797935580@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000275",
-      "timestamp": "2026-12-22T10:39:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
       "subject": "Newsletter",
-      "attachment": {
-        "filename": "document_75.pdf",
-        "size_bytes": 131791,
-        "md5": "2a3b79373d157f92ad049a983e2463bc",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797935940@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001297",
-      "timestamp": "2026-12-22T10:50:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Re: Question",
       "attachment": null,
       "headers": {
-        "message_id": "<1797936600@acme-corp.local>",
+        "message_id": "<1797930840@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -635,143 +322,49 @@
       }
     },
     {
-      "event_id": "EMAIL-008240",
-      "timestamp": "2026-12-22T11:14:00.000Z",
+      "event_id": "EMAIL-005310",
+      "timestamp": "2026-12-22T09:24:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797931440@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005040",
+      "timestamp": "2026-12-22T09:24:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@acme-corp.local",
       "recipient": "alice@acme-corp.local",
-      "subject": "Project Update",
+      "subject": "Newsletter",
       "attachment": {
         "filename": "document_40.pdf",
-        "size_bytes": 374016,
-        "md5": "bd75cd63804f6215c84f2dc529222ad7",
+        "size_bytes": 493909,
+        "md5": "db71188d2f93d4ccd8dac3b79fdf8885",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797938040@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006475",
-      "timestamp": "2026-12-22T11:23:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797938580@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001456",
-      "timestamp": "2026-12-22T11:53:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": {
-        "filename": "document_56.pdf",
-        "size_bytes": 234350,
-        "md5": "eae39cf45009c9317f7aa96749f47cd0",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797940380@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008767",
-      "timestamp": "2026-12-22T12:22:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797942120@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001958",
-      "timestamp": "2026-12-22T12:34:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_58.pdf",
-        "size_bytes": 510579,
-        "md5": "10b6b0bbcea7dd15e9baa233010a8277",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797942840@acme-corp.local>",
+        "message_id": "<1797931440@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -790,16 +383,138 @@
       }
     },
     {
-      "event_id": "EMAIL-001362",
-      "timestamp": "2026-12-22T13:16:00.000Z",
+      "event_id": "EMAIL-001831",
+      "timestamp": "2026-12-22T09:28:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_31.pdf",
+        "size_bytes": 108706,
+        "md5": "2e9aec080ce33ce2bf00bc8bcbf573c0",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797931680@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004666",
+      "timestamp": "2026-12-22T09:58:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
       "recipient": "bob@acme-corp.local",
-      "subject": "Re: Question",
+      "subject": "Newsletter",
       "attachment": null,
       "headers": {
-        "message_id": "<1797945360@acme-corp.local>",
+        "message_id": "<1797933480@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008737",
+      "timestamp": "2026-12-22T10:18:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797934680@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003520",
+      "timestamp": "2026-12-22T10:30:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": {
+        "filename": "document_20.pdf",
+        "size_bytes": 68524,
+        "md5": "74808e979aebd4b1632fa6a756d2d344",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797935400@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005605",
+      "timestamp": "2026-12-22T10:44:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797936240@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -818,8 +533,36 @@
       }
     },
     {
-      "event_id": "EMAIL-004441",
-      "timestamp": "2026-12-22T13:45:00.000Z",
+      "event_id": "EMAIL-008102",
+      "timestamp": "2026-12-22T10:55:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797936900@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006341",
+      "timestamp": "2026-12-22T11:43:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
@@ -827,73 +570,12 @@
       "subject": "Project Update",
       "attachment": {
         "filename": "document_41.pdf",
-        "size_bytes": 513513,
-        "md5": "546cb5529435f1b93849038e03132984",
+        "size_bytes": 358989,
+        "md5": "6d9aa8c0e42f3523c6169bfe71f0168f",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797947100@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001198",
-      "timestamp": "2026-12-22T13:50:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797947400@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005512",
-      "timestamp": "2026-12-22T13:51:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": {
-        "filename": "document_12.pdf",
-        "size_bytes": 60380,
-        "md5": "f72bc549eb2c1d31c42f174a5c7397a7",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797947460@acme-corp.local>",
+        "message_id": "<1797939780@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -912,16 +594,16 @@
       }
     },
     {
-      "event_id": "EMAIL-005008",
-      "timestamp": "2026-12-22T14:06:00.000Z",
+      "event_id": "EMAIL-003816",
+      "timestamp": "2026-12-22T11:53:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Weekly Report",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1797948360@acme-corp.local>",
+        "message_id": "<1797940380@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -940,21 +622,479 @@
       }
     },
     {
-      "event_id": "EMAIL-002258",
-      "timestamp": "2026-12-22T14:13:00.000Z",
+      "event_id": "EMAIL-009548",
+      "timestamp": "2026-12-22T12:13:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797941580@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007648",
+      "timestamp": "2026-12-22T12:24:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797942240@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004855",
+      "timestamp": "2026-12-22T12:55:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797944100@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008495",
+      "timestamp": "2026-12-22T13:21:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797945660@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003265",
+      "timestamp": "2026-12-22T13:31:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797946260@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009564",
+      "timestamp": "2026-12-22T13:42:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797946920@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004963",
+      "timestamp": "2026-12-22T13:48:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797947280@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007584",
+      "timestamp": "2026-12-22T14:39:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_84.pdf",
+        "size_bytes": 83734,
+        "md5": "7061b6de6b9fd8554babcde83c9bbdff",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797950340@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003987",
+      "timestamp": "2026-12-22T14:45:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_87.pdf",
+        "size_bytes": 70892,
+        "md5": "8ba842de1fe5dde676602a9a4b4f3cbf",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797950700@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008648",
+      "timestamp": "2026-12-22T14:53:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797951180@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-001501",
+      "timestamp": "2026-12-22T15:27:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797953220@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000496",
+      "timestamp": "2026-12-22T15:36:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797953760@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005167",
+      "timestamp": "2026-12-22T15:46:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797954360@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-001903",
+      "timestamp": "2026-12-22T16:14:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797956040@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005824",
+      "timestamp": "2026-12-22T16:31:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797957060@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006248",
+      "timestamp": "2026-12-22T16:39:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797957540@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007158",
+      "timestamp": "2026-12-22T17:06:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
       "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
+      "subject": "Meeting Reminder",
       "attachment": {
         "filename": "document_58.pdf",
-        "size_bytes": 488947,
-        "md5": "f4a27c6909d41cce7449ca7e92cb4569",
+        "size_bytes": 60515,
+        "md5": "33ac06d15249a2f2074afdf61d1e32c1",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797948780@acme-corp.local>",
+        "message_id": "<1797959160@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -973,21 +1113,49 @@
       }
     },
     {
-      "event_id": "EMAIL-007821",
-      "timestamp": "2026-12-22T14:28:00.000Z",
+      "event_id": "EMAIL-005453",
+      "timestamp": "2026-12-22T17:43:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
       "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
+      "subject": "Meeting Reminder",
       "attachment": {
-        "filename": "document_21.pdf",
-        "size_bytes": 492378,
-        "md5": "c013b0a35af649bf09f82f81913dddd6",
+        "filename": "document_53.pdf",
+        "size_bytes": 213005,
+        "md5": "f02af37098b6d233472e1eff9d3adb29",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797949680@acme-corp.local>",
+        "message_id": "<1797961380@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004702",
+      "timestamp": "2026-12-22T18:05:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797962700@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -1006,115 +1174,54 @@
       }
     },
     {
-      "event_id": "EMAIL-000794",
-      "timestamp": "2026-12-22T15:07:00.000Z",
+      "event_id": "EMAIL-000357",
+      "timestamp": "2026-12-22T18:15:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": {
+        "filename": "document_57.pdf",
+        "size_bytes": 449384,
+        "md5": "db3217753397accede8b2df08a0f5acc",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797963300@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000674",
+      "timestamp": "2026-12-22T18:40:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
       "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Re: Question",
+      "subject": "Meeting Reminder",
       "attachment": {
-        "filename": "document_94.pdf",
-        "size_bytes": 147767,
-        "md5": "2a3a37bd4605278d3ee67930485a946e",
+        "filename": "document_74.pdf",
+        "size_bytes": 294153,
+        "md5": "5d8bd7135133085987812f20c4756c82",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797952020@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006906",
-      "timestamp": "2026-12-22T15:35:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797953700@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002796",
-      "timestamp": "2026-12-22T15:43:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_96.pdf",
-        "size_bytes": 430001,
-        "md5": "5ef16d6818aebbe4983ca44843f91e11",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797954180@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008154",
-      "timestamp": "2026-12-22T15:43:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": {
-        "filename": "document_54.pdf",
-        "size_bytes": 404244,
-        "md5": "26f7fd7f87b028e4cae84e7b7af8cef5",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797954180@acme-corp.local>",
+        "message_id": "<1797964800@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -1133,16 +1240,21 @@
       }
     },
     {
-      "event_id": "EMAIL-005847",
-      "timestamp": "2026-12-22T16:50:00.000Z",
+      "event_id": "EMAIL-003634",
+      "timestamp": "2026-12-22T21:24:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_34.pdf",
+        "size_bytes": 199948,
+        "md5": "536d9ffc0923ea7f90ac011a38a1ce33",
+        "detected_malicious": false
+      },
       "headers": {
-        "message_id": "<1797958200@acme-corp.local>",
+        "message_id": "<1797974640@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -1161,110 +1273,410 @@
       }
     },
     {
-      "event_id": "EMAIL-001113",
-      "timestamp": "2026-12-22T16:55:00.000Z",
+      "event_id": "EMAIL-007210",
+      "timestamp": "2026-12-22T21:54:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": {
+        "filename": "document_10.pdf",
+        "size_bytes": 212390,
+        "md5": "154009d7ad547c51a7b1f77f669f2463",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797976440@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005657",
+      "timestamp": "2026-12-22T22:13:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797977580@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003587",
+      "timestamp": "2026-12-23T00:38:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797986280@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000346",
+      "timestamp": "2026-12-23T00:44:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797986640@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002261",
+      "timestamp": "2026-12-23T02:38:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1797993480@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009339",
+      "timestamp": "2026-12-23T02:42:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": {
+        "filename": "document_39.pdf",
+        "size_bytes": 78243,
+        "md5": "ca4f4a3843d7f5ba0d5e7c2119e65795",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797993720@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008048",
+      "timestamp": "2026-12-23T04:21:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": {
+        "filename": "document_48.pdf",
+        "size_bytes": 230256,
+        "md5": "a924e394093d3039867c386162012b04",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1797999660@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004629",
+      "timestamp": "2026-12-23T05:57:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798005420@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009318",
+      "timestamp": "2026-12-23T06:08:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798006080@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-001678",
+      "timestamp": "2026-12-23T08:11:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798013460@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006188",
+      "timestamp": "2026-12-23T08:11:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_88.pdf",
+        "size_bytes": 419541,
+        "md5": "7c79d06805364dbbd457232ade798b5b",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798013460@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005005",
+      "timestamp": "2026-12-23T08:15:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798013700@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006333",
+      "timestamp": "2026-12-23T09:12:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": {
+        "filename": "document_33.pdf",
+        "size_bytes": 253441,
+        "md5": "7b1ffddd7a3c99cdf08a57e6e8bdb024",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798017120@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007513",
+      "timestamp": "2026-12-23T09:14:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
       "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
+      "subject": "Project Update",
       "attachment": {
         "filename": "document_13.pdf",
-        "size_bytes": 485298,
-        "md5": "8de6bac95b123d2a0a5c3df7b3f18387",
+        "size_bytes": 495835,
+        "md5": "56c9dfde3bf8fc7dd913fd87db44b3ed",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1797958500@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003900",
-      "timestamp": "2026-12-22T17:11:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": {
-        "filename": "document_0.pdf",
-        "size_bytes": 435889,
-        "md5": "2565a86980be15118125f9b5adf51d2d",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797959460@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001840",
-      "timestamp": "2026-12-22T17:24:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797960240@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002230",
-      "timestamp": "2026-12-22T17:29:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797960540@acme-corp.local>",
+        "message_id": "<1798017240@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -1283,769 +1695,21 @@
       }
     },
     {
-      "event_id": "EMAIL-008138",
-      "timestamp": "2026-12-22T17:33:00.000Z",
+      "event_id": "EMAIL-008249",
+      "timestamp": "2026-12-23T10:00:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797960780@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004027",
-      "timestamp": "2026-12-22T18:38:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797964680@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009492",
-      "timestamp": "2026-12-22T19:25:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797967500@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006030",
-      "timestamp": "2026-12-22T19:34:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797968040@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008798",
-      "timestamp": "2026-12-22T21:35:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797975300@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003243",
-      "timestamp": "2026-12-22T21:49:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_43.pdf",
-        "size_bytes": 390605,
-        "md5": "714d20431b049d4581cec52065742464",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797976140@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008686",
-      "timestamp": "2026-12-23T00:00:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797984000@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004168",
-      "timestamp": "2026-12-23T00:53:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_68.pdf",
-        "size_bytes": 366799,
-        "md5": "a6af673df0fe70c3b55bf8565b205550",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1797987180@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006927",
-      "timestamp": "2026-12-23T02:29:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797992940@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002723",
-      "timestamp": "2026-12-23T03:06:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1797995160@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003951",
-      "timestamp": "2026-12-23T05:11:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
+      "sender": "user@partner.com",
       "recipient": "svc-deploy@acme-corp.local",
       "subject": "Re: Question",
       "attachment": {
-        "filename": "document_51.pdf",
-        "size_bytes": 302118,
-        "md5": "8789ac0fa1cc860a99362e16606d8f4e",
+        "filename": "document_49.pdf",
+        "size_bytes": 131280,
+        "md5": "be43edcbff872b0348ddf14232820ba1",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1798002660@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002750",
-      "timestamp": "2026-12-23T06:15:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798006500@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001218",
-      "timestamp": "2026-12-23T08:27:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798014420@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004748",
-      "timestamp": "2026-12-23T08:57:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798016220@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000701",
-      "timestamp": "2026-12-23T09:16:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798017360@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007797",
-      "timestamp": "2026-12-23T09:42:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": {
-        "filename": "document_97.pdf",
-        "size_bytes": 527601,
-        "md5": "3fe317a805632b08fc9d7e18f88447b4",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798018920@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003914",
-      "timestamp": "2026-12-23T09:49:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_14.pdf",
-        "size_bytes": 429810,
-        "md5": "4df88f2699b3089b8ebbb2b1fad44802",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798019340@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009677",
-      "timestamp": "2026-12-23T10:15:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798020900@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008324",
-      "timestamp": "2026-12-23T10:16:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798020960@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000145",
-      "timestamp": "2026-12-23T10:33:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798021980@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000086",
-      "timestamp": "2026-12-23T11:26:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798025160@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007402",
-      "timestamp": "2026-12-23T11:42:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798026120@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000885",
-      "timestamp": "2026-12-23T12:12:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798027920@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001322",
-      "timestamp": "2026-12-23T12:27:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798028820@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000481",
-      "timestamp": "2026-12-23T12:36:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798029360@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000046",
-      "timestamp": "2026-12-23T12:59:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798030740@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002330",
-      "timestamp": "2026-12-23T13:06:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798031160@acme-corp.local>",
+        "message_id": "<1798020000@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -2064,49 +1728,16 @@
       }
     },
     {
-      "event_id": "EMAIL-007301",
-      "timestamp": "2026-12-23T13:31:00.000Z",
+      "event_id": "EMAIL-005296",
+      "timestamp": "2026-12-23T10:08:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
+      "sender": "user@acme-corp.local",
+      "recipient": "admin-backup@acme-corp.local",
       "subject": "Re: Question",
       "attachment": null,
       "headers": {
-        "message_id": "<1798032660@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003898",
-      "timestamp": "2026-12-23T13:48:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_98.pdf",
-        "size_bytes": 132342,
-        "md5": "6817265611234de5efe9ad5109d6dc31",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798033680@acme-corp.local>",
+        "message_id": "<1798020480@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -2125,377 +1756,16 @@
       }
     },
     {
-      "event_id": "EMAIL-008004",
-      "timestamp": "2026-12-23T14:00:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798034400@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009483",
-      "timestamp": "2026-12-23T14:11:00.000Z",
+      "event_id": "EMAIL-003139",
+      "timestamp": "2026-12-23T10:25:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_83.pdf",
-        "size_bytes": 212548,
-        "md5": "0797dc58f7856f6258a126628b172609",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798035060@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000944",
-      "timestamp": "2026-12-23T15:16:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798038960@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001280",
-      "timestamp": "2026-12-23T15:44:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
       "recipient": "alice@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": {
-        "filename": "document_80.pdf",
-        "size_bytes": 532276,
-        "md5": "567e0d16e7ad981b861b185d395c66f1",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798040640@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004204",
-      "timestamp": "2026-12-23T15:46:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_4.pdf",
-        "size_bytes": 81722,
-        "md5": "8358494ef9072fae87198ca3d6073880",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798040760@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007914",
-      "timestamp": "2026-12-23T15:52:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798041120@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001877",
-      "timestamp": "2026-12-23T16:22:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798042920@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006373",
-      "timestamp": "2026-12-23T16:57:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798045020@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-006710",
-      "timestamp": "2026-12-23T16:59:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": {
-        "filename": "document_10.pdf",
-        "size_bytes": 83816,
-        "md5": "679b1f5b80ed5f8ce368b2558ecca361",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798045140@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000339",
-      "timestamp": "2026-12-23T17:46:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798047960@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000510",
-      "timestamp": "2026-12-23T17:55:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_10.pdf",
-        "size_bytes": 121546,
-        "md5": "e36b11829092b2c15188c15d5c36b755",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798048500@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002304",
-      "timestamp": "2026-12-23T18:24:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798050240@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009597",
-      "timestamp": "2026-12-23T18:25:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "admin-backup@acme-corp.local",
       "subject": "Project Update",
       "attachment": null,
       "headers": {
-        "message_id": "<1798050300@acme-corp.local>",
+        "message_id": "<1798021500@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -2514,176 +1784,21 @@
       }
     },
     {
-      "event_id": "EMAIL-001317",
-      "timestamp": "2026-12-23T18:47:00.000Z",
+      "event_id": "EMAIL-001037",
+      "timestamp": "2026-12-23T10:44:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798051620@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001960",
-      "timestamp": "2026-12-23T21:05:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
       "subject": "Newsletter",
       "attachment": {
-        "filename": "document_60.pdf",
-        "size_bytes": 469719,
-        "md5": "868929651361d4f1e8e70bad5dd739ad",
+        "filename": "document_37.pdf",
+        "size_bytes": 310217,
+        "md5": "71a3897181154de537a9f7a2025bc92f",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1798059900@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004421",
-      "timestamp": "2026-12-23T21:48:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_21.pdf",
-        "size_bytes": 445730,
-        "md5": "d44d3ecfea0d59450b5e0e3442f60cbb",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798062480@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001115",
-      "timestamp": "2026-12-24T00:34:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798072440@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001926",
-      "timestamp": "2026-12-24T00:48:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_26.pdf",
-        "size_bytes": 113807,
-        "md5": "3694e99115608ea3fab28ee0f26dbc89",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798073280@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000759",
-      "timestamp": "2026-12-24T03:02:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_59.pdf",
-        "size_bytes": 263123,
-        "md5": "bcfc227ac4031aa18fd4669d751906a3",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798081320@acme-corp.local>",
+        "message_id": "<1798022640@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -2703,260 +1818,21 @@
     },
     {
       "event_id": "EMAIL-004943",
-      "timestamp": "2026-12-24T03:03:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": {
-        "filename": "document_43.pdf",
-        "size_bytes": 93966,
-        "md5": "53084404e2e6b30456e3ce495442adc7",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798081380@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000775",
-      "timestamp": "2026-12-24T03:20:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798082400@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007100",
-      "timestamp": "2026-12-24T04:54:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798088040@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "NOISE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007979",
-      "timestamp": "2026-12-24T06:04:00.000Z",
+      "timestamp": "2026-12-23T10:44:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@cloud-provider.io",
       "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798092240@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003611",
-      "timestamp": "2026-12-24T06:50:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798095000@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005829",
-      "timestamp": "2026-12-24T08:00:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798099200@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003649",
-      "timestamp": "2026-12-24T09:16:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@partner.com",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_49.pdf",
-        "size_bytes": 524327,
-        "md5": "bdbb10662176c7add6e8e617314dac05",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798103760@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-004682",
-      "timestamp": "2026-12-24T09:27:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_82.pdf",
-        "size_bytes": 340779,
-        "md5": "181d134d7b3718a61965725456c1053b",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798104420@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005650",
-      "timestamp": "2026-12-24T09:46:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
       "subject": "Weekly Report",
       "attachment": null,
       "headers": {
-        "message_id": "<1798105560@acme-corp.local>",
+        "message_id": "<1798022640@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
       },
       "verdict": {
-        "spam_score": 2,
+        "spam_score": 0,
         "virus_detected": false,
         "phishing_detected": false,
         "action": "delivered"
@@ -2969,27 +1845,22 @@
       }
     },
     {
-      "event_id": "EMAIL-005215",
-      "timestamp": "2026-12-24T09:56:00.000Z",
+      "event_id": "EMAIL-004268",
+      "timestamp": "2026-12-23T11:19:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": {
-        "filename": "document_15.pdf",
-        "size_bytes": 443148,
-        "md5": "d39a0c97f025200337c602b3cc2a85a1",
-        "detected_malicious": false
-      },
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
       "headers": {
-        "message_id": "<1798106160@acme-corp.local>",
+        "message_id": "<1798024740@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
       },
       "verdict": {
-        "spam_score": 2,
+        "spam_score": 1,
         "virus_detected": false,
         "phishing_detected": false,
         "action": "delivered"
@@ -3002,49 +1873,962 @@
       }
     },
     {
-      "event_id": "EMAIL-002577",
-      "timestamp": "2026-12-24T10:12:00.000Z",
+      "event_id": "EMAIL-009474",
+      "timestamp": "2026-12-23T11:37:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798025820@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002676",
+      "timestamp": "2026-12-23T12:01:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798027260@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006745",
+      "timestamp": "2026-12-23T12:33:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
       "recipient": "alice@acme-corp.local",
       "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798029180@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008765",
+      "timestamp": "2026-12-23T12:42:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798029720@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008341",
+      "timestamp": "2026-12-23T13:08:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": {
+        "filename": "document_41.pdf",
+        "size_bytes": 521040,
+        "md5": "3684e5fc42d32754cfc87ca5346cce3e",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798031280@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009059",
+      "timestamp": "2026-12-23T13:16:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798031760@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007658",
+      "timestamp": "2026-12-23T13:22:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798032120@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002952",
+      "timestamp": "2026-12-23T14:19:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798035540@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006847",
+      "timestamp": "2026-12-23T14:37:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798036620@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008013",
+      "timestamp": "2026-12-23T14:42:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_13.pdf",
+        "size_bytes": 234927,
+        "md5": "368a9de839b51d7b1f941887975e2306",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798036920@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004816",
+      "timestamp": "2026-12-23T14:46:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798037160@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003700",
+      "timestamp": "2026-12-23T15:23:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798039380@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009746",
+      "timestamp": "2026-12-23T15:28:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_46.pdf",
+        "size_bytes": 323117,
+        "md5": "cd4b6aabf6e3123dca13dce8b7bdc135",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798039680@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009907",
+      "timestamp": "2026-12-23T16:37:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798043820@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005293",
+      "timestamp": "2026-12-23T16:38:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_93.pdf",
+        "size_bytes": 344116,
+        "md5": "799bb579e82c78ca781c76f72771f7e1",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798043880@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009704",
+      "timestamp": "2026-12-23T16:49:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_4.pdf",
+        "size_bytes": 191617,
+        "md5": "e1eb70367741a8b7105508bf87bdbe48",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798044540@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009253",
+      "timestamp": "2026-12-23T16:52:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798044720@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003687",
+      "timestamp": "2026-12-23T17:16:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798046160@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005997",
+      "timestamp": "2026-12-23T17:43:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798047780@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008663",
+      "timestamp": "2026-12-23T18:54:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798052040@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005075",
+      "timestamp": "2026-12-23T18:54:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798052040@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004524",
+      "timestamp": "2026-12-23T19:36:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798054560@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008465",
+      "timestamp": "2026-12-23T20:35:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": {
+        "filename": "document_65.pdf",
+        "size_bytes": 75321,
+        "md5": "8efc53015354f01fb238565ba104cbde",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798058100@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000928",
+      "timestamp": "2026-12-23T21:14:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": {
+        "filename": "document_28.pdf",
+        "size_bytes": 222444,
+        "md5": "1bc2539663a871471d83c56f1698671a",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798060440@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000740",
+      "timestamp": "2026-12-23T21:56:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798062960@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007047",
+      "timestamp": "2026-12-23T22:26:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798064760@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-000173",
+      "timestamp": "2026-12-24T00:11:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798071060@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-007414",
+      "timestamp": "2026-12-24T00:21:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798071660@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005459",
+      "timestamp": "2026-12-24T00:25:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798071900@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006781",
+      "timestamp": "2026-12-24T02:30:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": {
+        "filename": "document_81.pdf",
+        "size_bytes": 184231,
+        "md5": "5ba34a168efa37d4d667497793096902",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798079400@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004833",
+      "timestamp": "2026-12-24T03:05:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798081500@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006452",
+      "timestamp": "2026-12-24T03:17:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_52.pdf",
+        "size_bytes": 67853,
+        "md5": "d7834e10fb31d075e65fb54dc2b55368",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798082220@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "NOISE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002477",
+      "timestamp": "2026-12-24T04:56:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Weekly Report",
       "attachment": {
         "filename": "document_77.pdf",
-        "size_bytes": 390886,
-        "md5": "81e3303138425048d463b3d6b9eeede6",
+        "size_bytes": 256055,
+        "md5": "e29e478ee55287a7becc101eb6b29b10",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1798107120@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002375",
-      "timestamp": "2026-12-24T10:55:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798109700@acme-corp.local>",
+        "message_id": "<1798088160@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3063,16 +2847,16 @@
       }
     },
     {
-      "event_id": "EMAIL-000831",
-      "timestamp": "2026-12-24T11:03:00.000Z",
+      "event_id": "EMAIL-005929",
+      "timestamp": "2026-12-24T06:11:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1798110180@acme-corp.local>",
+        "message_id": "<1798092660@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3091,21 +2875,77 @@
       }
     },
     {
-      "event_id": "EMAIL-003254",
-      "timestamp": "2026-12-24T11:40:00.000Z",
+      "event_id": "EMAIL-001733",
+      "timestamp": "2026-12-24T07:39:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798097940@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008884",
+      "timestamp": "2026-12-24T08:29:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798100940@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006794",
+      "timestamp": "2026-12-24T09:03:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
       "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
+      "subject": "Weekly Report",
       "attachment": {
-        "filename": "document_54.pdf",
-        "size_bytes": 239239,
-        "md5": "41b8f409dbba723ae654d9c615488bac",
+        "filename": "document_94.pdf",
+        "size_bytes": 401000,
+        "md5": "f9266cf984b8f76ad87bc46e3a028f10",
         "detected_malicious": false
       },
       "headers": {
-        "message_id": "<1798112400@acme-corp.local>",
+        "message_id": "<1798102980@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3124,49 +2964,49 @@
       }
     },
     {
-      "event_id": "EMAIL-006148",
-      "timestamp": "2026-12-24T12:19:00.000Z",
+      "event_id": "EMAIL-003371",
+      "timestamp": "2026-12-24T09:10:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_48.pdf",
-        "size_bytes": 149312,
-        "md5": "a821a5a22f8075007d6d10e07c24c63f",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798114740@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-007608",
-      "timestamp": "2026-12-24T12:21:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Weekly Report",
+      "sender": "user@cloud-provider.io",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
       "attachment": null,
       "headers": {
-        "message_id": "<1798114860@acme-corp.local>",
+        "message_id": "<1798103400@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-001026",
+      "timestamp": "2026-12-24T09:54:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_26.pdf",
+        "size_bytes": 183877,
+        "md5": "b34b5e1e01e915db67b5d206e51eccf4",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798106040@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3185,8 +3025,41 @@
       }
     },
     {
-      "event_id": "EMAIL-000870",
-      "timestamp": "2026-12-24T12:54:00.000Z",
+      "event_id": "EMAIL-006481",
+      "timestamp": "2026-12-24T09:57:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": {
+        "filename": "document_81.pdf",
+        "size_bytes": 331449,
+        "md5": "bbc537e059ac4c5a8b5739125db464e1",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798106220@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-003986",
+      "timestamp": "2026-12-24T10:28:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
@@ -3194,7 +3067,7 @@
       "subject": "Re: Question",
       "attachment": null,
       "headers": {
-        "message_id": "<1798116840@acme-corp.local>",
+        "message_id": "<1798108080@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3213,21 +3086,16 @@
       }
     },
     {
-      "event_id": "EMAIL-003647",
-      "timestamp": "2026-12-24T12:59:00.000Z",
+      "event_id": "EMAIL-007920",
+      "timestamp": "2026-12-24T10:39:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_47.pdf",
-        "size_bytes": 540913,
-        "md5": "591b403a066bdbe7b7069d431387663d",
-        "detected_malicious": false
-      },
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
       "headers": {
-        "message_id": "<1798117140@acme-corp.local>",
+        "message_id": "<1798108740@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3246,21 +3114,72 @@
       }
     },
     {
-      "event_id": "EMAIL-005524",
-      "timestamp": "2026-12-24T13:57:00.000Z",
+      "event_id": "EMAIL-006385",
+      "timestamp": "2026-12-24T11:35:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798112100@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-005429",
+      "timestamp": "2026-12-24T11:42:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798112520@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008048",
+      "timestamp": "2026-12-24T12:10:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": {
-        "filename": "document_24.pdf",
-        "size_bytes": 275481,
-        "md5": "509837c1f77c2ad3942ae4447e350ec5",
-        "detected_malicious": false
-      },
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
       "headers": {
-        "message_id": "<1798120620@acme-corp.local>",
+        "message_id": "<1798114200@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3279,49 +3198,16 @@
       }
     },
     {
-      "event_id": "EMAIL-008666",
-      "timestamp": "2026-12-24T14:08:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": {
-        "filename": "document_66.pdf",
-        "size_bytes": 192669,
-        "md5": "8cb44f241ed775025540ab8e9bb0320c",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798121280@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008813",
-      "timestamp": "2026-12-24T14:09:00.000Z",
+      "event_id": "EMAIL-008197",
+      "timestamp": "2026-12-24T12:13:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
+      "recipient": "alice@acme-corp.local",
       "subject": "Project Update",
       "attachment": null,
       "headers": {
-        "message_id": "<1798121340@acme-corp.local>",
+        "message_id": "<1798114380@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3340,16 +3226,428 @@
       }
     },
     {
-      "event_id": "EMAIL-007391",
-      "timestamp": "2026-12-24T14:24:00.000Z",
+      "event_id": "EMAIL-005261",
+      "timestamp": "2026-12-24T12:18:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@cloud-provider.io",
+      "sender": "user@partner.com",
       "recipient": "svc-deploy@acme-corp.local",
       "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1798122240@acme-corp.local>",
+        "message_id": "<1798114680@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008630",
+      "timestamp": "2026-12-24T13:19:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798118340@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009485",
+      "timestamp": "2026-12-24T13:46:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": {
+        "filename": "document_85.pdf",
+        "size_bytes": 117395,
+        "md5": "e4dd87da061b1aacedb4d3dceeada8d8",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798119960@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009274",
+      "timestamp": "2026-12-24T14:29:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_74.pdf",
+        "size_bytes": 141761,
+        "md5": "0b63f6ba5dface35d3396095ee88dac5",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798122540@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002922",
+      "timestamp": "2026-12-24T14:53:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798123980@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006884",
+      "timestamp": "2026-12-24T14:57:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": {
+        "filename": "document_84.pdf",
+        "size_bytes": 340548,
+        "md5": "23132358dbc35b6f89cca30497340f4b",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798124220@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-004612",
+      "timestamp": "2026-12-24T15:15:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Project Update",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798125300@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-006181",
+      "timestamp": "2026-12-24T15:53:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798127580@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002303",
+      "timestamp": "2026-12-24T15:58:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798127880@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008833",
+      "timestamp": "2026-12-24T16:06:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Newsletter",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798128360@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-002399",
+      "timestamp": "2026-12-24T16:19:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@cloud-provider.io",
+      "recipient": "bob@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798129140@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-008517",
+      "timestamp": "2026-12-24T16:48:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": {
+        "filename": "document_17.pdf",
+        "size_bytes": 201318,
+        "md5": "147c195a7a249281cd9055d4665bdb06",
+        "detected_malicious": false
+      },
+      "headers": {
+        "message_id": "<1798130880@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009354",
+      "timestamp": "2026-12-24T17:34:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Weekly Report",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798133640@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 2,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009668",
+      "timestamp": "2026-12-24T18:12:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "svc-deploy@acme-corp.local",
+      "subject": "Re: Question",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798135920@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 1,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009438",
+      "timestamp": "2026-12-24T18:29:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@vendor.net",
+      "recipient": "alice@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798136940@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3368,222 +3666,44 @@
       }
     },
     {
-      "event_id": "EMAIL-006191",
-      "timestamp": "2026-12-24T15:17:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798125420@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001572",
-      "timestamp": "2026-12-24T15:26:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798125960@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-000656",
-      "timestamp": "2026-12-24T15:36:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798126560@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-008311",
-      "timestamp": "2026-12-24T15:50:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Newsletter",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798127400@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005171",
-      "timestamp": "2026-12-24T16:00:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Weekly Report",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798128000@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009134",
-      "timestamp": "2026-12-24T16:01:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798128060@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-002582",
-      "timestamp": "2026-12-24T17:10:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "alice@acme-corp.local",
-      "subject": "Meeting Reminder",
-      "attachment": {
-        "filename": "document_82.pdf",
-        "size_bytes": 83676,
-        "md5": "195f8b350c5d344fb2513aa5ab977f30",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798132200@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 1,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-009997",
-      "timestamp": "2026-12-24T17:13:00.000Z",
+      "event_id": "EMAIL-009497",
+      "timestamp": "2026-12-24T19:21:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@partner.com",
-      "recipient": "bob@acme-corp.local",
+      "recipient": "admin-backup@acme-corp.local",
       "subject": "Project Update",
-      "attachment": {
-        "filename": "document_97.pdf",
-        "size_bytes": 384777,
-        "md5": "14fd078313970c419cde467d0e7997e8",
-        "detected_malicious": false
-      },
+      "attachment": null,
       "headers": {
-        "message_id": "<1798132380@acme-corp.local>",
+        "message_id": "<1798140060@acme-corp.local>",
+        "spf_result": "pass",
+        "dkim_result": "pass",
+        "dmarc_result": "pass"
+      },
+      "verdict": {
+        "spam_score": 0,
+        "virus_detected": false,
+        "phishing_detected": false,
+        "action": "delivered"
+      },
+      "metadata": {
+        "gateway": "mail-gw-01",
+        "policy": "default",
+        "synthetic": true,
+        "synthetic_label": "BASELINE"
+      }
+    },
+    {
+      "event_id": "EMAIL-009924",
+      "timestamp": "2026-12-24T21:05:00.000Z",
+      "event_type": "email_received",
+      "direction": "inbound",
+      "sender": "user@acme-corp.local",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Meeting Reminder",
+      "attachment": null,
+      "headers": {
+        "message_id": "<1798146300@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3602,16 +3722,16 @@
       }
     },
     {
-      "event_id": "EMAIL-009328",
-      "timestamp": "2026-12-24T18:10:00.000Z",
+      "event_id": "EMAIL-002473",
+      "timestamp": "2026-12-24T21:17:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
-      "sender": "user@acme-corp.local",
-      "recipient": "bob@acme-corp.local",
-      "subject": "Newsletter",
+      "sender": "user@partner.com",
+      "recipient": "admin-backup@acme-corp.local",
+      "subject": "Meeting Reminder",
       "attachment": null,
       "headers": {
-        "message_id": "<1798135800@acme-corp.local>",
+        "message_id": "<1798147020@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
@@ -3630,111 +3750,22 @@
       }
     },
     {
-      "event_id": "EMAIL-003734",
-      "timestamp": "2026-12-24T18:10:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "svc-deploy@acme-corp.local",
-      "subject": "Re: Question",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798135800@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 0,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-003339",
-      "timestamp": "2026-12-24T18:40:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@cloud-provider.io",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
-      "attachment": null,
-      "headers": {
-        "message_id": "<1798137600@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-005114",
-      "timestamp": "2026-12-24T21:45:00.000Z",
+      "event_id": "EMAIL-002694",
+      "timestamp": "2026-12-24T21:52:00.000Z",
       "event_type": "email_received",
       "direction": "inbound",
       "sender": "user@vendor.net",
       "recipient": "svc-deploy@acme-corp.local",
       "subject": "Project Update",
-      "attachment": {
-        "filename": "document_14.pdf",
-        "size_bytes": 54649,
-        "md5": "c25297b7039cc0b5c53b9c6e3c4c4a22",
-        "detected_malicious": false
-      },
-      "headers": {
-        "message_id": "<1798148700@acme-corp.local>",
-        "spf_result": "pass",
-        "dkim_result": "pass",
-        "dmarc_result": "pass"
-      },
-      "verdict": {
-        "spam_score": 2,
-        "virus_detected": false,
-        "phishing_detected": false,
-        "action": "delivered"
-      },
-      "metadata": {
-        "gateway": "mail-gw-01",
-        "policy": "default",
-        "synthetic": true,
-        "synthetic_label": "BASELINE"
-      }
-    },
-    {
-      "event_id": "EMAIL-001098",
-      "timestamp": "2026-12-24T21:59:00.000Z",
-      "event_type": "email_received",
-      "direction": "inbound",
-      "sender": "user@vendor.net",
-      "recipient": "admin-backup@acme-corp.local",
-      "subject": "Project Update",
       "attachment": null,
       "headers": {
-        "message_id": "<1798149540@acme-corp.local>",
+        "message_id": "<1798149120@acme-corp.local>",
         "spf_result": "pass",
         "dkim_result": "pass",
         "dmarc_result": "pass"
       },
       "verdict": {
-        "spam_score": 0,
+        "spam_score": 1,
         "virus_detected": false,
         "phishing_detected": false,
         "action": "delivered"

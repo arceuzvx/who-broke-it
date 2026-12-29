@@ -757,6 +757,9 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                     "Events may not have extracted entities",
                     "Entity extraction may have failed",
                 ],
+                "edge_count": 0,
+                "has_correlation": False,
+                "correlation_type": None,
             }
 
         # Check for graph edge
@@ -780,6 +783,8 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                 "gap_type": None,
                 "alternative_explanations": [],
                 "edge_count": len(edges),
+                "has_correlation": None,
+                "correlation_type": None,
             }
 
         # Check for correlation between events
@@ -804,6 +809,7 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                 "gap_type": "missing_graph_edge",
                 "has_correlation": True,
                 "correlation_type": correlation.correlation_type,
+                "edge_count": 0,
                 "alternative_explanations": [
                     "Correlation exists but graph edge was not built",
                     "Entity relationship may be indirect",
@@ -820,4 +826,7 @@ class AttackPathAgent(BaseAgent[AttackPathAnalysisRequest, AttackPathAnalysisRes
                 "Missing intermediate events in the chain",
                 "Entity extraction missed the connection",
             ],
+            "edge_count": 0,
+            "has_correlation": False,
+            "correlation_type": None,
         }

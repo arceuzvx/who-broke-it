@@ -88,12 +88,18 @@ def create_app() -> FastAPI:
     from who_broke_it_backend.services.job_worker import InvestigationJobWorker
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(app: FastAPI):
         """Start/stop the in-process background job worker and seed demo case."""
 
-        worker = InvestigationJobWorker(get_async_session_factory())
-        worker.start()
-        app.state.job_worker = worker
+        import os
+
+        worker = None
+        if not os.environ.get("DISABLE_JOB_WORKER"):
+            worker = InvestigationJobWorker(get_async_session_factory())
+            worker.start()
+            app.state.job_worker = worker
+        else:
+            app.state.job_worker = None
 
         # Seed demo case if DEMO_MODE=1
         if settings.demo_mode:
@@ -106,7 +112,8 @@ def create_app() -> FastAPI:
         try:
             yield
         finally:
-            await worker.stop()
+            if worker is not None:
+                await worker.stop()
 
     app = FastAPI(
         title=settings.app_name,

@@ -57,14 +57,27 @@ async def chat_start_investigation(
 
     if chat_llm_enabled():
         from who_broke_it_backend.agents.chat_agent import (
+            CHAT_TIMEOUT_SECONDS,
             ChatAgentRunner,
             run_chat_bounded,
         )
 
         runner = ChatAgentRunner(db, user_id)
-        reply = await run_chat_bounded(runner, text)
+        reply = await run_chat_bounded(runner, text, timeout=CHAT_TIMEOUT_SECONDS)
         if reply is not None:
             return {"response": reply, "action": "chat", "llm": True}
+
+        # LLM configured but the turn failed: say so plainly instead of
+        # silently substituting the keyword router (a canned API-doc reply
+        # reads as "the chat is broken" — observed live 2026-12-28).
+        return {
+            "response": (
+                "Sorry — I couldn't complete that reply (the assistant had a "
+                "problem, not you). Please try again in a moment."
+            ),
+            "action": "chat_error",
+            "llm": True,
+        }
 
     return await _keyword_router(text, user_id, db)
 
@@ -286,12 +299,16 @@ async def chat_case_message(
 
     if chat_llm_enabled():
         from who_broke_it_backend.agents.chat_agent import (
+            CHAT_TIMEOUT_SECONDS,
             ChatAgentRunner,
             run_chat_bounded,
         )
 
+        # Case context reaches the agent through session state (the runner
+        # stores it); the message text itself stays verbatim so conversation
+        # history isn't polluted with "[Case #N]" prefixes.
         runner = ChatAgentRunner(db, user_id, case_id=case_id)
-        reply = await run_chat_bounded(runner, f"[Case #{case_id}] {text}")
+        reply = await run_chat_bounded(runner, text, timeout=CHAT_TIMEOUT_SECONDS)
         if reply is not None:
             return {
                 "response": reply,
@@ -299,6 +316,16 @@ async def chat_case_message(
                 "case_id": case_id,
                 "llm": True,
             }
+
+        return {
+            "response": (
+                "Sorry — I couldn't complete that reply (the assistant had a "
+                "problem, not you). Please try again in a moment."
+            ),
+            "action": "chat_error",
+            "case_id": case_id,
+            "llm": True,
+        }
 
     # Keyword router fallback
     case = await db.get(Case, case_id)

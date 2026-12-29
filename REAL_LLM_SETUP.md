@@ -8,7 +8,7 @@ Your system is **already configured** to use real LLMs (Qwen 3.5 397B) via Adapt
 
 ```bash
 # .env file (already configured)
-ADAPTION_API_KEY=sk-...bca9
+ADAPTION_API_KEY=sk-...xxxxx (masked - see .env)
 ADAPTION_BASE_URL=https://api.prod.adaptionlabs.ai/api/v1
 ```
 

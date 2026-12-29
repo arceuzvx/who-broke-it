@@ -16,7 +16,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    # Not exposed to the host by default; the app reaches it over the compose network.
+    # Local dev convenience: localhost-only exposure so the hot-reloading
+    # backend can run on the host against this database. Staging keeps the
+    # full compose network path (the app reaches the db over the network).
+    ports:
+      - "127.0.0.1:5432:5432"
 
   app:
     build: .

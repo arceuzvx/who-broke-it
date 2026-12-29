@@ -1,6 +1,5 @@
 """Tests for new normalizers (email, endpoint, firewall, IDS, auth)."""
 
-
 from who_broke_it_backend.services.evidence.normalizers import (
     AuthADNormalizer,
     EmailGatewayNormalizer,
@@ -275,7 +274,15 @@ class TestIDSNormalizer:
         assert "SMB2" in events[0]["summary"]
 
     def test_normalise_malware_signature(self):
-        """Test normalisation of malware signature."""
+        """Suricata alerts canonicalise to ids_alert; semantics stay in payload.
+
+        Contract change (status.md D-03, 2026-12-29): classifying by
+        signature substrings misfired on Emerging Threats rule-family names
+        ("ET POLICY ..." is a name prefix, not a policy violation), which
+        split the demo's attack alerts across event types and broke
+        sequence matching. All Suricata alerts are now ids_alert; the
+        signature/category stay in structured_data and the summary.
+        """
         normalizer = IDSNormalizer()
         data = {
             "timestamp": "2026-12-28T10:00:00Z",
@@ -292,10 +299,13 @@ class TestIDSNormalizer:
         events = normalizer.normalise_events(data)
 
         assert len(events) == 1
-        assert events[0]["event_type"] == "malware_detected"
+        assert events[0]["event_type"] == "ids_alert"
+        # The specificity is preserved in the payload, not lost.
+        assert "Trojan" in events[0]["structured_data"]["alert"]["signature"]
+        assert "MALWARE" in events[0]["summary"] or "Trojan" in events[0]["summary"]
 
     def test_normalise_lateral_movement(self):
-        """Test normalisation of lateral movement signature."""
+        """Lateral-movement alerts are ids_alert with semantics in payload."""
         normalizer = IDSNormalizer()
         data = {
             "timestamp": "2026-12-28T10:00:00Z",
@@ -312,7 +322,8 @@ class TestIDSNormalizer:
         events = normalizer.normalise_events(data)
 
         assert len(events) == 1
-        assert events[0]["event_type"] == "lateral_movement"
+        assert events[0]["event_type"] == "ids_alert"
+        assert "Lateral Movement" in events[0]["structured_data"]["alert"]["signature"]
 
     def test_extract_ids_entities(self):
         """Test entity extraction from IDS events."""

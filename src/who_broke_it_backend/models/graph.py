@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy import (
-    ARRAY,
     BigInteger,
     DateTime,
     ForeignKey,
@@ -17,7 +16,6 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from who_broke_it_backend.database.connection import Base
@@ -67,14 +65,18 @@ class GraphNode(Base):
         comment="Entity identifier (e.g., username, IP, file path)",
     )
     # Links to source events that mention this entity
+    # NOTE: the applied migration (p10b_knowledge_graph) created this column
+    # as JSON on every backend; the model must match the applied schema
+    # (SQLite masked the mismatch because JSON and ARRAY are both loose
+    # there — Postgres enforced it with DatatypeMismatch).
     event_ids: Mapped[list[int] | None] = mapped_column(
-        ARRAY(BigInteger).with_variant(sa.JSON, "sqlite"),
+        sa.JSON,
         nullable=True,
         comment="Event IDs where this entity was extracted from",
     )
     # Additional attributes (e.g., IP geolocation, file hash, process parent)
     attributes: Mapped[dict | None] = mapped_column(
-        JSONB().with_variant(sa.JSON, "sqlite"),
+        sa.JSON,
         nullable=True,
         comment="Entity-specific attributes",
     )
@@ -180,16 +182,17 @@ class GraphEdge(Base):
         comment="Relationship type: accessed, modified, created, connected_to, etc.",
     )
     # Critical: every edge cites the events that support it
+    # (JSON to match the applied p10b migration — see note on GraphNode)
     event_ids: Mapped[list[int] | None] = mapped_column(
-        ARRAY(BigInteger).with_variant(sa.JSON, "sqlite"),
+        sa.JSON,
         nullable=True,
         comment="Event IDs that support this edge (evidence)",
     )
-    # Timestamps for time-ordered path-finding
-    timestamps: Mapped[list[datetime] | None] = mapped_column(
-        ARRAY(DateTime(timezone=True)).with_variant(sa.JSON, "sqlite"),
+    # Timestamps for time-ordered path-finding (ISO 8601 strings)
+    timestamps: Mapped[list[str] | None] = mapped_column(
+        sa.JSON,
         nullable=True,
-        comment="Timestamps of supporting events (for time ordering)",
+        comment="Timestamps of supporting events (ISO 8601 strings, for time ordering)",
     )
     # Weight/confidence for the edge (optional, for path scoring)
     weight: Mapped[float | None] = mapped_column(

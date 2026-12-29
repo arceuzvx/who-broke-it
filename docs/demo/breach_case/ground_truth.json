@@ -1,7 +1,7 @@
 {
   "$schema": "ground_truth_v1",
   "synthetic": true,
-  "generated_at": "2026-12-28T11:22:51.660Z",
+  "generated_at": "2026-12-28T16:43:11.697Z",
   "scenario": {
     "name": "Phishing to Data Exfiltration",
     "description": "Phishing email to bob with malicious attachment -> bob opens it on WS-014 -> powershell spawned -> outbound C2 connection to public IP -> SMB lateral movement to SRV-DB-01 -> new admin login on SRV-DB-01 -> large outbound transfer",
@@ -125,9 +125,9 @@
     "description": "Legitimate admin backup job that appears suspicious (bulk transfer)"
   },
   "statistics": {
-    "total_events": 643,
+    "total_events": 653,
     "noise_events": 48,
-    "noise_ratio": 0.0747,
+    "noise_ratio": 0.0735,
     "attack_events": 10,
     "decoy_events": 2,
     "baseline_days": 3

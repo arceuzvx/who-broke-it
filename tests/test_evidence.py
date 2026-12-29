@@ -1004,26 +1004,17 @@ class TestPhase2Hardening:
         # Should be processed normally (200)
         assert response.status_code == 200
 
-    def test_request_size_middleware_accepts_valid_post_request(self):
+    @pytest.mark.asyncio
+    async def test_request_size_middleware_accepts_valid_post_request(
+        self, async_client, _app_async_db_schema
+    ):
         """
         SEC-P2-02: Verify normal POST requests are processed successfully.
 
         Test that POST requests under the size limit are processed normally.
         """
-        import os
-
-        from fastapi.testclient import TestClient
-
-        from who_broke_it_backend.main import app
-
-        # Skip if PostgreSQL is not available (test requires DATABASE_URL)
-        if not os.environ.get("DATABASE_URL"):
-            pytest.skip("Requires DATABASE_URL environment variable (PostgreSQL)")
-
-        client = TestClient(app)
-
         # Small POST request should work
-        response = client.post(
+        response = await async_client.post(
             "/evidence",
             json={
                 "case_id": 999,  # Will fail validation, but that's OK - we're testing middleware
