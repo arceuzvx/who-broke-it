@@ -83,3 +83,6 @@ training/datasets/skeptic_holdout_v2_source.json
 training/eval/*.jsonl
 training/eval/*.db
 training/eval/*.db.bak
+
+# Personal notes — keep local, never commit
+MENTOR_MEETING_DEMO.md
