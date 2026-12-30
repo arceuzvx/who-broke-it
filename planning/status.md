@@ -6,10 +6,20 @@ Numbers here come from `scripts/verify.sh` output, never from memory or estimate
 ## Current
 
 - **Phase:** 0, 3, 4, 5, 6, 7 COMPLETE; Phase A (LLM agent wiring) COMPLETE; Schema Mapper layer COMPLETE; Demo Day Test Fixes COMPLETE; Postgres migration + chat reliability + dataset fixes COMPLETE; attack-path visualisation + chat UX polish COMPLETE (2026-12-29). Next: staging deploy decision, CloudTrail S3 import / GitHub connector (stretch)
-- **Known gaps:** attack-path chain includes some baseline bridge events (severity-aware capped selection, MAX_SEQUENCE_CHAIN_EVENTS=25); chat session memory is per-process ADK registry + chat_messages DB replay (survives restart via replay, not live ADK state); narration cache is per-process; `bun run build` fails on a PRE-EXISTING vite/rolldown config issue (dev server + vitest are the gates)
-- **Last verified run:** 2026-12-29 (after connected-graph + severity-colour batch) | ruff PASS | format PASS | pytest 533 passed, 16 skipped | alembic head `p14_sequence_rules_network` verified on Postgres | gitleaks: no leaks | **RESULT: PASS** | frontend vitest 29/29
-- **Note:** run verify with the Adaption key ABSENT from the shell env (`env -u ADAPTION_API_KEY ...`); exporting it turns eval-integration tests into real LLM runs and they hang (observed 2026-12-29). Only DATABASE_URL belongs in the verify env.
+- **Known gaps:** attack-path chain includes some baseline bridge events (severity-aware capped selection, MAX_SEQUENCE_CHAIN_EVENTS=25); chat session memory is per-process ADK registry + chat_messages DB replay (survives restart via replay, not live ADK state); narration cache is per-process
+- **Last verified run:** 2026-12-30 | ruff PASS | format PASS | pytest 533 passed, 16 skipped | alembic `p14_sequence_rules_network` is `current` on Postgres (checked via `alembic current` + `heads` — see note) | gitleaks: no leaks | **RESULT: PASS** | frontend vitest 29/29 | `bun run build` exit 0
+- **Note:** run verify with the Adaption key ABSENT from the shell env (`env -u ADAPTION_API_KEY ...`); exporting it turns eval-integration tests into real LLM runs and they hang (observed 2026-12-29). Only DATABASE_URL belongs in the verify env — and it must be exported explicitly (it is not in the interactive shell): `DATABASE_URL="$(grep '^DATABASE_URL=' .env | cut -d= -f2-)" env -u ADAPTION_API_KEY scripts/verify.sh`; without it the script silently skips the alembic-on-Postgres check (observed 2026-12-30).
 - **Alembic head:** `p14_sequence_rules_network` (endpoint/network sequence rules SEQ-006..008)
+
+### Frontend production build closed out (2026-12-30)
+
+The `bun run build` "known gap" is resolved — no further change was needed. Commit `af68463`
+(2026-12-29 23:13) already removed the stale `"rolldown": "1.2.1"` pin from
+`frontend/package.json` (vite 8.4.6 requires rolldown ~1.6.0; the pin caused the
+`optimizeModulePreloadRelativePaths` build error) and dropped the stray `package-lock.json`.
+Verified 2026-12-30 on `release/demo-day`: `bun run build` exit 0, nitro output generated
+(`.output/`), only non-fatal rolldown MODULE_LEVEL_DIRECTIVE warnings from `@xyflow/react` /
+`react-compiler-runtime`. Frontend vitest 29/29 in the same session.
 
 ## Postgres + chat reliability + dataset fixes (2026-12-29, owner-directed)
 
