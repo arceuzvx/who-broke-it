@@ -331,7 +331,19 @@ export async function getAttackPath(caseId: string): Promise<AttackPathResponse>
 }
 
 /**
- * Send chat message for a case
+ * Send a general chat message (not tied to a case).
+ */
+export async function sendGeneralChatMessage(message: string): Promise<ChatResponse> {
+  const response = await fetch(`${API_BASE_URL}/chat/general`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ message }),
+  });
+  return handleResponse<ChatResponse>(response);
+}
+
+/**
+ * Send a chat message for a case
  */
 export async function sendChatMessage(caseId: string, message: string): Promise<ChatResponse> {
   const response = await fetch(`${API_BASE_URL}/chat/case/${caseId}/message`, {
@@ -347,6 +359,16 @@ export async function sendChatMessage(caseId: string, message: string): Promise<
  */
 export async function getChatHistory(caseId: string): Promise<ChatMessage[]> {
   const response = await fetch(`${API_BASE_URL}/chat/case/${caseId}`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<ChatMessage[]>(response);
+}
+
+/**
+ * Get general chat history
+ */
+export async function getGeneralChatHistory(): Promise<ChatMessage[]> {
+  const response = await fetch(`${API_BASE_URL}/chat/general`, {
     headers: getAuthHeaders(),
   });
   return handleResponse<ChatMessage[]>(response);

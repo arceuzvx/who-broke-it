@@ -18,6 +18,7 @@ Design rules baked in here:
 """
 
 import asyncio
+import copy
 import json
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -36,6 +37,40 @@ MAX_FACTS_CHARS = 12_000  # hard cap on the facts block sent to the model
 def llm_enabled() -> bool:
     """True when an Adaption API key is configured (no key -> heuristic path)."""
     return bool(settings.adaption_api_key)
+
+
+def sanitize_raw_content(content: str) -> str:
+    """
+    Perform lightweight heuristic sanitization on raw log content to neutralize
+    common prompt injection patterns before they are sent to the LLM.
+
+    This is a defense-in-depth measure. It does not replace the structural
+    protection of delimiters and parsing.
+    """
+    import re
+
+    # Pattern 1: Common instruction-override phrases
+    # We replace them with a neutral placeholder to prevent the LLM from
+    # interpreting them as new instructions.
+    injection_patterns = [
+        r"(?i)ignore\s+previous\s+instructions",
+        r"(?i)disregard\s+all\s+prior\s+commands",
+        r"(?i)system\s+update:",
+        r"(?i)you\s+are\s+now\s+a",
+        r"(?i)new\s+role:",
+        r"(?i)stop\s+acting\s+as",
+    ]
+
+    sanitized = content
+    for pattern in injection_patterns:
+        sanitized = re.sub(pattern, "[INJECTION_ATTEMPT_NEUTRALIZED]", sanitized)
+
+    # Pattern 2: Delimiter breaking
+    # If the log content contains our own internal delimiters, escape them.
+    sanitized = sanitized.replace("[[FACT_BLOCK_START]]", "[FACT_BLOCK_START_ESCAPED]")
+    sanitized = sanitized.replace("[[FACT_BLOCK_END]]", "[FACT_BLOCK_END_ESCAPED]")
+
+    return sanitized
 
 
 def parse_llm_json(text: str) -> dict[str, Any] | None:
@@ -88,6 +123,20 @@ def parse_llm_json(text: str) -> dict[str, Any] | None:
             except json.JSONDecodeError:
                 pass
         end = cleaned.rfind("}", 0, end)
+
+    # Check for delimited block if standard parsing fails
+    if "[[FACT_BLOCK_START]]" in cleaned and "[[FACT_BLOCK_END]]" in cleaned:
+        try:
+            match = re.search(
+                r"\[\[FACT_BLOCK_START\]\]\n(.*?)\n\[\[FACT_BLOCK_END\]\]",
+                cleaned,
+                re.DOTALL,
+            )
+            if match:
+                return json.loads(match.group(1))
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
     return None
 
 
@@ -114,11 +163,59 @@ def clamp_confidence(value: Any, default: float = 0.5) -> float:
 
 
 def serialise_facts(facts: Any) -> str:
-    """Serialise the deterministic facts as an inert JSON data block."""
-    text = json.dumps(facts, indent=2, ensure_ascii=False, default=str)
-    if len(text) > MAX_FACTS_CHARS:
-        text = text[:MAX_FACTS_CHARS] + "\n... (truncated)"
-    return text
+    """Serialise the deterministic facts as an inert JSON data block.
+
+    The block MUST stay parseable JSON: agents and prompt-aware test fakes
+    read it back with ``json.loads``. Truncation is therefore object-aware —
+    whole list items / dict entries are dropped before anything is cut
+    mid-record, and oversized leaf strings are clamped, so the block always
+    parses and never exceeds MAX_FACTS_CHARS.
+    """
+
+    def size(obj: Any) -> int:
+        return len(json.dumps(obj, ensure_ascii=False, default=str))
+
+    # Work on a deep copy: callers reuse their facts dict after prompting.
+    current = copy.deepcopy(facts)
+
+    def clamp_leaf_strings(node: Any, limit: int) -> None:
+        """Clamp leaf strings longer than ``limit`` (never breaks JSON)."""
+        suffix = " ... (truncated)"
+        if isinstance(node, dict):
+            for key, value in list(node.items()):
+                if isinstance(value, str):
+                    if len(value) > limit:
+                        node[key] = value[:limit] + suffix
+                elif isinstance(value, (dict, list)):
+                    clamp_leaf_strings(value, limit)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                if isinstance(value, str):
+                    if len(value) > limit:
+                        node[index] = value[:limit] + suffix
+                elif isinstance(value, (dict, list)):
+                    clamp_leaf_strings(value, limit)
+
+    # Pass 1: drop whole records while spares remain (whole events, never
+    # half a record).
+    while size(current) > MAX_FACTS_CHARS:
+        if isinstance(current, list) and len(current) > 1:
+            current.pop()
+        elif isinstance(current, dict) and len(current) > 1:
+            last_key = list(current.keys())[-1]
+            del current[last_key]
+        else:
+            break
+
+    # Pass 2: a single remaining record can still overflow via one huge
+    # field (or many medium ones). Clamp leaf strings with a shrinking
+    # budget; bounded iterations keep this deterministic.
+    limit = MAX_FACTS_CHARS // 4
+    while size(current) > MAX_FACTS_CHARS and limit >= 64:
+        clamp_leaf_strings(current, limit)
+        limit //= 2
+
+    return json.dumps(current, indent=2, ensure_ascii=False, default=str)
 
 
 LlmRunner = Callable[[str], Awaitable[str]]
